@@ -1,0 +1,201 @@
+import http from 'http';
+import express from 'express';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import cron from 'node-cron';
+import { helmetMiddleware, authLimiter, apiLimiter, webhookLimiter, requestId, allowedOrigins } from './middleware/security.js';
+import { agentRoutes } from './routes/agents.js';
+import { authRoutes } from './routes/auth.js';
+import { billingRoutes } from './routes/billing.js';
+import { onboardingRoutes } from './routes/onboarding.js';
+import { workflowRoutes } from './routes/workflow.js';
+import { credentialRoutes } from './routes/credentials.js';
+import { documentRoutes } from './routes/documents.js';
+import { chatRoutes } from './routes/chat.js';
+import { contactRoutes } from './routes/contacts.js';
+import { stripeWebhook } from './routes/stripe.js';
+import { companyRoutes } from './routes/company.js';
+import { goalsRoutes } from './routes/goals.js';
+import { indyRoutes } from './routes/indy.js';
+import { triggerRoutes, startCronTriggers } from './engine/triggers.js';
+import { oauthApiRoutes, oauthCallbackRoutes } from './routes/oauth.js';
+import Stripe from 'stripe';
+import { supabase, isConfigured } from './lib/supabase.js';
+import { getUnbilledRows, markBilled } from './data/usage.js';
+import { attachChatServer } from './engine/chat.js';
+import { attachCallsServer } from './engine/calls.js';
+
+dotenv.config();
+
+// ── Startup safety checks ──────────────────────────────────────────────────────
+if (process.env.NODE_ENV === 'production') {
+  const required = ['CREDENTIAL_ENCRYPTION_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'FRONTEND_URL'];
+  const missing = required.filter(k => !process.env[k]);
+  if (missing.length) {
+    console.error('[startup] FATAL: Missing required env vars for production:', missing.join(', '));
+    process.exit(1);
+  }
+}
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+// ── Request tracing ────────────────────────────────────────────────────────────
+app.use(requestId);
+
+// ── Security headers (helmet must come first) ──────────────────────────────────
+app.use(helmetMiddleware);
+
+// ── CORS — lock down to known origins ─────────────────────────────────────────
+app.use(cors({
+  origin: (origin, cb) => {
+    // Allow server-to-server requests (no Origin header) and known origins
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    cb(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
+}));
+
+// Raw body for Stripe webhooks AND Shopify webhooks (must be before json parser)
+app.use('/webhooks/stripe', express.raw({ type: 'application/json' }), stripeWebhook);
+app.use('/triggers/shopify', express.raw({ type: 'application/json' }), (req, _res, next) => {
+  req.rawBody = req.body;
+  next();
+});
+
+// ── Body size limits (prevent large-payload attacks) ──────────────────────────
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+// ── Rate limiters ──────────────────────────────────────────────────────────────
+app.use('/api/auth', authLimiter);
+app.use('/api', apiLimiter);
+app.use('/triggers', webhookLimiter);
+
+// Health — minimal response, no infra details exposed publicly
+app.get('/health', (_, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/agents', agentRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/workflow', workflowRoutes);
+app.use('/api/credentials', credentialRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/contacts', contactRoutes);
+app.use('/api/company', companyRoutes);
+app.use('/api/goals', goalsRoutes);
+app.use('/api/indy', indyRoutes);
+
+// OAuth routes — browser-facing callbacks (no /api prefix, no auth header)
+app.use('/oauth', oauthCallbackRoutes);
+
+// OAuth URL generation (authenticated, under /api)
+app.use('/api/oauth', oauthApiRoutes);
+
+// Trigger webhooks (called by external services like Twilio)
+app.use('/triggers', triggerRoutes);
+
+// ── Serve frontend in production ──────────────────────────────────────────────
+// In prod, the Vite build output (Frontend/dist) is served directly from Express.
+// This means the frontend and backend share one URL — no CORS, no separate hosting.
+if (process.env.NODE_ENV === 'production') {
+  const __dir = dirname(fileURLToPath(import.meta.url));
+  const distPath = join(__dir, '../Frontend/dist');
+  app.use(express.static(distPath));
+  app.get('*', (req, res) => res.sendFile(join(distPath, 'index.html')));
+}
+
+// Global error handler — never expose stack traces to the client
+app.use((err, req, res, _next) => {
+  const status = err.status || err.statusCode || 500;
+  console.error(`[ERROR] [${req.id}] ${err.message}`);
+  const message = status < 500 ? (err.message || 'Bad request') : 'Internal server error';
+  res.status(status).json({ error: message });
+});
+
+// Wrap Express in an HTTP server so WebSocket servers can share the same port
+const server = http.createServer(app);
+
+attachChatServer(server);   // WebSocket at /ws/chat
+attachCallsServer(server);  // WebSocket at /ws/calls
+
+server.listen(PORT, () => {
+  console.log(`Noctus backend running on http://localhost:${PORT}`);
+  console.log(`  WebSocket chat:  ws://localhost:${PORT}/ws/chat`);
+  console.log(`  WebSocket calls: ws://localhost:${PORT}/ws/calls`);
+  console.log(`  Supabase: ${(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY) ? 'connected' : 'in-memory fallback (add SUPABASE_SERVICE_KEY)'}`);
+  const aiLabel = process.env.GROQ_API_KEY      ? 'Groq (free — Llama 3.3 70B)'
+               : process.env.CEREBRAS_API_KEY  ? 'Cerebras (free — Llama 3.3 70B)'
+               : process.env.TOGETHER_API_KEY  ? 'Together AI (paid)'
+               : process.env.ANTHROPIC_API_KEY ? 'Anthropic Claude'
+               : process.env.OPENAI_API_KEY    ? 'OpenAI'
+               : 'none — add GROQ_API_KEY to .env (free at console.groq.com)';
+  console.log(`  AI: ${aiLabel}`);
+  console.log(`  Twilio: ${process.env.TWILIO_AUTH_TOKEN ? 'configured (PSTN calls)' : 'not configured — using WebRTC for calls'}`);
+
+  startCronTriggers();
+  startWeeklyBillingCron();
+});
+
+// ── Weekly billing cron — Sunday 00:00 UTC ───────────────────────────────────
+// Set DISABLE_BILLING_CRON=true on every replica except one in multi-instance deploys
+// to prevent duplicate invoicing.
+
+function startWeeklyBillingCron() {
+  if (!process.env.STRIPE_SECRET_KEY || !isConfigured()) return;
+  if (process.env.DISABLE_BILLING_CRON === 'true') {
+    console.log('[billing-cron] Disabled on this instance (DISABLE_BILLING_CRON=true)');
+    return;
+  }
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+  // node-cron: every Sunday at 00:00 UTC
+  cron.schedule('0 0 * * 0', async () => {
+    console.log('[billing-cron] Running weekly invoice generation…');
+    try {
+      const { data: subs } = await supabase()
+        .from('subscriptions')
+        .select('uid, stripe_customer_id')
+        .not('stripe_customer_id', 'is', null);
+
+      for (const sub of subs || []) {
+        try {
+          const unbilledRows = await getUnbilledRows(sub.uid);
+          const totalCents   = unbilledRows.reduce((s, r) => s + (r.costCents || 0), 0);
+          if (totalCents < 1) continue;
+
+          const inv = await stripe.invoices.create({
+            customer:           sub.stripe_customer_id,
+            auto_advance:       false,
+            collection_method:  'charge_automatically',
+            description:        `Noctus agent executions — ${unbilledRows.length} runs`,
+          });
+          await stripe.invoiceItems.create({
+            customer:    sub.stripe_customer_id,
+            invoice:     inv.id,
+            amount:      totalCents,
+            currency:    'usd',
+            description: `${unbilledRows.length} agent execution${unbilledRows.length !== 1 ? 's' : ''}`,
+          });
+          const finalised = await stripe.invoices.finalizeInvoice(inv.id, { auto_advance: true });
+          await markBilled(unbilledRows.map(r => r.id), finalised.id);
+          console.log(`[billing-cron] Invoiced ${sub.uid}: $${(totalCents / 100).toFixed(2)} (${unbilledRows.length} runs)`);
+        } catch (e) {
+          console.error(`[billing-cron] Failed for ${sub.uid}:`, e.message);
+        }
+      }
+    } catch (e) {
+      console.error('[billing-cron] Error:', e.message);
+    }
+  }, { timezone: 'UTC' });
+
+  console.log('[billing-cron] Scheduled: Sunday 00:00 UTC');
+}

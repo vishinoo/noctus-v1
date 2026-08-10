@@ -1,0 +1,467 @@
+/**
+ * Workflow execution engine.
+ *
+ * Takes a workflow (nodes + edges), a credentials map, and a trigger payload.
+ * Executes nodes in topological order, passing context between them.
+ *
+ * Context object accumulates throughout execution:
+ *   { triggerPayload: {...}, [nodeId]: nodeOutput, ... }
+ */
+
+import { logExecution, updateAgentInstance, getAgentInstance, BUILTIN_AGENTS } from '../data/store.js';
+import { getAllCredentials } from '../data/credentials.js';
+import { saveContact } from '../data/contacts.js';
+import { logUsage } from '../data/usage.js';
+import { listMemory } from '../data/memory.js';
+import { getCompany } from '../data/company.js';
+import {
+  runAiNode,
+  runSmsNode,
+  runEmailNode,
+  runSheetsNode,
+  runCalendarNode,
+  runSlackNode,
+  runScrapeNode,
+  runWaitNode,
+  runCrmNode,
+  runShopifyNode,
+  runMemoryWriteNode,
+  runMemoryReadNode,
+  runWebSearchNode,
+  runWebFetchNode,
+  runRssFetchNode,
+  runMcpActionNode,
+  evaluateCondition,
+} from './integrations.js';
+
+// ── Execution limits ──────────────────────────────────────────────────────────
+const EXECUTION_TIMEOUT_MS    = parseInt(process.env.AGENT_TIMEOUT_MS)      || 120_000; // 2 min
+const MAX_CONCURRENT_PER_USER = parseInt(process.env.MAX_AGENT_CONCURRENCY) || 5;
+const MAX_SUB_AGENT_DEPTH     = 5;
+
+// In-memory per-user concurrency counter (Redis for multi-instance)
+const activeRuns = new Map(); // uid → count
+
+function acquireRun(uid) {
+  const n = activeRuns.get(uid) || 0;
+  if (n >= MAX_CONCURRENT_PER_USER) return false;
+  activeRuns.set(uid, n + 1);
+  return true;
+}
+
+function releaseRun(uid) {
+  const n = activeRuns.get(uid) || 1;
+  if (n <= 1) activeRuns.delete(uid);
+  else activeRuns.set(uid, n - 1);
+}
+
+/**
+ * Execute a full workflow for a given agent instance.
+ *
+ * @param {object} agentInstance - from Firestore/store (has .workflow, .uid, .instanceId)
+ * @param {object} triggerPayload - data from the triggering event (e.g. Twilio call data)
+ * @param {object} [credentialsOverride] - pass pre-fetched credentials to avoid double-fetching
+ * @returns {object} execution result
+ */
+export async function runAgentWorkflow(agentInstance, triggerPayload = {}, credentialsOverride = null) {
+  const { instanceId, uid, workflow } = agentInstance;
+  const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const startedAt = Date.now();
+
+  // Reject if user already has too many concurrent runs
+  if (!acquireRun(uid)) {
+    return {
+      executionId, success: false,
+      error: 'Too many concurrent agent executions. Please wait for an active run to finish.',
+      duration: 0, steps: [],
+    };
+  }
+
+  const stepLogs = [];
+
+  try {
+    // Load credentials
+    const credentials = credentialsOverride || await getAllCredentials(uid);
+
+    // Inject memories into context so AI nodes can reference past state
+    const memories = await listMemory(instanceId).catch(() => []);
+    const memoryMap = Object.fromEntries(memories.map(m => [m.key, m.value]));
+
+    // Load company profile — injected as __company so AI nodes personalise responses
+    const company = await getCompany(uid).catch(() => null);
+
+    const { nodes = [], edges = [] } = workflow;
+    if (!nodes.length) throw new Error('Workflow has no nodes.');
+
+    // Build adjacency: nodeId -> [outgoing edges]
+    const adjacency = buildAdjacency(nodes, edges);
+
+    // Topological sort — determines execution order
+    const order = topologicalSort(nodes, edges);
+
+    // Initial context — __uid, __instanceId, __memory, __company available to all nodes
+    const depth = triggerPayload.__depth || 0;
+    const context = { triggerPayload, __uid: uid, __instanceId: instanceId, __memory: memoryMap, __company: company, __depth: depth };
+
+    // Track which branch we're on (for condition nodes)
+    const activeBranch = new Map(); // nodeId -> chosen edge label
+
+    const deadline = startedAt + EXECUTION_TIMEOUT_MS;
+
+    for (const node of order) {
+      // Hard deadline — stop launching new steps after timeout
+      if (Date.now() > deadline) {
+        stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'execution timed out' });
+        continue;
+      }
+      // Skip nodes not reachable from the trigger on the active branch
+      if (!isNodeReachable(node.id, nodes, edges, activeBranch)) {
+        stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'branch not taken' });
+        continue;
+      }
+
+      const stepStart = Date.now();
+      try {
+        let output;
+
+        if (node.type === 'trigger') {
+          // Trigger node just passes through the payload
+          output = { ...triggerPayload };
+        } else if (node.type === 'ai') {
+          // Merge config promptType into node so integrations.js can read it
+          const aiNode = { ...node, promptType: node.promptType ?? node.config?.promptType };
+          output = await runAiNode(aiNode, context, credentials);
+        } else if (node.type === 'condition') {
+          // Merge config conditionType into node so evaluateCondition can read it
+          const condNode = { ...node, conditionType: node.conditionType ?? node.config?.conditionType };
+          const chosen = evaluateCondition(condNode, context);
+          output = { chosen };
+          activeBranch.set(condNode.id, chosen);
+        } else if (node.type === 'action') {
+          output = await dispatchAction(node, context, credentials);
+        } else if (node.type === 'loop') {
+          // Resolve the target collection from context
+          const overKey = node.config?.over;
+          let items = [];
+          if (overKey) {
+            const src = context[overKey] ?? context.triggerPayload?.[overKey];
+            if (Array.isArray(src)) items = src;
+            else if (src && typeof src === 'object') {
+              const found = Object.values(src).find(v => Array.isArray(v));
+              if (found) items = found;
+            }
+          }
+          if (!items.length) {
+            // Auto-detect: find first array in recent node outputs
+            for (const key of Object.keys(context)) {
+              if (key === 'triggerPayload' || key.startsWith('__')) continue;
+              const v = context[key];
+              if (Array.isArray(v)) { items = v; break; }
+              if (v && typeof v === 'object') {
+                const found = Object.values(v).find(x => Array.isArray(x) && x.length);
+                if (found) { items = found; break; }
+              }
+            }
+          }
+          const cap = Math.min(items.length, node.config?.maxIterations || 20);
+          output = { items: items.slice(0, cap), count: cap, current: items[0] ?? null, loopActive: cap > 0 };
+        } else {
+          output = { skipped: true, reason: `Unknown node type: ${node.type}` };
+        }
+
+        context[node.id] = output;
+        stepLogs.push({
+          nodeId: node.id,
+          label: node.label,
+          type: node.type,
+          status: 'success',
+          duration: Date.now() - stepStart,
+          output: sanitizeOutput(output),
+        });
+      } catch (err) {
+        stepLogs.push({
+          nodeId: node.id,
+          label: node.label,
+          type: node.type,
+          status: 'error',
+          error: err.message,
+          duration: Date.now() - stepStart,
+        });
+        // Continue execution unless it's the trigger — a failed action shouldn't halt the chain
+        if (node.type === 'trigger') throw err;
+      }
+    }
+
+    const duration = Date.now() - startedAt;
+    const hasErrors = stepLogs.some(s => s.status === 'error');
+    const success = !stepLogs.every(s => s.status === 'error') && stepLogs.some(s => s.status === 'success');
+
+    const result = {
+      executionId,
+      success,
+      duration,
+      stepsTotal: order.length,
+      stepsSucceeded: stepLogs.filter(s => s.status === 'success').length,
+      stepsFailed: stepLogs.filter(s => s.status === 'error').length,
+      stepsSkipped: stepLogs.filter(s => s.status === 'skipped').length,
+      hasErrors,
+      steps: stepLogs,
+    };
+
+    // Persist execution log (pass uid so dev users route to fileStore)
+    await logExecution(instanceId, result, uid);
+
+    // Track per-execution usage cost
+    const template = BUILTIN_AGENTS.find(a => a.id === agentInstance.agentId);
+    const pricePerRun = template?.price ?? 0;
+    await logUsage({
+      uid,
+      instanceId,
+      agentId:    agentInstance.agentId,
+      agentTitle: agentInstance.title || template?.title || agentInstance.agentId,
+      pricePerRun,
+      success,
+    }).catch(() => {});
+
+    // Update agent KPI counters
+    const kpi = agentInstance.kpiData || { executions: 0, successRate: 0, revenue: 0 };
+    await updateAgentInstance(instanceId, {
+      kpiData: {
+        ...kpi,
+        executions:  (kpi.executions || 0) + 1,
+        successRate: success
+          ? Math.min(100, (kpi.successRate || 95) + 0.1)
+          : Math.max(0, (kpi.successRate || 95) - 2),
+      },
+      lastRunAt: new Date().toISOString(),
+    });
+
+    return result;
+  } catch (err) {
+    const result = {
+      executionId,
+      success: false,
+      duration: Date.now() - startedAt,
+      error: err.message,
+      steps: stepLogs,
+    };
+    await logExecution(instanceId, result, uid).catch(() => {});
+    return result;
+  } finally {
+    releaseRun(uid);
+  }
+}
+
+// ---- ACTION DISPATCHER ----
+// Dispatches on node.actionType. For imported nodes without actionType,
+// inferActionType() falls back to label keywords and logs a warning.
+
+async function dispatchAction(node, context, credentials) {
+  // Check top-level first (set by agent templates), then config (set via NodeEditor), then infer
+  const type = node.actionType ?? node.config?.actionType ?? inferActionType(node.label);
+  if (!node.actionType && !node.config?.actionType) {
+    console.warn(`[executor] Action node "${node.label}" missing actionType — inferred "${type}". Set actionType on the node to remove this warning.`);
+  }
+
+  switch (type) {
+    case 'sms':           return runSmsNode(node, context, credentials);
+    case 'email':         return runEmailNode(node, context, credentials);
+    case 'calendar':      return runCalendarNode(node, context, credentials);
+    case 'sheets':        return runSheetsNode(node, context, credentials);
+    case 'slack':         return runSlackNode(node, context, credentials);
+    case 'scrape':        return runScrapeNode(node, context, credentials);
+    case 'crm':           return runCrmNode(node, context, credentials);
+    case 'shopify':       return runShopifyNode(node, context, credentials);
+    case 'wait':          return runWaitNode(node);
+    case 'save_contact':  return runSaveContactNode(node, context);
+    // Memory
+    case 'memory_write':  return runMemoryWriteNode(node, context);
+    case 'memory_read':   return runMemoryReadNode(node, context);
+    // Web / MCP
+    case 'web_search':    return runWebSearchNode(node, context);
+    case 'web_fetch':     return runWebFetchNode(node, context);
+    case 'rss_fetch':     return runRssFetchNode(node, context, credentials);
+    case 'mcp':           return runMcpActionNode(node, context);
+    // Sub-agent call (multi-agent orchestration)
+    case 'agent':         return runSubAgentNode(node, context, credentials);
+    case 'escalate':
+      return { escalated: true, message: 'Ticket escalated to human agent', triggeredAt: new Date().toISOString() };
+    case 'social_post':
+      return { posted: false, message: `Posting to ${node.label} requires platform OAuth setup`, nodeLabel: node.label };
+    case 'assign':
+      return { executed: true, action: node.label, note: 'Manual setup may be required for this integration' };
+    case 'accounting':
+      return { executed: false, note: `Connect QuickBooks or Xero in Settings → Integrations to enable "${node.label}"`, nodeLabel: node.label };
+    case 'phone':
+      return runSmsNode(node, context, credentials);
+    case 'generic':
+    default:
+      return { executed: true, nodeLabel: node.label, actionType: type };
+  }
+}
+
+// Sub-agent call — runs another installed agent's full workflow synchronously
+// node.config.agentInstanceId: the instanceId of the agent to call
+// node.config.inputMapping: optional object mapping context vars to trigger payload keys
+async function runSubAgentNode(node, context, credentials) {
+  // Prevent runaway recursion
+  const depth = (context.__depth || 0) + 1;
+  if (depth > MAX_SUB_AGENT_DEPTH) return { error: `Max sub-agent nesting depth (${MAX_SUB_AGENT_DEPTH}) exceeded` };
+
+  const targetId = node.config?.agentInstanceId || node.config?.agentId;
+  if (!targetId) return { skipped: true, reason: 'agent node: set config.agentInstanceId to the target agent\'s instance ID' };
+
+  const targetAgent = await getAgentInstance(targetId);
+  if (!targetAgent) return { error: `Sub-agent ${targetId} not found` };
+  if (targetAgent.uid !== context.__uid) return { error: 'Cannot call agent belonging to a different user' };
+
+  // Build sub-trigger from current context using optional mapping
+  const mapping = node.config?.inputMapping || {};
+  const triggerPayload = { ...context.triggerPayload };
+  for (const [targetKey, sourceKey] of Object.entries(mapping)) {
+    const parts = sourceKey.split('.');
+    let val = context;
+    for (const p of parts) val = val?.[p];
+    if (val !== undefined) triggerPayload[targetKey] = val;
+  }
+  // Also inject the latest AI text output as `parentOutput`
+  for (const k of Object.keys(context)) {
+    if (context[k]?.text) { triggerPayload.parentOutput = context[k].text; break; }
+  }
+  triggerPayload.__depth = depth;
+
+  const result = await runAgentWorkflow(targetAgent, triggerPayload, credentials);
+  return {
+    subAgentId: targetId,
+    subAgentTitle: targetAgent.title,
+    success: result.success,
+    output: result.steps?.filter(s => s.status === 'success').map(s => s.output) || [],
+    duration: result.duration,
+  };
+}
+
+async function runSaveContactNode(node, context) {
+  const trigger = context.triggerPayload || {};
+  // Pull contact fields from the trigger payload — common field names across all agent types
+  const fields = {
+    name:    node.config?.name    || trigger.name    || trigger.callerName   || trigger.customerName || null,
+    email:   node.config?.email   || trigger.email   || trigger.to           || null,
+    phone:   node.config?.phone   || trigger.phone   || trigger.callerNumber || null,
+    company: node.config?.company || trigger.company || trigger.businessName  || null,
+    notes:   node.config?.notes   || trigger.subject || trigger.message      || null,
+    source:  'agent',
+  };
+  const uid = context.__uid;
+  if (!uid) return { saved: false, reason: 'No user context' };
+  const contact = await saveContact(uid, fields);
+  return { saved: true, contactId: contact.id, name: fields.name, email: fields.email };
+}
+
+// Label-keyword inference — used only for imported nodes that predate explicit actionType.
+function inferActionType(label) {
+  const l = label.toLowerCase();
+  if (l.includes('sms') || l.includes('text message') || l.includes('whatsapp')) return 'sms';
+  if (l.includes('email') || l.includes('mail') || l.includes('newsletter') || l.includes('reminder')) return 'email';
+  if (l.includes('calendar') || l.includes('appointment') || l.includes('book')) return 'calendar';
+  if (l.includes('sheet') || l.includes('log') || l.includes('spreadsheet') || l.includes('airtable')) return 'sheets';
+  if (l.includes('slack') || l.includes('alert') || l.includes('notify')) return 'slack';
+  if (l.includes('scrape') || l.includes('competitor') || l.includes('monitor web')) return 'scrape';
+  if (l.includes('wait') || l.includes('delay')) return 'wait';
+  if (l.includes('crm') || l.includes('hubspot') || l.includes('salesforce') || l.includes('contact')) return 'crm';
+  if (l.includes('shopify') || l.includes('inventory') || l.includes('stock') || l.includes('reorder')) return 'shopify';
+  if (l.includes('escalate') || l.includes('human')) return 'escalate';
+  if (l.includes('twitter') || l.includes('instagram') || l.includes('linkedin')) return 'social_post';
+  if (l.includes('assign') || l.includes('task') || l.includes('create account') || l.includes('create slack')) return 'assign';
+  if (l.includes('memory write') || l.includes('save to memory') || l.includes('store') || l.includes('remember')) return 'memory_write';
+  if (l.includes('memory read') || l.includes('recall') || l.includes('load') || l.includes('retrieve')) return 'memory_read';
+  if (l.includes('web search') || l.includes('search web') || l.includes('search the web') || l.includes('google')) return 'web_search';
+  if (l.includes('fetch') || l.includes('web fetch') || l.includes('scrape url') || l.includes('read url')) return 'web_fetch';
+  if (l.includes('rss') || l.includes('feed') || l.includes('news feed')) return 'rss_fetch';
+  if (l.includes('mcp') || l.includes('tool:') || l.includes('call tool')) return 'mcp';
+  if (l.includes('sub-agent') || l.includes('call agent') || l.includes('delegate')) return 'agent';
+  if (l.includes('quickbooks') || l.includes('xero') || l.includes('accounting') || l.includes('categorize expense') || l.includes('cash flow')) return 'accounting';
+  if (l.includes('phone call') || l.includes('voice call') || l.includes('dial')) return 'phone';
+  return 'generic';
+}
+
+// ---- GRAPH UTILITIES ----
+
+function buildAdjacency(nodes, edges) {
+  const adj = new Map();
+  for (const node of nodes) adj.set(node.id, []);
+  for (const edge of edges) {
+    if (adj.has(edge.from)) adj.get(edge.from).push(edge);
+  }
+  return adj;
+}
+
+function topologicalSort(nodes, edges) {
+  // O(V+E) Kahn's algorithm using adjacency list
+  const nodeById  = new Map(nodes.map(n => [n.id, n]));
+  const adj       = new Map(nodes.map(n => [n.id, []])); // id → [outgoing ids]
+  const inDegree  = new Map(nodes.map(n => [n.id, 0]));
+
+  for (const edge of edges) {
+    if (adj.has(edge.from)) adj.get(edge.from).push(edge.to);
+    inDegree.set(edge.to, (inDegree.get(edge.to) || 0) + 1);
+  }
+
+  const queue  = nodes.filter(n => (inDegree.get(n.id) || 0) === 0);
+  const sorted = [];
+  const seen   = new Set();
+
+  while (queue.length) {
+    const node = queue.shift();
+    if (seen.has(node.id)) continue;
+    seen.add(node.id);
+    sorted.push(node);
+    for (const toId of (adj.get(node.id) || [])) {
+      const deg = (inDegree.get(toId) || 0) - 1;
+      inDegree.set(toId, deg);
+      if (deg === 0 && nodeById.has(toId) && !seen.has(toId)) {
+        queue.push(nodeById.get(toId));
+      }
+    }
+  }
+
+  // Disconnected nodes — append in original order
+  for (const node of nodes) {
+    if (!seen.has(node.id)) sorted.push(node);
+  }
+
+  return sorted;
+}
+
+function isNodeReachable(nodeId, nodes, edges, activeBranch) {
+  const incoming = edges.filter(e => e.to === nodeId);
+  if (!incoming.length) return true; // root node — always reachable
+
+  // OR logic: reachable if ANY incoming path is active.
+  // This correctly handles merge nodes (multiple paths converging on one node).
+  return incoming.some(edge => {
+    const parentId = edge.from;
+    const parentNode = nodes.find(n => n.id === parentId);
+    if (!parentNode) return false;
+
+    // If the parent is a condition, this edge must be the chosen branch
+    if (parentNode.type === 'condition') {
+      const chosen = activeBranch.get(parentId);
+      if (chosen !== undefined && chosen !== null && edge.label && edge.label !== chosen) {
+        return false; // wrong branch
+      }
+    }
+
+    return isNodeReachable(parentId, nodes, edges, activeBranch);
+  });
+}
+
+// Remove sensitive data from outputs before logging
+function sanitizeOutput(output) {
+  if (!output || typeof output !== 'object') return output;
+  const clean = { ...output };
+  delete clean.accessToken;
+  delete clean.refreshToken;
+  delete clean.apiKey;
+  delete clean.password;
+  return clean;
+}

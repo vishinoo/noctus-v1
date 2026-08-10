@@ -1,0 +1,33 @@
+{
+  "name": "noctus-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --require ./polyfill.cjs --watch server.js",
+    "start": "node --require ./polyfill.cjs server.js",
+    "build": "cd ../Frontend && npm install && npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.24.0",
+    "@slack/web-api": "^7.3.0",
+    "@supabase/supabase-js": "^2.78.0",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.6.2",
+    "express-validator": "^7.3.2",
+    "googleapis": "^140.0.0",
+    "helmet": "^8.3.0",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.8",
+    "openai": "^4.20.1",
+    "stripe": "^14.5.0",
+    "twilio": "^5.3.0",
+    "undici": "^5.29.0",
+    "uuid": "^9.0.0",
+    "ws": "^8.21.1"
+  }
+}

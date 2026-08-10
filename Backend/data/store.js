@@ -1,0 +1,464 @@
+import { supabase, isConfigured } from '../lib/supabase.js';
+import { v4 as uuidv4 } from 'uuid';
+import crypto from 'crypto';
+import { MARKETPLACE_SEED } from './agents.js';
+import {
+  fsGetUser, fsUpsertUser,
+  fsGetUserAgents, fsGetAgentInstance, fsInstallAgent, fsUpdateAgentInstance, fsDeleteAgentInstance,
+  fsLogExecution, fsGetExecutionLogs,
+  fsGetMarketplaceAgents, fsAddMarketplaceAgent,
+  fsGetSubscription, fsSetSubscription,
+  fsGetAllAgentInstances,
+} from './fileStore.js';
+
+export { BUILTIN_AGENTS, SPARKS } from './agents.js';
+
+// ── In-memory phone index (not worth persisting) ───────────────────────────────
+const phoneIndex = new Map();
+
+// Dev bypass user never exists in Supabase — always use file storage for it
+const DEV_UID = 'dev-user-123';
+const useFs = (uid) => !supabase() || uid === DEV_UID;
+
+// ── User row mappers ──────────────────────────────────────────────────────────
+
+function userToDb(uid, data) {
+  const row = { uid };
+  if (data.email           !== undefined) row.email              = data.email;
+  if (data.name            !== undefined) row.name               = data.name;
+  if (data.avatar          !== undefined) row.avatar             = data.avatar;
+  if (data.plan            !== undefined) row.plan               = data.plan;
+  if (data.onboardingComplete !== undefined) row.onboarding_complete = data.onboardingComplete;
+  if (data.createdAt       !== undefined) row.created_at         = data.createdAt;
+  row.updated_at = new Date().toISOString();
+
+  // Onboarding fields packed into JSONB
+  const onboardingKeys = ['companyName', 'companyDescription', 'industry', 'integrations', 'selectedAgentIds'];
+  const hasOnboarding = onboardingKeys.some(k => data[k] !== undefined);
+  if (hasOnboarding) {
+    const existing = data._existingOnboardingData || {};
+    const merged = { ...existing };
+    for (const k of onboardingKeys) {
+      if (data[k] !== undefined) merged[k] = data[k];
+    }
+    row.onboarding_data = merged;
+  }
+  return row;
+}
+
+function userFromDb(row) {
+  if (!row) return null;
+  const ob = row.onboarding_data || {};
+  return {
+    uid:                row.uid,
+    email:              row.email,
+    name:               row.name,
+    avatar:             row.avatar,
+    plan:               row.plan,
+    onboardingComplete: row.onboarding_complete ?? false,
+    onboardingData:     ob,
+    // Flatten onboarding fields so callers can read companyName etc. directly
+    ...ob,
+    createdAt:  row.created_at,
+    updatedAt:  row.updated_at,
+  };
+}
+
+// ── Agent row mappers ─────────────────────────────────────────────────────────
+
+function agentFromDb(row) {
+  if (!row) return null;
+  return {
+    instanceId:       row.instance_id,
+    uid:              row.uid,
+    agentId:          row.agent_id,
+    title:            row.title,
+    icon:             row.icon,
+    status:           row.status,
+    bindings:         row.bindings         || {},
+    workflow:         row.workflow         || { nodes: [], edges: [] },
+    requiredBindings: row.required_bindings || [],
+    kpiData:          row.kpi_data         || { executions: 0, successRate: 0, revenue: 0 },
+    installedAt:      row.installed_at,
+    lastRunAt:        row.last_run_at,
+    webhookSecret:    row.webhook_secret   || null,
+  };
+}
+
+function agentToDb(obj) {
+  return {
+    instance_id:       obj.instanceId,
+    uid:               obj.uid,
+    agent_id:          obj.agentId,
+    title:             obj.title,
+    icon:              obj.icon,
+    status:            obj.status,
+    bindings:          obj.bindings,
+    workflow:          obj.workflow,
+    required_bindings: obj.requiredBindings,
+    kpi_data:          obj.kpiData,
+    installed_at:      obj.installedAt,
+    last_run_at:       obj.lastRunAt,
+    webhook_secret:    obj.webhookSecret,
+  };
+}
+
+// ── Execution row mappers ─────────────────────────────────────────────────────
+
+function executionToDb(obj) {
+  return {
+    id:              obj.id,
+    instance_id:     obj.instanceId,
+    success:         obj.success,
+    duration:        obj.duration,
+    steps:           obj.steps,
+    error:           obj.error,
+    has_errors:      obj.hasErrors,
+    steps_total:     obj.stepsTotal,
+    steps_succeeded: obj.stepsSucceeded,
+    steps_failed:    obj.stepsFailed,
+    steps_skipped:   obj.stepsSkipped,
+    timestamp:       obj.timestamp,
+  };
+}
+
+function executionFromDb(row) {
+  if (!row) return null;
+  return {
+    id:             row.id,
+    instanceId:     row.instance_id,
+    success:        row.success,
+    duration:       row.duration,
+    steps:          row.steps,
+    error:          row.error,
+    hasErrors:      row.has_errors,
+    stepsTotal:     row.steps_total,
+    stepsSucceeded: row.steps_succeeded,
+    stepsFailed:    row.steps_failed,
+    stepsSkipped:   row.steps_skipped,
+    timestamp:      row.timestamp,
+  };
+}
+
+// ── Subscription row mappers ──────────────────────────────────────────────────
+
+function subFromDb(row) {
+  if (!row) return null;
+  return {
+    uid:                  row.uid,
+    planId:               row.plan_id,
+    status:               row.status,
+    stripeCustomerId:     row.stripe_customer_id,
+    stripeSubscriptionId: row.stripe_subscription_id,
+    startedAt:            row.started_at,
+    currentPeriodEnd:     row.current_period_end,
+    cancelAtPeriodEnd:    row.cancel_at_period_end,
+  };
+}
+
+function subToDb(uid, obj) {
+  const row = { uid };
+  if (obj.planId               !== undefined) row.plan_id               = obj.planId;
+  if (obj.status               !== undefined) row.status                = obj.status;
+  if (obj.stripeCustomerId     !== undefined) row.stripe_customer_id    = obj.stripeCustomerId;
+  if (obj.stripeSubscriptionId !== undefined) row.stripe_subscription_id = obj.stripeSubscriptionId;
+  if (obj.startedAt            !== undefined) row.started_at            = obj.startedAt;
+  if (obj.currentPeriodEnd     !== undefined) row.current_period_end    = obj.currentPeriodEnd;
+  if (obj.cancelAtPeriodEnd    !== undefined) row.cancel_at_period_end  = obj.cancelAtPeriodEnd;
+  return row;
+}
+
+// ── Marketplace row mappers ───────────────────────────────────────────────────
+
+function marketplaceFromDb(row) {
+  if (!row) return null;
+  return {
+    id:           row.id,
+    title:        row.title,
+    description:  row.description,
+    category:     row.category,
+    price:        row.price,
+    tags:         row.tags,
+    workflow:     row.workflow,
+    author:       row.author,
+    authorUid:    row.author_uid,
+    authorAvatar: row.author_avatar,
+    verified:     row.verified,
+    likes:        row.likes,
+    installs:     row.installs,
+    icon:         row.icon,
+    image:        row.image,
+    createdAt:    row.created_at,
+  };
+}
+
+function marketplaceToDb(obj) {
+  return {
+    id:           obj.id,
+    title:        obj.title,
+    description:  obj.description,
+    category:     obj.category,
+    price:        obj.price,
+    tags:         obj.tags,
+    workflow:     obj.workflow,
+    author:       obj.author,
+    author_uid:   obj.authorUid,
+    author_avatar: obj.authorAvatar,
+    verified:     obj.verified,
+    likes:        obj.likes,
+    installs:     obj.installs,
+    icon:         obj.icon,
+    image:        obj.image,
+    created_at:   obj.createdAt,
+  };
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+
+export async function getUser(uid) {
+  const sb = supabase();
+  if (!sb) return fsGetUser(uid);
+  const { data } = await sb.from('users').select('*').eq('uid', uid).single();
+  return userFromDb(data);
+}
+
+export async function upsertUser(uid, data) {
+  const sb = supabase();
+  if (!sb) {
+    return fsUpsertUser(uid, data);
+  }
+  // Fetch existing row so we can merge onboarding_data JSONB correctly
+  const existing = await getUser(uid);
+  const rowData = { ...data, _existingOnboardingData: existing?.onboardingData };
+  const row = userToDb(uid, rowData);
+  const { data: upserted } = await sb.from('users').upsert(row, { onConflict: 'uid' }).select().single();
+  return userFromDb(upserted) || { ...existing, ...data, uid };
+}
+
+// ── Agent instances ───────────────────────────────────────────────────────────
+
+export async function getUserAgents(uid) {
+  if (useFs(uid)) return fsGetUserAgents(uid) || [];
+  const sb = supabase();
+  const { data } = await sb.from('user_agents').select('*').eq('uid', uid);
+  return (data || []).map(agentFromDb);
+}
+
+export async function getAgentInstance(instanceId) {
+  const fsResult = fsGetAgentInstance(instanceId);
+  if (fsResult) return fsResult; // fileStore objects already camelCase
+  const sb = supabase();
+  if (!sb) return null;
+  const { data } = await sb.from('user_agents').select('*').eq('instance_id', instanceId).single();
+  return agentFromDb(data);
+}
+
+export async function installAgent(uid, template) {
+  const instance = {
+    instanceId:       uuidv4(),
+    uid,
+    agentId:          template.id,
+    title:            template.title,
+    icon:             template.icon,
+    status:           'pending_setup',
+    bindings:         {},
+    installedAt:      new Date().toISOString(),
+    kpiData:          { executions: 0, successRate: 0, revenue: 0 },
+    workflow:         template.workflow || { nodes: [], edges: [] },
+    requiredBindings: template.requiredBindings || [],
+    webhookSecret:    crypto.randomBytes(24).toString('hex'),
+  };
+  if (useFs(uid)) {
+    fsInstallAgent(instance);
+  } else {
+    const sb = supabase();
+    await sb.from('user_agents').insert(agentToDb(instance));
+  }
+  return instance;
+}
+
+export async function updateAgentInstance(instanceId, data) {
+  if (fsGetAgentInstance(instanceId)) {
+    fsUpdateAgentInstance(instanceId, data);
+    return;
+  }
+  const sb = supabase();
+  if (!sb) return;
+  const fieldMap = {
+    status:           'status',
+    bindings:         'bindings',
+    workflow:         'workflow',
+    kpiData:          'kpi_data',
+    requiredBindings: 'required_bindings',
+    title:            'title',
+    icon:             'icon',
+    lastRunAt:        'last_run_at',
+  };
+  const dbUpdate = {};
+  for (const [key, val] of Object.entries(data)) {
+    dbUpdate[fieldMap[key] || key] = val;
+  }
+  await sb.from('user_agents').update(dbUpdate).eq('instance_id', instanceId);
+}
+
+export async function deleteAgentInstance(instanceId) {
+  const sb = supabase();
+  if (!sb) { fsDeleteAgentInstance(instanceId); return; }
+  await sb.from('user_agents').delete().eq('instance_id', instanceId);
+}
+
+// ── Execution logs ────────────────────────────────────────────────────────────
+
+// uid is optional but required for correct fileStore routing when Supabase is configured
+export async function logExecution(instanceId, result, uid) {
+  const entry = { id: uuidv4(), instanceId, timestamp: new Date().toISOString(), ...result };
+  // Resolve uid from the agent instance if not provided
+  const resolvedUid = uid || fsGetAgentInstance(instanceId)?.uid;
+  if (useFs(resolvedUid)) {
+    fsLogExecution(instanceId, entry);
+  } else {
+    const sb = supabase();
+    if (sb) await sb.from('executions').insert(executionToDb(entry));
+  }
+  return entry;
+}
+
+export async function getExecutionLogs(instanceId, limit = 50) {
+  // Resolve uid from the agent instance to pick the correct storage backend
+  const agentUid = fsGetAgentInstance(instanceId)?.uid;
+  if (useFs(agentUid)) {
+    return fsGetExecutionLogs(instanceId, limit);
+  }
+  const sb = supabase();
+  if (!sb) return fsGetExecutionLogs(instanceId, limit);
+  const { data } = await sb
+    .from('executions')
+    .select('*')
+    .eq('instance_id', instanceId)
+    .order('timestamp', { ascending: false })
+    .limit(limit);
+  return (data || []).map(executionFromDb);
+}
+
+export async function getRecentActivity(uid, limit = 15) {
+  if (useFs(uid)) {
+    const agents = fsGetUserAgents(uid);
+    const all = [];
+    for (const a of agents) {
+      const logs = fsGetExecutionLogs(a.instanceId, 50).reverse();
+      for (const l of logs) all.push({ ...l, agentTitle: a.title, agentIcon: a.icon || '🤖' });
+    }
+    return all.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, limit);
+  }
+  const sb = supabase();
+  if (!sb) return [];
+  const { data: agentRows } = await sb
+    .from('user_agents')
+    .select('instance_id, title, icon')
+    .eq('uid', uid);
+  if (!agentRows || agentRows.length === 0) return [];
+  const instanceIds = agentRows.map(r => r.instance_id);
+  const agentMap = new Map(agentRows.map(r => [r.instance_id, { title: r.title, icon: r.icon || '🤖' }]));
+  const { data } = await sb
+    .from('executions')
+    .select('*')
+    .in('instance_id', instanceIds)
+    .order('timestamp', { ascending: false })
+    .limit(limit);
+  return (data || []).map(row => ({
+    ...executionFromDb(row),
+    agentTitle: agentMap.get(row.instance_id)?.title || 'Agent',
+    agentIcon:  agentMap.get(row.instance_id)?.icon  || '🤖',
+  }));
+}
+
+// ── Subscriptions ─────────────────────────────────────────────────────────────
+
+export async function getSubscription(uid) {
+  const sb = supabase();
+  if (!sb) return fsGetSubscription(uid);
+  const { data } = await sb.from('subscriptions').select('*').eq('uid', uid).single();
+  return subFromDb(data);
+}
+
+export async function setSubscription(uid, data) {
+  const sb = supabase();
+  if (!sb) {
+    fsSetSubscription(uid, data);
+    return;
+  }
+  await sb.from('subscriptions').upsert(subToDb(uid, data), { onConflict: 'uid' });
+}
+
+// ── Marketplace ───────────────────────────────────────────────────────────────
+
+export async function getMarketplaceAgents() {
+  const sb = supabase();
+  if (!sb) return fsGetMarketplaceAgents();
+  const { data } = await sb.from('marketplace_agents').select('*').order('created_at', { ascending: false });
+  return (data || []).map(marketplaceFromDb);
+}
+
+export async function addMarketplaceAgent(agent) {
+  const sb = supabase();
+  if (!sb) return fsAddMarketplaceAgent(agent);
+  await sb.from('marketplace_agents').insert(marketplaceToDb(agent));
+  return agent;
+}
+
+// ── Phone index ───────────────────────────────────────────────────────────────
+
+export async function getUserByTwilioNumber(fromNumber) {
+  const sb = supabase();
+  if (!sb) return phoneIndex.get(fromNumber) || 'dev-user-123';
+  const { data } = await sb.from('phone_index').select('uid').eq('phone_number', fromNumber).single();
+  return data?.uid || null;
+}
+
+export async function setPhoneIndex(uid, fromNumber) {
+  const sb = supabase();
+  if (!sb) { phoneIndex.set(fromNumber, uid); return; }
+  await sb.from('phone_index').upsert(
+    { uid, phone_number: fromNumber, updated_at: new Date().toISOString() },
+    { onConflict: 'uid' }
+  );
+}
+
+// ── Account deletion ──────────────────────────────────────────────────────────
+
+export async function deleteUser(uid) {
+  const sb = supabase();
+  if (!sb) {
+    // In-memory / file fallback — best-effort cleanup
+    try { const { fsDeleteUser } = await import('./fileStore.js'); await fsDeleteUser?.(uid); } catch {}
+    return;
+  }
+  // Cascade delete in order of foreign-key dependency
+  await sb.from('usage_log').delete().eq('uid', uid);
+  await sb.from('user_agents').delete().eq('uid', uid);
+  await sb.from('subscriptions').delete().eq('uid', uid);
+  await sb.from('credentials').delete().eq('uid', uid);
+  await sb.from('documents').delete().eq('uid', uid);
+  await sb.from('contacts').delete().eq('uid', uid);
+  await sb.from('users').delete().eq('uid', uid);
+}
+
+// ── Trigger-type lookup ───────────────────────────────────────────────────────
+
+export async function getActiveAgentsByTriggerType(triggerType) {
+  const sb = supabase();
+  let instances;
+  if (!sb) {
+    instances = fsGetAllAgentInstances().filter(a => a.status === 'active');
+  } else {
+    const { data } = await sb.from('user_agents').select('*').eq('status', 'active');
+    instances = (data || []).map(agentFromDb);
+  }
+  return instances.filter(instance => {
+    const triggerNode = instance.workflow?.nodes?.find(n => n.type === 'trigger');
+    if (!triggerNode) return false;
+    if (triggerNode.triggerType) return triggerNode.triggerType === triggerType;
+    console.warn(`[store] Agent "${instance.title}" missing triggerType — using label fallback.`);
+    return triggerNode.label?.toLowerCase().includes(triggerType.replace(/_/g, ' ').toLowerCase());
+  });
+}

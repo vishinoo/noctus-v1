@@ -1,0 +1,481 @@
+/**
+ * Agent routes.
+ *
+ * GET    /api/agents/builtin                  — list all built-in agent templates
+ * GET    /api/agents/marketplace              — list marketplace agents (built-in + user-published)
+ * GET    /api/agents/my                       — list the current user's installed agent instances
+ * POST   /api/agents/install/:agentId         — install an agent from the catalog
+ * PATCH  /api/agents/my/:instanceId/binding   — update credentials binding on an instance
+ * PATCH  /api/agents/my/:instanceId/toggle    — pause / resume an agent
+ * PATCH  /api/agents/my/:instanceId/workflow  — save edited workflow
+ * POST   /api/agents/my/:instanceId/run       — execute the agent's workflow immediately
+ * GET    /api/agents/my/:instanceId/logs      — get execution logs for an instance
+ * DELETE /api/agents/my/:instanceId           — uninstall an agent
+ * POST   /api/agents/upload-workflow          — import an n8n or Zapier JSON export
+ * POST   /api/agents/publish                  — publish an agent to the marketplace
+ */
+
+import { Router } from 'express';
+import multer from 'multer';
+import { v4 as uuidv4 } from 'uuid';
+import { verifyToken } from '../middleware/auth.js';
+import { writeMemory, listMemory, deleteMemory } from '../data/memory.js';
+import {
+  BUILTIN_AGENTS,
+  SPARKS,
+  getUserAgents,
+  getAgentInstance,
+  installAgent,
+  updateAgentInstance,
+  deleteAgentInstance,
+  getMarketplaceAgents,
+  addMarketplaceAgent,
+  getExecutionLogs,
+  getUser,
+} from '../data/store.js';
+import { getAllCredentials, getConnectedBindings } from '../data/credentials.js';
+import { runAgentWorkflow } from '../engine/executor.js';
+import { parseWorkflowFile } from '../lib/parseWorkflow.js';
+
+export const agentRoutes = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+// ── Built-in catalog ──────────────────────────────────────────────────────────
+
+agentRoutes.get('/builtin', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({ agents: BUILTIN_AGENTS });
+});
+
+agentRoutes.get('/sparks', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({ sparks: SPARKS });
+});
+
+// ── Marketplace ───────────────────────────────────────────────────────────────
+
+agentRoutes.get('/marketplace', async (req, res) => {
+  try {
+    const userPublished = await getMarketplaceAgents();
+    const all = [...BUILTIN_AGENTS.map(a => ({ ...a, isBuiltin: true })), ...userPublished];
+
+    const { category, search } = req.query;
+    let results = all;
+    if (category && category !== 'All') results = results.filter(a => a.category === category);
+    if (search) {
+      const q = search.toLowerCase();
+      results = results.filter(a =>
+        a.title.toLowerCase().includes(q) ||
+        a.description.toLowerCase().includes(q) ||
+        a.tags?.some(t => t.includes(q))
+      );
+    }
+
+    res.json({ agents: results });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── User's own published agents ───────────────────────────────────────────────
+agentRoutes.get('/published', verifyToken, async (req, res) => {
+  try {
+    const all = await getMarketplaceAgents();
+    const mine = all.filter(a => a.authorUid === req.user.uid);
+    res.json({ agents: mine });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Installed agent instances ─────────────────────────────────────────────────
+
+agentRoutes.get('/my', verifyToken, async (req, res) => {
+  try {
+    const agents = await getUserAgents(req.user.uid);
+    const templateMap = new Map(BUILTIN_AGENTS.map(t => [t.id, t]));
+
+    // Deduplicate by agentId — keep the most recent instance of each template
+    const seen = new Map();
+    for (const a of agents) {
+      const existing = seen.get(a.agentId);
+      if (!existing || new Date(a.installedAt) > new Date(existing.installedAt)) {
+        seen.set(a.agentId, a);
+      }
+    }
+
+    const enriched = [...seen.values()].map(a => {
+      const tpl = templateMap.get(a.agentId);
+      return { ...a, description: tpl?.description || '', category: tpl?.category || '', icon: tpl?.icon || a.icon };
+    });
+
+    res.json({ agents: enriched });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Single agent instance ─────────────────────────────────────────────────────
+
+agentRoutes.get('/my/:instanceId', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    res.json({ agent });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Install ───────────────────────────────────────────────────────────────────
+
+agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
+  try {
+    const template =
+      BUILTIN_AGENTS.find(a => a.id === req.params.agentId) ||
+      (await getMarketplaceAgents()).find(a => a.id === req.params.agentId);
+
+    if (!template) return res.status(404).json({ error: 'Agent not found' });
+
+    // Prevent duplicate installs
+    const existing = await getUserAgents(req.user.uid);
+    const duplicate = existing.find(a => a.agentId === req.params.agentId);
+    if (duplicate) return res.status(409).json({ error: 'Already installed', instanceId: duplicate.instanceId });
+
+    const instance = await installAgent(req.user.uid, template);
+
+    // Immediately activate if the user already has all required credentials.
+    const connected = new Set(await getConnectedBindings(req.user.uid));
+    const required = template.requiredBindings || [];
+    if (required.length === 0 || required.every(b => connected.has(b))) {
+      await updateAgentInstance(instance.instanceId, { status: 'active' });
+      instance.status = 'active';
+    }
+
+    res.json({ instance });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Install a full Spark bundle (tags each agent with sparkId) ────────────────
+
+agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
+  try {
+    const spark = SPARKS.find(s => s.id === req.params.sparkId);
+    if (!spark) return res.status(404).json({ error: 'Spark not found' });
+
+    const existing = await getUserAgents(req.user.uid);
+    const connected = new Set(await getConnectedBindings(req.user.uid));
+    const results = [];
+
+    for (const agentId of (spark.agentIds || [])) {
+      const template = BUILTIN_AGENTS.find(a => a.id === agentId);
+      if (!template) continue;
+
+      const dup = existing.find(a => a.agentId === agentId);
+      if (dup) {
+        // Tag existing agent with sparkId if not already tagged
+        if (!dup.bindings?._sparkId) {
+          await updateAgentInstance(dup.instanceId, { bindings: { ...(dup.bindings || {}), _sparkId: spark.id } });
+        }
+        results.push({ agentId, instanceId: dup.instanceId, status: 'already_installed' });
+        continue;
+      }
+
+      const instance = await installAgent(req.user.uid, template);
+      // Tag with sparkId
+      const newBindings = { ...(instance.bindings || {}), _sparkId: spark.id };
+      await updateAgentInstance(instance.instanceId, { bindings: newBindings });
+
+      const required = template.requiredBindings || [];
+      if (required.length === 0 || required.every(b => connected.has(b))) {
+        await updateAgentInstance(instance.instanceId, { status: 'active' });
+        instance.status = 'active';
+      }
+      results.push({ agentId, instanceId: instance.instanceId, status: 'installed' });
+    }
+
+    const newInstalls = results.filter(r => r.status === 'installed').length;
+    res.json({ results, sparkId: spark.id, sparkTitle: spark.title, newInstalls });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Create custom spark from Indy suggestions ─────────────────────────────────
+agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
+  try {
+    const { title, description, category, agentIds } = req.body;
+    if (!agentIds?.length) return res.status(400).json({ error: 'agentIds required' });
+    if (agentIds.length > 20) return res.status(400).json({ error: 'Too many agents in a spark (max 20)' });
+
+    const slug = (title || 'custom').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28);
+    const sparkId = `spark-custom-${slug}-${Date.now().toString(36)}`;
+    const existing = await getUserAgents(req.user.uid);
+    const results = [];
+
+    const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: category || 'Custom' };
+    for (const agentId of agentIds) {
+      const template = BUILTIN_AGENTS.find(a => a.id === agentId);
+      if (!template) continue;
+      const dup = existing.find(a => a.agentId === agentId);
+      if (dup) {
+        await updateAgentInstance(dup.instanceId, { bindings: { ...(dup.bindings || {}), ...sparkMeta } });
+        results.push({ agentId, instanceId: dup.instanceId, status: 'already_installed' });
+        continue;
+      }
+      const instance = await installAgent(req.user.uid, template);
+      await updateAgentInstance(instance.instanceId, { bindings: { ...(instance.bindings || {}), ...sparkMeta } });
+      await updateAgentInstance(instance.instanceId, { status: 'active' });
+      results.push({ agentId, instanceId: instance.instanceId, status: 'installed' });
+    }
+
+    const newInstalls = results.filter(r => r.status === 'installed').length;
+    res.json({ sparkId, title, description, category, agentIds, results, newInstalls });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Update credentials binding ────────────────────────────────────────────────
+
+agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+
+    const newBindings = { ...agent.bindings, ...req.body.bindings };
+    const required = (BUILTIN_AGENTS.find(a => a.id === agent.agentId) || agent).requiredBindings || [];
+    const allMet = required.every(b => newBindings[b]);
+    // Preserve 'paused' — connecting a credential shouldn't auto-resume a paused agent
+    const status = allMet
+      ? (agent.status === 'paused' ? 'paused' : 'active')
+      : 'pending_setup';
+
+    await updateAgentInstance(agent.instanceId, { bindings: newBindings, status });
+    res.json({ agent: { ...agent, bindings: newBindings, status } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Pause / resume ────────────────────────────────────────────────────────────
+
+agentRoutes.patch('/my/:instanceId/toggle', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    const status = agent.status === 'active' ? 'paused' : 'active';
+    await updateAgentInstance(agent.instanceId, { status });
+    res.json({ agent: { ...agent, status } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Save workflow edits ───────────────────────────────────────────────────────
+
+agentRoutes.patch('/my/:instanceId/workflow', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+
+    const { workflow } = req.body;
+    if (!workflow || !Array.isArray(workflow.nodes)) {
+      return res.status(400).json({ error: 'Invalid workflow: nodes must be an array' });
+    }
+
+    await updateAgentInstance(agent.instanceId, { workflow });
+    res.json({ success: true, instanceId: agent.instanceId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Run ───────────────────────────────────────────────────────────────────────
+
+agentRoutes.post('/my/:instanceId/run', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+
+    if (agent.status !== 'active') {
+      return res.status(400).json({
+        error: 'Agent is not active. Connect all required integrations first.',
+        requiredBindings: agent.requiredBindings || [],
+      });
+    }
+
+    const credentials = await getAllCredentials(req.user.uid);
+    const triggerPayload = req.body?.triggerPayload || req.body || {};
+    const result = await runAgentWorkflow(agent, triggerPayload, credentials);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Execution logs ────────────────────────────────────────────────────────────
+
+agentRoutes.get('/my/:instanceId/logs', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    const logs = await getExecutionLogs(req.params.instanceId);
+    res.json({ logs });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Knowledge files (stored in memory system) ─────────────────────────────────
+
+agentRoutes.post('/my/:instanceId/files', verifyToken, upload.single('file'), async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    const { originalname, buffer } = req.file;
+    const ext = originalname.split('.').pop()?.toLowerCase();
+    if (!['txt', 'md', 'csv', 'json'].includes(ext)) {
+      return res.status(400).json({ error: 'Only .txt, .md, .csv, and .json files are supported' });
+    }
+
+    const content = buffer.toString('utf-8').slice(0, 25000);
+    const fileId  = uuidv4().slice(0, 8);
+    await writeMemory(req.params.instanceId, `__file__:${fileId}:${originalname}`, content);
+
+    res.json({ file: { id: fileId, name: originalname, uploadedAt: new Date().toISOString() } });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+agentRoutes.get('/my/:instanceId/files', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+
+    const all   = await listMemory(req.params.instanceId);
+    const files = all
+      .filter(m => m.key.startsWith('__file__:'))
+      .map(m => {
+        const parts = m.key.split(':');
+        const id    = parts[1];
+        const name  = parts.slice(2).join(':');
+        const text  = typeof m.value === 'string' ? m.value : JSON.stringify(m.value);
+        return { id, name, sizeChars: text.length, uploadedAt: m.updatedAt, key: m.key };
+      });
+
+    res.json({ files });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+
+    const all   = await listMemory(req.params.instanceId);
+    const match = all.find(m => m.key.startsWith(`__file__:${req.params.fileId}:`));
+    if (!match) return res.status(404).json({ error: 'File not found' });
+
+    await deleteMemory(req.params.instanceId, match.key);
+    res.json({ deleted: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ── Uninstall ─────────────────────────────────────────────────────────────────
+
+agentRoutes.delete('/my/:instanceId', verifyToken, async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    await deleteAgentInstance(req.params.instanceId);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Import n8n / Zapier workflow ──────────────────────────────────────────────
+// Add ?install=true to automatically create an agent instance from the import.
+
+agentRoutes.post('/upload-workflow', verifyToken, upload.single('workflow'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    let json;
+    try {
+      json = JSON.parse(req.file.buffer.toString('utf8'));
+    } catch {
+      return res.status(400).json({ error: 'File is not valid JSON' });
+    }
+
+    const parsed = parseWorkflowFile(json);
+
+    if (req.query.install === 'true') {
+      const template = {
+        id:               `imported-${uuidv4().slice(0, 8)}`,
+        title:            parsed.name,
+        description:      parsed.description || `Imported from ${parsed.format}`,
+        category:         'Imported',
+        price:            0,
+        icon:             '⚡',
+        tags:             parsed.tags,
+        requiredBindings: parsed.requiredBindings,
+        workflow:         { nodes: parsed.nodes, edges: parsed.edges },
+        author:           req.user.email,
+        verified:         false,
+        likes:            0,
+        installs:         0,
+      };
+      const instance = await installAgent(req.user.uid, template);
+      return res.json({ ...parsed, installed: true, instance });
+    }
+
+    res.json(parsed);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Publish to marketplace ────────────────────────────────────────────────────
+
+agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, res) => {
+  try {
+    const { title, description, category, price, tags, workflow } = req.body;
+    if (!title?.trim()) return res.status(400).json({ error: 'title is required' });
+    if (title.length > 100) return res.status(400).json({ error: 'title too long (max 100)' });
+    if (description && description.length > 1000) return res.status(400).json({ error: 'description too long (max 1000)' });
+    if (tags) {
+      const parsedTags = JSON.parse(tags);
+      if (!Array.isArray(parsedTags) || parsedTags.length > 10) return res.status(400).json({ error: 'tags must be an array of up to 10 items' });
+    }
+    const user = await getUser(req.user.uid);
+
+    const agent = {
+      id:          `market-${uuidv4().slice(0, 8)}`,
+      title,
+      description,
+      category,
+      price:       parseFloat(price) || 0.05,
+      tags:        tags ? JSON.parse(tags) : [],
+      workflow:    workflow ? JSON.parse(workflow) : { nodes: [], edges: [] },
+      author:      user?.name || req.user.email,
+      authorAvatar: user?.avatar || null,
+      authorUid:   req.user.uid,
+      verified:    false,
+      likes:       0,
+      installs:    0,
+      image:       null,
+      createdAt:   new Date().toISOString(),
+      icon:        '⚡',
+    };
+
+    await addMarketplaceAgent(agent);
+    res.json({ agent });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});

@@ -1,0 +1,191 @@
+/**
+ * Indy — Noctus AI Chief of Staff.
+ *
+ * POST /api/indy/chat  — conversational AI with full company + agent context
+ *
+ * Indy knows:
+ *   - Company profile (context.__company)
+ *   - Installed agents and their status
+ *   - Available Sparks
+ *   - User's active goals
+ *
+ * Indy can suggest actions:
+ *   { type: 'install_spark', sparkId }
+ *   { type: 'create_goal',   objective }
+ *   { type: 'navigate',      to }
+ *   { type: 'run_agent',     instanceId }
+ */
+
+import { Router } from 'express';
+import OpenAI from 'openai';
+import { verifyToken } from '../middleware/auth.js';
+import { getUserAgents, SPARKS, BUILTIN_AGENTS } from '../data/store.js';
+import { getCompany } from '../data/company.js';
+import { listGoals } from '../data/goals.js';
+
+export const indyRoutes = Router();
+
+// Static catalog string — built once at startup, not per-request
+const AGENT_CATALOG_STRING = BUILTIN_AGENTS.slice(0, 60).map(a => `${a.id} | ${a.title} | ${a.category}`).join('\n');
+
+function buildSystemPrompt(company, agents, sparks, goals) {
+  const agentCatalog = AGENT_CATALOG_STRING;
+
+  const lines = [
+    'You are Indy, the AI Chief of Staff for Noctus — a solo-founder operating system. You are sharp, direct, and action-oriented.',
+    'Your core job: help solo entrepreneurs build an automated business by assigning AI workers (sparks) to handle every repeatable task.',
+    '',
+    'Keep replies to 2-3 sentences max. Lead with the insight, end with the action.',
+    '',
+    '=== HOW TO RESPOND ===',
+    'When you recommend an action, append a JSON block at the END of your reply in this EXACT format:',
+    '```actions',
+    '[{"type":"install_spark","sparkId":"spark-id"}]',
+    '```',
+    '',
+    'Available action types:',
+    '- install_spark: { type, sparkId } — install a pre-built spark bundle',
+    '- create_spark: { type, title, description, category, agentIds: string[] } — BUILD a CUSTOM spark from the agent catalog below. Use when no pre-built spark fits the need.',
+    '- create_goal: { type, objective: string }',
+    '- navigate: { type, to: string } — e.g. "/my-agents", "/discover", "/connections"',
+    '- run_agent: { type, instanceId: string }',
+    '',
+    '=== WHEN TO CREATE A CUSTOM SPARK ===',
+    'If the user describes a business problem, says they are losing leads, wants to start/grow a business, or asks what workers they need — BUILD them a custom spark.',
+    'Pick 3-6 agents from the AGENT CATALOG below that best solve their specific problem.',
+    'Example: user says "I keep losing leads" → create_spark with agents: agent-call-capture, agent-lead-capture, agent-lead-followup, agent-morning-brief',
+    '',
+    '=== AGENT CATALOG (use IDs exactly as shown) ===',
+    agentCatalog,
+    '',
+  ];
+
+  if (company?.name || company?.industry) {
+    lines.push('=== COMPANY ===');
+    if (company.name)           lines.push(`Name: ${company.name}`);
+    if (company.industry)       lines.push(`Industry: ${company.industry}`);
+    if (company.serviceArea)    lines.push(`Service area: ${company.serviceArea}`);
+    if (company.targetCustomer) lines.push(`Target customer: ${company.targetCustomer}`);
+    if (company.avgJobValue)    lines.push(`Avg job value: $${company.avgJobValue}`);
+    if (company.services?.length) lines.push(`Services: ${company.services.map(s => s.name).join(', ')}`);
+    lines.push('');
+  }
+
+  if (agents?.length) {
+    lines.push('=== INSTALLED AGENTS ===');
+    for (const a of agents.slice(0, 20)) {
+      lines.push(`[${a.status || 'unknown'}] ${a.title || a.id} (${a.instanceId})`);
+    }
+    lines.push('');
+  }
+
+  const activeGoals = (goals || []).filter(g => g.status === 'active' || g.status === 'draft');
+  if (activeGoals.length) {
+    lines.push('=== ACTIVE GOALS ===');
+    for (const g of activeGoals) lines.push(`[${g.status}] ${g.objective}`);
+    lines.push('');
+  }
+
+  if (sparks?.length) {
+    lines.push('=== AVAILABLE SPARKS (pre-built agent bundles) ===');
+    for (const s of sparks) {
+      lines.push(`${s.id}: ${s.title} — ${s.description?.slice(0, 80)}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function parseActions(reply) {
+  const match = reply.match(/```actions\n([\s\S]*?)```/);
+  if (!match) return { text: reply.trim(), actions: [] };
+  try {
+    const actions = JSON.parse(match[1].trim());
+    const text = reply.replace(/```actions\n[\s\S]*?```/, '').trim();
+    return { text, actions: Array.isArray(actions) ? actions : [] };
+  } catch {
+    return { text: reply.trim(), actions: [] };
+  }
+}
+
+indyRoutes.post('/chat', verifyToken, async (req, res) => {
+  const { messages } = req.body;
+  if (!Array.isArray(messages) || !messages.length) {
+    return res.status(400).json({ error: 'messages array required' });
+  }
+  for (const m of messages) {
+    if (!['user', 'assistant'].includes(m?.role)) return res.status(400).json({ error: 'Invalid message role' });
+    if (typeof m.content !== 'string') return res.status(400).json({ error: 'Message content must be a string' });
+    if (m.content.length > 4000) return res.status(400).json({ error: 'Message too long (max 4000 characters)' });
+  }
+
+  try {
+    const [company, agents, goals] = await Promise.all([
+      getCompany(req.user.uid).catch(() => null),
+      getUserAgents(req.user.uid).catch(() => []),
+      listGoals(req.user.uid).catch(() => []),
+    ]);
+
+    const systemPrompt = buildSystemPrompt(company, agents, SPARKS, goals);
+
+    // Trim to last 12 messages to keep context manageable
+    const trimmed = messages.slice(-12);
+
+    let rawReply = '';
+
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
+        const resp = await client.chat.completions.create({
+          model: 'llama-3.3-70b-versatile',
+          max_tokens: 800,
+          messages: [{ role: 'system', content: systemPrompt }, ...trimmed],
+        });
+        rawReply = resp.choices[0]?.message?.content || '';
+      } catch (e) { console.warn('[indy] Groq error:', e.message); }
+    }
+
+    if (!rawReply && process.env.CEREBRAS_API_KEY) {
+      try {
+        const client = new OpenAI({ apiKey: process.env.CEREBRAS_API_KEY, baseURL: 'https://api.cerebras.ai/v1' });
+        const resp = await client.chat.completions.create({
+          model: 'llama-3.3-70b', max_tokens: 800,
+          messages: [{ role: 'system', content: systemPrompt }, ...trimmed],
+        });
+        rawReply = resp.choices[0]?.message?.content || '';
+      } catch (e) { console.warn('[indy] Cerebras error:', e.message); }
+    }
+
+    if (!rawReply && process.env.TOGETHER_API_KEY) {
+      try {
+        const client = new OpenAI({ apiKey: process.env.TOGETHER_API_KEY, baseURL: 'https://api.together.xyz/v1' });
+        const resp = await client.chat.completions.create({
+          model: 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo', max_tokens: 800,
+          messages: [{ role: 'system', content: systemPrompt }, ...trimmed],
+        });
+        rawReply = resp.choices[0]?.message?.content || '';
+      } catch (e) { console.warn('[indy] Together error:', e.message); }
+    }
+
+    if (!rawReply && process.env.ANTHROPIC_API_KEY) {
+      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+      const msg = await client.messages.create({
+        model: 'claude-haiku-4-5-20251001', max_tokens: 800,
+        system: systemPrompt,
+        messages: trimmed,
+      });
+      rawReply = msg.content[0]?.text || '';
+    }
+
+    if (!rawReply) {
+      return res.status(503).json({ error: 'No AI provider configured.' });
+    }
+
+    const { text, actions } = parseActions(rawReply);
+    res.json({ reply: text, actions });
+  } catch (err) {
+    console.error('[indy] error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});

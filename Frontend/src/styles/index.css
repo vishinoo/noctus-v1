@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #000000;
+  color: #fff;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#root { height: 100vh; display: flex; flex-direction: column; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #333; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.pulse { animation: pulse-dot 2s infinite; }
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.slide-up { animation: slide-up 0.2s ease; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in { animation: fade-in 0.18s ease; }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-in { animation: page-in 0.18s ease; }
+
+/* Node editor */
+.node-trigger   { background: #1a2840; border: 1.5px solid #2860a8; }
+.node-ai        { background: #28163a; border: 1.5px solid #7040b0; }
+.node-condition { background: #2a2000; border: 1.5px solid #a08000; }
+.node-action    { background: #102820; border: 1.5px solid #207050; }
+
+/* Status badge colors */
+.badge-green  { background: rgba(76,217,122,0.12); color: #4cd97a; }
+.badge-yellow { background: rgba(240,192,64,0.12);  color: #f0c040; }
+.badge-red    { background: rgba(240,96,96,0.12);   color: #f06060; }
+.badge-white  { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }

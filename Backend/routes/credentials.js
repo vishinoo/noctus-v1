@@ -1,0 +1,244 @@
+/**
+ * Credential management endpoints.
+ *
+ * POST   /api/credentials/:bindingKey       — store credentials for a binding
+ * GET    /api/credentials                   — list which bindings are connected
+ * DELETE /api/credentials/:bindingKey       — disconnect a binding
+ *
+ * After saving credentials, we re-evaluate all of the user's agents
+ * to flip them from pending_setup -> active if all required bindings are now met.
+ */
+
+import { Router } from 'express';
+import nodemailer from 'nodemailer';
+import { WebClient as SlackClient } from '@slack/web-api';
+import { verifyToken } from '../middleware/auth.js';
+import { storeCredential, getConnectedBindings, deleteCredential } from '../data/credentials.js';
+import { getUserAgents, updateAgentInstance, BUILTIN_AGENTS } from '../data/store.js';
+
+// Block SSRF: reject URLs pointing at private/localhost ranges
+function isSafeUrl(raw) {
+  try {
+    const u = new URL(raw);
+    if (!['http:', 'https:'].includes(u.protocol)) return false;
+    const host = u.hostname.toLowerCase();
+    if (host === 'localhost' || host === '0.0.0.0') return false;
+    // IPv4 private ranges
+    const privateRanges = /^(10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/;
+    if (privateRanges.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const credentialRoutes = Router();
+
+// ---- CONNECT AN INTEGRATION ----
+// Body schema depends on bindingKey:
+//   phone:    { accountSid, authToken, fromNumber }
+//   email:    { host, port, user, pass }
+//   slack:    { botToken, defaultChannel }
+//   crm:      { accessToken, apiKey }  (HubSpot)
+//   calendar: { accessToken, refreshToken, calendarId }
+//   sheets:   { serviceAccountKey, spreadsheetId } or { accessToken, refreshToken, spreadsheetId }
+//   ecommerce_platform: { shopDomain, accessToken }
+//   inventory_system:   { shopDomain, accessToken }
+//   competitor_urls:    { urls: ["https://..."] }
+//   data_sources:       { spreadsheetId, accessToken }
+//   knowledge_base:     { text: "..." } or { url: "..." }
+//   content_source:     { rssUrl: "..." } or { text: "..." }
+//   social_accounts:    { twitterApiKey, instagramToken, linkedinToken }
+//   review_platforms:   { googlePlaceId, yelpBusinessId, apiKey }
+//   hr_system:          { apiKey, platform }
+//   accounting:         { accessToken, platform }
+
+credentialRoutes.post('/:bindingKey', verifyToken, async (req, res) => {
+  try {
+    const { bindingKey } = req.params;
+    const credentialData = req.body;
+
+    if (!credentialData || Object.keys(credentialData).length === 0) {
+      return res.status(400).json({ error: 'Credential data is required in the request body.' });
+    }
+
+    // Validate format
+    const validationError = validateCredential(bindingKey, credentialData);
+    if (validationError) return res.status(400).json({ error: validationError });
+
+    // Live test — verify credentials actually work before storing
+    const testResult = await testCredential(bindingKey, credentialData);
+    if (!testResult.ok) {
+      return res.status(400).json({ error: `Connection test failed: ${testResult.error}` });
+    }
+
+    await storeCredential(req.user.uid, bindingKey, credentialData);
+
+    // Re-evaluate all agents to see if any can now become active
+    const activated = await reEvaluateAgentStatuses(req.user.uid);
+
+    res.json({
+      connected: true,
+      bindingKey,
+      agentsActivated: activated.length,
+      activatedAgents: activated.map(a => ({ instanceId: a.instanceId, title: a.title })),
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- LIST CONNECTED BINDINGS ----
+
+credentialRoutes.get('/', verifyToken, async (req, res) => {
+  try {
+    const connected = await getConnectedBindings(req.user.uid);
+    res.json({ connected });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- DISCONNECT AN INTEGRATION ----
+
+credentialRoutes.delete('/:bindingKey', verifyToken, async (req, res) => {
+  try {
+    const { bindingKey } = req.params;
+    await deleteCredential(req.user.uid, bindingKey);
+
+    // Re-evaluate: agents that needed this binding are now pending_setup
+    await reEvaluateAgentStatuses(req.user.uid);
+
+    res.json({ disconnected: true, bindingKey });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- HELPERS ----
+
+function validateCredential(bindingKey, data) {
+  switch (bindingKey) {
+    case 'phone':
+      if (!data.accountSid) return 'Twilio accountSid is required.';
+      if (!data.authToken) return 'Twilio authToken is required.';
+      if (!data.fromNumber) return 'Twilio fromNumber is required (e.g. +15551234567).';
+      break;
+    case 'email':
+      if (!data.user) return 'Email user (address) is required.';
+      if (!data.pass) return 'Email password or app password is required.';
+      break;
+    case 'slack':
+      if (!data.botToken) return 'Slack botToken is required (starts with xoxb-).';
+      break;
+    case 'ecommerce_platform':
+    case 'inventory_system':
+      if (!data.shopDomain) return 'Shopify shopDomain is required (e.g. mystore.myshopify.com).';
+      if (!data.accessToken) return 'Shopify accessToken is required.';
+      break;
+    case 'competitor_urls': {
+      if (!data.urls || !Array.isArray(data.urls) || !data.urls.length) {
+        return 'competitor_urls requires a "urls" array with at least one URL.';
+      }
+      const badUrl = data.urls.find(u => !isSafeUrl(u));
+      if (badUrl) return `Blocked URL (private/localhost not allowed): ${badUrl}`;
+      break;
+    }
+    case 'content_source': {
+      if (data.rssUrl && !isSafeUrl(data.rssUrl)) {
+        return 'Blocked RSS URL (private/localhost not allowed).';
+      }
+      break;
+    }
+    case 'knowledge_base': {
+      if (data.url && !isSafeUrl(data.url)) {
+        return 'Blocked URL (private/localhost not allowed).';
+      }
+      break;
+    }
+  }
+  return null;
+}
+
+async function testCredential(bindingKey, data) {
+  try {
+    switch (bindingKey) {
+      case 'email': {
+        const transport = nodemailer.createTransporter({
+          host: data.host || 'smtp.gmail.com',
+          port: parseInt(data.port) || 587,
+          secure: false,
+          auth: { user: data.user, pass: data.pass },
+          connectionTimeout: 8000,
+          greetingTimeout: 8000,
+        });
+        await transport.verify();
+        return { ok: true };
+      }
+      case 'slack': {
+        const client = new SlackClient(data.botToken);
+        await client.auth.test();
+        return { ok: true };
+      }
+      case 'crm': {
+        const r = await fetch('https://api.hubapi.com/crm/v3/objects/contacts?limit=1', {
+          headers: { Authorization: `Bearer ${data.accessToken}` },
+        });
+        if (!r.ok) throw new Error(`HubSpot returned ${r.status} — check your token`);
+        return { ok: true };
+      }
+      case 'ecommerce_platform':
+      case 'inventory_system': {
+        const r = await fetch(`https://${data.shopDomain}/admin/api/2024-01/shop.json`, {
+          headers: { 'X-Shopify-Access-Token': data.accessToken },
+        });
+        if (!r.ok) throw new Error(`Shopify returned ${r.status} — check your domain and token`);
+        return { ok: true };
+      }
+      case 'phone': {
+        const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${data.accountSid}.json`, {
+          headers: { Authorization: `Basic ${Buffer.from(`${data.accountSid}:${data.authToken}`).toString('base64')}` },
+        });
+        if (!r.ok) throw new Error('Invalid Twilio Account SID or Auth Token');
+        return { ok: true };
+      }
+      case 'sheets': {
+        if (!data.accessToken || !data.spreadsheetId) return { ok: true }; // optional fields, skip test
+        const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${data.spreadsheetId}?fields=spreadsheetId`, {
+          headers: { Authorization: `Bearer ${data.accessToken}` },
+        });
+        if (!r.ok) throw new Error('Could not access spreadsheet — check token and ID');
+        return { ok: true };
+      }
+      default:
+        return { ok: true }; // no live test for this type — trust validation
+    }
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+async function reEvaluateAgentStatuses(uid) {
+  const agents = await getUserAgents(uid);
+  const connected = await getConnectedBindings(uid);
+  const connectedSet = new Set(connected);
+
+  const activated = [];
+
+  for (const agent of agents) {
+    const template = BUILTIN_AGENTS.find(a => a.id === agent.agentId);
+    const required = template?.requiredBindings || agent.requiredBindings || [];
+
+    const allMet = required.length === 0 || required.every(b => connectedSet.has(b));
+    const newStatus = allMet ? 'active' : 'pending_setup';
+
+    if (agent.status !== newStatus && agent.status !== 'paused') {
+      await updateAgentInstance(agent.instanceId, { status: newStatus });
+      if (newStatus === 'active') {
+        activated.push({ ...agent, status: 'active' });
+      }
+    }
+  }
+
+  return activated;
+}

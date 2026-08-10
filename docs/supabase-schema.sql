@@ -1,0 +1,191 @@
+-- ─────────────────────────────────────────────────────────────────────────────
+-- NOCTUS — Full Database Schema
+-- Run this ONCE in Supabase: Dashboard → SQL Editor → New query → Run
+-- Safe to re-run (all statements use IF NOT EXISTS).
+-- ─────────────────────────────────────────────────────────────────────────────
+
+
+-- ── 1. USERS ─────────────────────────────────────────────────────────────────
+-- Mirrors Supabase auth.users but adds app-specific fields.
+-- uid is the Supabase auth user id (uuid stored as text for simplicity).
+
+create table if not exists public.users (
+  uid              text primary key,
+  email            text,
+  name             text,
+  avatar           text,
+  plan             text not null default 'free',   -- 'free' | 'starter' | 'pro' | 'business'
+  onboarding_complete boolean not null default false,
+  onboarding_data  jsonb not null default '{}',    -- { companyName, industry, integrations, ... }
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+
+-- Service role only — backend uses service key, no client-side access.
+alter table public.users enable row level security;
+drop policy if exists "service_role_users" on public.users;
+create policy "service_role_users" on public.users for all using (true) with check (true);
+
+
+-- ── 2. USER_AGENTS (installed agent instances) ────────────────────────────────
+
+create table if not exists public.user_agents (
+  instance_id       text primary key,
+  uid               text not null references public.users(uid) on delete cascade,
+  agent_id          text not null,         -- references BUILTIN_AGENTS[].id or marketplace_agents.id
+  title             text,
+  icon              text,
+  status            text not null default 'pending_setup',  -- 'active' | 'paused' | 'pending_setup'
+  bindings          jsonb not null default '{}',            -- { email: true, phone: true, ... }
+  workflow          jsonb not null default '{"nodes":[],"edges":[]}',
+  required_bindings jsonb not null default '[]',
+  kpi_data          jsonb not null default '{"executions":0,"successRate":0,"revenue":0}',
+  installed_at      timestamptz not null default now(),
+  last_run_at       timestamptz
+);
+
+create index if not exists user_agents_uid on public.user_agents(uid);
+create index if not exists user_agents_status on public.user_agents(status);
+
+alter table public.user_agents enable row level security;
+drop policy if exists "service_role_user_agents" on public.user_agents;
+create policy "service_role_user_agents" on public.user_agents for all using (true) with check (true);
+
+
+-- ── 3. EXECUTIONS (workflow run logs) ────────────────────────────────────────
+
+create table if not exists public.executions (
+  id              text primary key,
+  instance_id     text not null references public.user_agents(instance_id) on delete cascade,
+  success         boolean,
+  duration        integer,                 -- milliseconds
+  steps           jsonb,                   -- array of step logs
+  error           text,
+  has_errors      boolean default false,
+  steps_total     integer default 0,
+  steps_succeeded integer default 0,
+  steps_failed    integer default 0,
+  steps_skipped   integer default 0,
+  timestamp       timestamptz not null default now()
+);
+
+create index if not exists executions_instance_ts on public.executions(instance_id, timestamp desc);
+
+alter table public.executions enable row level security;
+drop policy if exists "service_role_executions" on public.executions;
+create policy "service_role_executions" on public.executions for all using (true) with check (true);
+
+
+-- ── 4. CREDENTIALS (encrypted user API keys) ─────────────────────────────────
+
+create table if not exists public.credentials (
+  uid             text not null references public.users(uid) on delete cascade,
+  binding_key     text not null,           -- 'email' | 'phone' | 'slack' | 'sheets' | etc.
+  encrypted_value text not null,           -- AES-256-GCM encrypted JSON blob
+  updated_at      timestamptz not null default now(),
+  primary key (uid, binding_key)
+);
+
+alter table public.credentials enable row level security;
+drop policy if exists "service_role_credentials" on public.credentials;
+create policy "service_role_credentials" on public.credentials for all using (true) with check (true);
+
+
+-- ── 5. SUBSCRIPTIONS ─────────────────────────────────────────────────────────
+
+create table if not exists public.subscriptions (
+  uid                     text primary key references public.users(uid) on delete cascade,
+  plan_id                 text,            -- 'starter' | 'pro' | 'business'
+  status                  text,            -- 'active' | 'cancelled' | 'past_due'
+  stripe_customer_id      text unique,
+  stripe_subscription_id  text unique,
+  started_at              timestamptz,
+  current_period_end      bigint,          -- Unix timestamp from Stripe
+  cancel_at_period_end    boolean default false
+);
+
+alter table public.subscriptions enable row level security;
+drop policy if exists "service_role_subscriptions" on public.subscriptions;
+create policy "service_role_subscriptions" on public.subscriptions for all using (true) with check (true);
+
+
+-- ── 6. MARKETPLACE_AGENTS (user-published agents) ────────────────────────────
+
+create table if not exists public.marketplace_agents (
+  id            text primary key,
+  title         text not null,
+  description   text,
+  category      text,
+  price         numeric(8,4) default 0,
+  tags          jsonb default '[]',
+  workflow      jsonb default '{"nodes":[],"edges":[]}',
+  author        text,
+  author_uid    text references public.users(uid) on delete set null,
+  author_avatar text,
+  verified      boolean default false,
+  likes         integer default 0,
+  installs      integer default 0,
+  icon          text,
+  image         text,
+  created_at    timestamptz not null default now()
+);
+
+alter table public.marketplace_agents enable row level security;
+drop policy if exists "service_role_marketplace" on public.marketplace_agents;
+create policy "service_role_marketplace" on public.marketplace_agents for all using (true) with check (true);
+
+
+-- ── 7. AGENT_MEMORY (per-agent key-value store) ───────────────────────────────
+
+create table if not exists public.agent_memory (
+  id          uuid primary key default gen_random_uuid(),
+  instance_id text not null,
+  key         text not null,
+  value       text not null,
+  updated_at  timestamptz not null default now(),
+  unique (instance_id, key)
+);
+
+create index if not exists agent_memory_instance on public.agent_memory(instance_id);
+
+alter table public.agent_memory enable row level security;
+drop policy if exists "service_role_memory" on public.agent_memory;
+create policy "service_role_memory" on public.agent_memory for all using (true) with check (true);
+
+
+-- ── 8. PHONE_INDEX (Twilio number → user lookup) ─────────────────────────────
+
+create table if not exists public.phone_index (
+  uid          text not null references public.users(uid) on delete cascade,
+  phone_number text not null,
+  updated_at   timestamptz not null default now(),
+  primary key (uid)
+);
+
+create unique index if not exists phone_index_number on public.phone_index(phone_number);
+
+alter table public.phone_index enable row level security;
+drop policy if exists "service_role_phone_index" on public.phone_index;
+create policy "service_role_phone_index" on public.phone_index for all using (true) with check (true);
+
+
+-- ── 9. USAGE_LOGS (per-execution billing records) ────────────────────────────
+
+create table if not exists public.usage_logs (
+  id           uuid primary key default gen_random_uuid(),
+  uid          text not null,
+  instance_id  text not null,
+  agent_id     text,
+  agent_title  text,
+  cost_cents   integer not null default 0,
+  success      boolean default true,
+  invoice_id   text,             -- NULL = unbilled; set to Stripe invoice ID once charged
+  executed_at  timestamptz not null default now()
+);
+
+create index if not exists usage_logs_uid_unbilled on public.usage_logs(uid, invoice_id) where invoice_id is null;
+create index if not exists usage_logs_uid_ts       on public.usage_logs(uid, executed_at desc);
+
+alter table public.usage_logs enable row level security;
+drop policy if exists "service_role_usage_logs" on public.usage_logs;
+create policy "service_role_usage_logs" on public.usage_logs for all using (true) with check (true);

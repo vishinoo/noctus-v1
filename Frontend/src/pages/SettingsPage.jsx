@@ -1,0 +1,410 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useStore } from '../lib/store.js';
+import { logout } from '../lib/supabase.js';
+import toast from 'react-hot-toast';
+import api from '../lib/api.js';
+
+const PLANS = {
+  free:  { label: 'Free',       color: '#333',   bg: '#111'   },
+  pro:   { label: 'Pro',        color: '#a78bfa', bg: '#1e1232' },
+  scale: { label: 'Scale',      color: '#f59e0b', bg: '#1c1508' },
+};
+
+function Section({ title, children }) {
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: '#333', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
+      <div style={{ background: '#080808', border: '1px solid #141414', borderRadius: 14, overflow: 'hidden' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Row({ icon, label, sublabel, right, onClick, danger, last }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 13, padding: '13px 16px',
+        borderBottom: last ? 'none' : '1px solid #0e0e0e',
+        cursor: onClick ? 'pointer' : 'default',
+        background: hov && onClick ? 'rgba(255,255,255,0.02)' : 'transparent',
+        transition: 'background 0.12s',
+      }}
+    >
+      {icon && (
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? '#1a0808' : '#0d0d0d', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : '#444' }}>
+          {icon}
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 500, color: danger ? '#f06060' : '#ccc' }}>{label}</div>
+        {sublabel && <div style={{ fontSize: 11, color: '#333', marginTop: 1, lineHeight: 1.4 }}>{sublabel}</div>}
+      </div>
+      {right}
+      {onClick && !right && (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      )}
+    </div>
+  );
+}
+
+function Toggle({ on, onToggle }) {
+  return (
+    <button
+      onClick={e => { e.stopPropagation(); onToggle(); }}
+      style={{
+        width: 36, height: 20, borderRadius: 10, border: 'none', cursor: 'pointer', padding: 2,
+        background: on ? '#fff' : '#1a1a1a', transition: 'background 0.2s', position: 'relative', flexShrink: 0,
+      }}
+    >
+      <div style={{
+        width: 16, height: 16, borderRadius: '50%',
+        background: on ? '#000' : '#333',
+        position: 'absolute', top: 2, left: on ? 18 : 2,
+        transition: 'left 0.2s, background 0.2s',
+      }} />
+    </button>
+  );
+}
+
+// ─── Inline billing panel shown when "Billing & invoices" is expanded ─────────
+function BillingPanel({ onClose }) {
+  const navigate = useNavigate();
+  const [loading,      setLoading]      = useState(true);
+  const [subscription, setSubscription] = useState(null);
+  const [usage,        setUsage]        = useState(null);
+  const [invoices,     setInvoices]     = useState([]);
+
+  React.useEffect(() => {
+    Promise.all([
+      api.get('/billing/status'),
+      api.get('/billing/usage'),
+      api.get('/billing/invoices'),
+    ])
+      .then(([s, u, inv]) => {
+        setSubscription(s.data.subscription);
+        setUsage(u.data.usage);
+        setInvoices(inv.data.invoices || []);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const weekTotal = usage?.totalCents || 0;
+  const weekRuns  = usage?.totalRuns  || 0;
+
+  return (
+    <div style={{ borderTop: '1px solid #0e0e0e', padding: '16px 16px 4px' }}>
+      {loading ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 60 }}>
+          <div style={{ width: 16, height: 16, border: '2px solid #1a1a1a', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'settingsSpin 0.7s linear infinite' }} />
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+          {/* Summary pills */}
+          <div style={{ display: 'grid', gridTemplateColumns: subscription ? '1fr 1fr 1fr' : '1fr 1fr', gap: 8 }}>
+            {subscription && (
+              <div style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid rgba(167,139,250,0.15)', borderRadius: 10, padding: '10px 12px' }}>
+                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>Plan</div>
+                <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: '#ccc' }}>{subscription.planName || subscription.planId}</div>
+                <div style={{ fontSize: 9, color: '#333', marginTop: 2, textTransform: 'capitalize' }}>{subscription.status || 'active'}</div>
+              </div>
+            )}
+            <div style={{ background: 'rgba(91,138,255,0.05)', border: '1px solid rgba(91,138,255,0.12)', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>This week</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc', fontVariantNumeric: 'tabular-nums' }}>${(weekTotal / 100).toFixed(2)}</div>
+              <div style={{ fontSize: 9, color: '#333', marginTop: 2 }}>{weekRuns} executions</div>
+            </div>
+            <div style={{ background: 'rgba(251,191,36,0.04)', border: '1px solid rgba(251,191,36,0.1)', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>Invoices</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc' }}>{invoices.length}</div>
+              <div style={{ fontSize: 9, color: '#333', marginTop: 2 }}>total issued</div>
+            </div>
+          </div>
+
+          {/* Invoice list */}
+          <div style={{ background: '#080808', border: '1px solid #0e0e0e', borderRadius: 10, overflow: 'hidden' }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
+            {invoices.length === 0 ? (
+              <div style={{ padding: '20px 14px', fontSize: 11, color: '#333', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
+            ) : (
+              <div>
+                {invoices.slice(0, 6).map((inv, i) => {
+                  const statusColor = inv.status === 'paid' ? '#4ade80' : inv.status === 'open' ? '#fbbf24' : '#f87171';
+                  return (
+                    <div key={inv.id || i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderBottom: i < Math.min(invoices.length, 6) - 1 ? '1px solid #0a0a0a' : 'none' }}>
+                      <div style={{ width: 6, height: 6, borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 11, color: '#aaa', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {inv.number || inv.description || 'Agent executions'}
+                        </div>
+                        <div style={{ fontSize: 9, color: '#333', marginTop: 1 }}>
+                          {new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                        ${((inv.amount_paid || inv.total || 0) / 100).toFixed(2)}
+                      </div>
+                      {inv.hosted_invoice_url ? (
+                        <a href={inv.hosted_invoice_url} target="_blank" rel="noopener noreferrer"
+                          style={{ fontSize: 9, color: '#5B8AFF', textDecoration: 'none', padding: '3px 7px', borderRadius: 5, border: '1px solid rgba(91,138,255,0.2)', background: 'rgba(91,138,255,0.06)', flexShrink: 0 }}>PDF</a>
+                      ) : (
+                        <span style={{ width: 30 }} />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Footer actions */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6 }}>
+            <button onClick={() => navigate('/billing?tab=invoices')} style={{ fontSize: 11, color: '#5B8AFF', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>View all charges →</button>
+            <button onClick={() => navigate('/billing')} style={{ fontSize: 11, color: '#555', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>Manage billing →</button>
+          </div>
+        </div>
+      )}
+      <style>{`@keyframes settingsSpin { to { transform: rotate(360deg) } }`}</style>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  const { user, setUser } = useStore();
+  const navigate = useNavigate();
+
+  const [emailDigest,    setEmailDigest]    = useState(() => JSON.parse(localStorage.getItem('pref_email_digest') ?? 'true'));
+  const [agentAlerts,    setAgentAlerts]    = useState(() => JSON.parse(localStorage.getItem('pref_agent_alerts') ?? 'true'));
+  const [mktEmails,      setMktEmails]      = useState(() => JSON.parse(localStorage.getItem('pref_mkt_emails') ?? 'false'));
+  const [showConfirm,    setShowConfirm]    = useState(false);
+  const [deleting,       setDeleting]       = useState(false);
+  const [billingExpanded, setBillingExpanded] = useState(false);
+
+  function setPref(key, setter) {
+    return (val) => { setter(val); localStorage.setItem(key, JSON.stringify(val)); };
+  }
+
+  const plan = user?.plan || 'free';
+  const planDef = PLANS[plan] || PLANS.free;
+
+  async function handleSignOut() {
+    await logout();
+    navigate('/auth');
+    toast.success('Signed out');
+  }
+
+  return (
+    <div style={{ height: '100%', overflowY: 'auto', background: '#000' }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '28px 24px 60px' }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32 }}>
+          <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#444', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          </button>
+          <div style={{ flex: 1 }}>
+            <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Settings</h1>
+            {user?.name && !user.name.includes('@') && (
+              <div style={{ fontSize: 11, color: '#333', marginTop: 2 }}>{user.name}</div>
+            )}
+          </div>
+          {(user?.avatar || user?.name) && (
+            <div
+              onClick={() => navigate('/profile')}
+              style={{ width: 32, height: 32, borderRadius: '50%', overflow: 'hidden', cursor: 'pointer', flexShrink: 0 }}
+            >
+              {user?.avatar
+                ? <img src={user.avatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                : <div style={{ width: '100%', height: '100%', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#fff' }}>
+                    {(user?.name || '?')[0].toUpperCase()}
+                  </div>
+              }
+            </div>
+          )}
+        </div>
+
+        {/* Account */}
+        <Section title="Account">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>}
+            label={user?.email || 'Email'}
+            sublabel="Your login address"
+            right={<span style={{ fontSize: 11, color: '#2a2a2a' }}>Read-only</span>}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>}
+            label="Plan"
+            sublabel={`Current plan: ${planDef.label}`}
+            right={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: planDef.bg, color: planDef.color, border: `1px solid ${planDef.color}33` }}>
+                  {planDef.label}
+                </span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+              </div>
+            }
+            onClick={() => navigate('/billing')}
+          />
+          <div>
+            <Row
+              icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>}
+              label="Billing & invoices"
+              sublabel="Charges, invoices, payment method"
+              right={
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round" style={{ transition: 'transform 0.2s', transform: billingExpanded ? 'rotate(90deg)' : 'none' }}>
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              }
+              onClick={() => setBillingExpanded(v => !v)}
+              last={!billingExpanded}
+            />
+            {billingExpanded && <BillingPanel />}
+          </div>
+        </Section>
+
+        {/* Profile */}
+        <Section title="Profile">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>}
+            label="Edit Profile"
+            sublabel="Name, avatar, company info"
+            onClick={() => navigate('/profile')}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>}
+            label="Marketplace presence"
+            sublabel="Agents you've published are public on Discover"
+            onClick={() => navigate('/discover')}
+            last
+          />
+        </Section>
+
+        {/* Notifications */}
+        <Section title="Notifications">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>}
+            label="Weekly digest"
+            sublabel="Summary of your agent activity each Monday"
+            right={<Toggle on={emailDigest} onToggle={() => setPref('pref_email_digest', setEmailDigest)(!emailDigest)} />}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>}
+            label="Agent alerts"
+            sublabel="Notify when an agent fails or needs attention"
+            right={<Toggle on={agentAlerts} onToggle={() => setPref('pref_agent_alerts', setAgentAlerts)(!agentAlerts)} />}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>}
+            label="Product updates"
+            sublabel="News about new features and marketplace agents"
+            right={<Toggle on={mktEmails} onToggle={() => setPref('pref_mkt_emails', setMktEmails)(!mktEmails)} />}
+            last
+          />
+        </Section>
+
+        {/* Security */}
+        <Section title="Security">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>}
+            label="Authentication"
+            sublabel="You sign in via magic link — no password needed"
+            right={<span style={{ fontSize: 11, color: '#2a2a2a' }}>Magic link</span>}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>}
+            label="Active sessions"
+            sublabel="You're currently signed in on this device"
+            right={<span style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 20, background: '#0a1a0a', color: '#4ade80', border: '1px solid #14381433' }}>Active</span>}
+            last
+          />
+        </Section>
+
+        {/* Danger zone */}
+        <Section title="Danger zone">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>}
+            label="Sign out"
+            sublabel="Sign out of this device"
+            onClick={handleSignOut}
+            danger
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>}
+            label="Delete account"
+            sublabel="Permanently remove your account and all data"
+            onClick={() => setShowConfirm(true)}
+            danger
+            last
+          />
+        </Section>
+
+        {/* App info */}
+        <div style={{ textAlign: 'center', marginTop: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 6 }}>
+            <img src="/Noctus_logo.png" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.4 }} alt="" />
+            <span style={{ fontSize: 11, color: '#252525', fontWeight: 700, letterSpacing: '0.05em' }}>NOCTUS</span>
+          </div>
+          <div style={{ fontSize: 10, color: '#1e1e1e' }}>Version 1.0.0 · © 2026 Noctus</div>
+        </div>
+      </div>
+
+      {/* Delete confirm modal */}
+      {showConfirm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
+          onClick={() => setShowConfirm(false)}>
+          <div style={{ background: '#080808', border: '1px solid #1a1a1a', borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: '#1a0808', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f06060' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#f06060' }}>Delete account?</div>
+                <div style={{ fontSize: 11, color: '#555', marginTop: 1 }}>This cannot be undone.</div>
+              </div>
+            </div>
+            <p style={{ fontSize: 12, color: '#444', lineHeight: 1.6, marginBottom: 22 }}>
+              All your agents, connections, and data will be permanently deleted. This action is irreversible.
+            </p>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => setShowConfirm(false)}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: '#888', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#fff'}
+                onMouseLeave={e => e.currentTarget.style.color = '#888'}>
+                Cancel
+              </button>
+              <button
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await api.delete('/auth/account');
+                    await logout();
+                    setUser(null);
+                    navigate('/auth', { replace: true });
+                    toast.success('Account deleted');
+                  } catch (err) {
+                    toast.error(err?.response?.data?.error || 'Deletion failed — try again');
+                    setDeleting(false);
+                  }
+                }}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #f0606033', background: '#1a0808', color: '#f06060', fontSize: 13, fontWeight: 700, cursor: deleting ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'background 0.15s', opacity: deleting ? 0.6 : 1 }}
+                onMouseEnter={e => { if (!deleting) e.currentTarget.style.background = '#260a0a'; }}
+                onMouseLeave={e => e.currentTarget.style.background = '#1a0808'}>
+                {deleting ? 'Deleting…' : 'Delete account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
