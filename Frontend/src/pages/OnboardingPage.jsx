@@ -139,10 +139,11 @@ function BuildingScreen() {
   );
 }
 
-// ── Spark-style card (matches DiscoverPage SparkCard design) ──────────────────
+// ── Spark-style card (wide version with agent previews) ───────────────────────
 function SparkStyleCard({ spark, selected, onClick }) {
   const th = CAT_THEME[spark.category] || DEFAULT_THEME;
   const agentCount = spark.agentIds?.length || 0;
+  const agentPreviews = spark.agentPreviews || [];
   const chips = (spark.tags || []).slice(0, 3).map(t =>
     t.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
   );
@@ -161,7 +162,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
       onMouseOut={e => { if (!selected) e.currentTarget.style.borderColor = '#1a1a1a'; }}
     >
       {/* Gradient header */}
-      <div style={{ position: 'relative', height: 90, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
+      <div style={{ position: 'relative', height: 80, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
         {/* Agent count pill */}
         <div style={{ position: 'absolute', top: 8, left: 8, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', backdropFilter: 'blur(4px)' }}>
           {agentCount} agents
@@ -171,34 +172,59 @@ function SparkStyleCard({ spark, selected, onClick }) {
           SPARK
         </div>
         {/* Center icon */}
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-55%)', width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <AgentSvgIcon category={spark.category} size={17} color="#fff" />
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-60%)', width: 32, height: 32, borderRadius: 9, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <AgentSvgIcon category={spark.category} size={15} color="#fff" />
         </div>
         {/* Title overlay */}
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '4px 8px 6px', background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>{spark.title}</div>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '4px 8px 6px', background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{spark.title}</div>
         </div>
         {/* Selected check */}
         {selected && (
-          <div style={{ position: 'absolute', top: 7, right: selected ? 54 : 8, width: 18, height: 18, borderRadius: 5, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg>
+          <div style={{ position: 'absolute', top: 7, right: 54, width: 16, height: 16, borderRadius: 4, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg>
           </div>
         )}
       </div>
 
-      {/* Body */}
-      <div style={{ padding: '8px 10px 10px' }}>
-        <p style={{ margin: '0 0 6px', fontSize: 10, color: 'rgba(255,255,255,0.35)', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+      {/* Description */}
+      <div style={{ padding: '8px 10px 6px' }}>
+        <p style={{ margin: '0 0 6px', fontSize: 9.5, color: 'rgba(255,255,255,0.3)', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {spark.description}
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {chips.map((chip, i) => (
-            <span key={i} style={{ fontSize: 9, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.3)' }}>
-              {chip}
-            </span>
-          ))}
-        </div>
+        {chips.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: 6 }}>
+            {chips.map((chip, i) => (
+              <span key={i} style={{ fontSize: 8, fontWeight: 600, padding: '1px 6px', borderRadius: 20, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.28)' }}>
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Agent previews */}
+      {agentPreviews.length > 0 && (
+        <div style={{ borderTop: '1px solid #111', padding: '7px 10px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.18)', marginBottom: 2 }}>
+            Agents included
+          </div>
+          {agentPreviews.slice(0, 3).map((agent, i) => {
+            const agTh = CAT_THEME[agent.category] || DEFAULT_THEME;
+            return (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ width: 16, height: 16, borderRadius: 4, background: agTh.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <AgentSvgIcon category={agent.category} size={8} color="#fff" />
+                </div>
+                <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
+              </div>
+            );
+          })}
+          {agentPreviews.length > 3 && (
+            <div style={{ fontSize: 8.5, color: 'rgba(255,255,255,0.2)', paddingLeft: 22 }}>+{agentPreviews.length - 3} more</div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -447,7 +473,7 @@ export default function OnboardingPage() {
                   {sparks.length} spark bundles selected for your business. Each bundle deploys a group of pre-configured agents.
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10, marginBottom: 20 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10, marginBottom: 20 }}>
                   {sparks.map((spark, i) => (
                     <div key={spark.id || i} style={{ animation: `tileIn 0.3s ${i * 0.06}s cubic-bezier(0.16,1,0.3,1) both` }}>
                       <SparkStyleCard
@@ -485,7 +511,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => toggleTool(int.id)} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => { toggleTool(int.id); window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: sel ? '#fff' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
@@ -503,7 +529,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => !i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => toggleTool(int.id)} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => { toggleTool(int.id); window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>

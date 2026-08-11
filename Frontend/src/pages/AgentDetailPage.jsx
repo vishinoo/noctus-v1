@@ -285,6 +285,15 @@ export default function AgentDetailPage() {
 
   async function handleRun() {
     if (agent.status !== 'active') return toast.error('Activate the agent first');
+    const reqBindings = template?.requiredBindings || [];
+    const missing = reqBindings.filter(b => !agent.bindings?.[b]);
+    if (missing.length > 0) {
+      toast.error(
+        `Connect ${missing.map(b => BINDING_META[b]?.label || b).join(' and ')} before running`,
+        { duration: 5000 }
+      );
+      return;
+    }
     setRunning(true);
     markRunning(instanceId, { title: agent.title, category: agent.category, gradient: (CAT_THEME[agent.category] || DEFAULT_THEME).g });
     try {
@@ -364,10 +373,13 @@ export default function AgentDetailPage() {
           My Agents
         </button>
         <div style={{ flex: 1 }} />
-        <button onClick={handleRun} disabled={running || !isActive}
+        <button onClick={handleRun} disabled={running || !isActive || missB.length > 0}
+          title={missB.length > 0 ? `Connect ${missB.map(b => BINDING_META[b]?.label || b).join(', ')} first` : undefined}
           style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', borderRadius: 20,
-            background: running || !isActive ? '#111' : '#fff', color: running || !isActive ? T.sub : '#000',
-            border: 'none', fontSize: 12, fontWeight: 600, cursor: running || !isActive ? 'default' : 'pointer', fontFamily: 'inherit' }}>
+            background: running || !isActive || missB.length > 0 ? '#111' : '#fff',
+            color: running || !isActive || missB.length > 0 ? T.sub : '#000',
+            border: 'none', fontSize: 12, fontWeight: 600,
+            cursor: running || !isActive || missB.length > 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
           {running
             ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: '#888', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
             : <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>}
@@ -388,6 +400,23 @@ export default function AgentDetailPage() {
           Delete
         </button>
       </div>
+
+      {/* ── Missing connections banner ── */}
+      {missB.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 20px', background: 'rgba(251,191,36,0.05)', borderBottom: '1px solid rgba(251,191,36,0.12)', flexShrink: 0 }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span style={{ fontSize: 11, color: '#fbbf24', flex: 1 }}>
+            Connect {missB.map(b => BINDING_META[b]?.label || b).join(' and ')} to enable runs
+          </span>
+          <button onClick={() => navigate('/connections')}
+            style={{ fontSize: 10, padding: '4px 11px', borderRadius: 6, background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.22)', color: '#fbbf24', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0 }}>
+            Set up →
+          </button>
+        </div>
+      )}
 
       {/* ── Agent title header ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>

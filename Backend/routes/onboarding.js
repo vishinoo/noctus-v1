@@ -223,7 +223,19 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
     const rawIds = Array.isArray(result.sparkIds) ? result.sparkIds : [];
     const resolvedSparks = rawIds.map(id => SPARKS.find(s => s.id === id)).filter(Boolean);
     // Fallback: use first 3 sparks if AI returned nothing valid
-    const sparks = resolvedSparks.length > 0 ? resolvedSparks.slice(0, 5) : SPARKS.slice(0, 3);
+    const baseSparks = resolvedSparks.length > 0 ? resolvedSparks.slice(0, 5) : SPARKS.slice(0, 3);
+
+    // Enrich each spark with preview of the agents inside it
+    const sparks = baseSparks.map(spark => {
+      const agentPreviews = (spark.agentIds || [])
+        .slice(0, 5)
+        .map(id => {
+          const a = BUILTIN_AGENTS.find(ag => ag.id === id);
+          return a ? { id: a.id, title: a.title, category: a.category } : null;
+        })
+        .filter(Boolean);
+      return { ...spark, agentPreviews };
+    });
 
     res.json({ brain: { ...result, sparks } });
   } catch (err) {

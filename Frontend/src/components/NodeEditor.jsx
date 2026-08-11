@@ -19,6 +19,8 @@ const NODE_COSTS = {
   email: 0, sms: 0.0075, slack: 0, crm: 0, calendar: 0, sheets: 0,
   shopify: 0, web_search: 0.001, web_fetch: 0, scrape: 0.005,
   escalate: 0, wait: 0, memory_write: 0, memory_read: 0, rss_fetch: 0, generic: 0,
+  cron_hourly: 0, sheets_row_added: 0, stripe_payment: 0, hubspot_deal_changed: 0, new_contact_added: 0,
+  voice_call: 0.02, hubspot_deal: 0, create_invoice: 0, tag_contact: 0, send_report: 0,
 };
 function nodeRunCost(n) {
   if (n.type === 'trigger') return NODE_COSTS[n.triggerType] || 0;
@@ -50,6 +52,11 @@ const INTEGRATIONS = {
   escalate:     { label: 'Human Agent',     color: '#EC4899', icon: null,                  bindingKey: null,      svgPaths: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2','M9 11a4 4 0 100-8 4 4 0 000 8z'] },
   wait:         { label: 'Delay',           color: '#888',    icon: null,                  bindingKey: null,      svgPaths: ['M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z','M12 6v6l4 2'] },
   generic:      { label: 'Internal',        color: '#555',    icon: null,                  bindingKey: null,      svgPaths: ['M12 20h9','M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z'] },
+  voice_call:   { label: 'Voice (Telnyx)', color: '#00B4D8', icon: null,                  bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
+  hubspot_deal: { label: 'HubSpot Deal',   color: '#FF7A59', icon: '/hubspot.svg',         bindingKey: 'crm',     svgPaths: null },
+  create_invoice:{ label: 'QuickBooks',    color: '#2CA01C', icon: null,                  bindingKey: 'accounting', svgPaths: ['M12 1v22M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6'] },
+  tag_contact:  { label: 'Tag Contact',    color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z','M7 7h.01'] },
+  send_report:  { label: 'Report',         color: '#3B82F6', icon: null,                  bindingKey: null,      svgPaths: ['M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z','M14 2v6h6','M16 13H8'] },
 };
 
 // What integration does each trigger type need?
@@ -58,8 +65,12 @@ const TRIGGER_INTEGRATION = {
   inbound_voice:            { label: 'Twilio',   color: '#F22F46', bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
   inbound_message:          { label: 'Twilio',   color: '#F22F46', bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
   email_received:           { label: 'Gmail',    color: '#4285F4', bindingKey: 'email',   icon: '/gmail.svg' },
-  shopify_cart_abandoned:   { label: 'Shopify',  color: '#96BF48', bindingKey: 'ecommerce_platform', icon: '/shopify.svg' },
-  shopify_order_delivered:  { label: 'Shopify',  color: '#96BF48', bindingKey: 'ecommerce_platform', icon: '/shopify.svg' },
+  shopify_cart_abandoned:   { label: 'Shopify',        color: '#96BF48', bindingKey: 'ecommerce_platform', icon: '/shopify.svg' },
+  shopify_order_delivered:  { label: 'Shopify',        color: '#96BF48', bindingKey: 'ecommerce_platform', icon: '/shopify.svg' },
+  sheets_row_added:         { label: 'Google Sheets',  color: '#34A853', bindingKey: 'sheets',   svgPaths: ['M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z','M14 2v6h6','M16 13H8','M16 17H8'] },
+  stripe_payment:           { label: 'Stripe',         color: '#635BFF', bindingKey: 'payments', svgPaths: ['M21 4H3a2 2 0 00-2 2v12a2 2 0 002 2h18a2 2 0 002-2V6a2 2 0 00-2-2z','M1 10h22'] },
+  hubspot_deal_changed:     { label: 'HubSpot',        color: '#FF7A59', bindingKey: 'crm',      icon: '/hubspot.svg' },
+  new_contact_added:        { label: 'HubSpot',        color: '#FF7A59', bindingKey: 'crm',      icon: '/hubspot.svg' },
 };
 
 // ── Node palette — groups of draggable node types for the left sidebar ────────
@@ -67,15 +78,20 @@ const PALETTE_GROUPS = [
   {
     group: 'Triggers', color: '#2d6ab8', open: true,
     items: [
-      { triggerType: 'cron_daily',             label: 'Daily Schedule',   emoji: '⏰' },
-      { triggerType: 'cron_weekly',            label: 'Weekly Schedule',  emoji: '📅' },
-      { triggerType: 'email_received',         label: 'Email Received',   emoji: '📧' },
-      { triggerType: 'missed_call',            label: 'Missed Call',      emoji: '📞' },
-      { triggerType: 'inbound_message',        label: 'SMS / Chat',       emoji: '💬' },
-      { triggerType: 'shopify_cart_abandoned', label: 'Cart Abandoned',   emoji: '🛒' },
-      { triggerType: 'shopify_order_delivered',label: 'Order Delivered',  emoji: '📦' },
-      { triggerType: 'webhook',                label: 'Webhook / API',    emoji: '🔗' },
-      { triggerType: 'form_submit',            label: 'Form Submit',      emoji: '📋' },
+      { triggerType: 'cron_hourly',            label: 'Hourly Schedule',    emoji: '⏱' },
+      { triggerType: 'cron_daily',             label: 'Daily Schedule',     emoji: '⏰' },
+      { triggerType: 'cron_weekly',            label: 'Weekly Schedule',    emoji: '📅' },
+      { triggerType: 'email_received',         label: 'Email Received',     emoji: '📧' },
+      { triggerType: 'missed_call',            label: 'Missed Call',        emoji: '📞' },
+      { triggerType: 'inbound_message',        label: 'SMS / Chat',         emoji: '💬' },
+      { triggerType: 'sheets_row_added',       label: 'Sheets Row Added',   emoji: '📊' },
+      { triggerType: 'stripe_payment',         label: 'Stripe Payment',     emoji: '💳' },
+      { triggerType: 'hubspot_deal_changed',   label: 'HubSpot Deal',       emoji: '🤝' },
+      { triggerType: 'new_contact_added',      label: 'New Contact',        emoji: '👤' },
+      { triggerType: 'shopify_cart_abandoned', label: 'Cart Abandoned',     emoji: '🛒' },
+      { triggerType: 'shopify_order_delivered',label: 'Order Delivered',    emoji: '📦' },
+      { triggerType: 'webhook',                label: 'Webhook / API',      emoji: '🔗' },
+      { triggerType: 'form_submit',            label: 'Form Submit',        emoji: '📋' },
     ],
   },
   {
@@ -102,21 +118,26 @@ const PALETTE_GROUPS = [
   {
     group: 'Actions', color: '#248848', open: false,
     items: [
-      { actionType: 'email',        label: 'Send Email',      emoji: '📧' },
-      { actionType: 'sms',          label: 'Send SMS',        emoji: '💬' },
-      { actionType: 'slack',        label: 'Slack Message',   emoji: '💼' },
-      { actionType: 'crm',          label: 'Update CRM',      emoji: '👥' },
-      { actionType: 'calendar',     label: 'Book Calendar',   emoji: '📅' },
-      { actionType: 'sheets',       label: 'Google Sheets',   emoji: '📊' },
-      { actionType: 'shopify',      label: 'Shopify Action',  emoji: '🛒' },
-      { actionType: 'web_search',   label: 'Web Search',      emoji: '🔍' },
-      { actionType: 'web_fetch',    label: 'HTTP Request',    emoji: '🌐' },
-      { actionType: 'scrape',       label: 'Web Scrape',      emoji: '🕷️' },
-      { actionType: 'escalate',     label: 'Escalate',        emoji: '🚨' },
-      { actionType: 'wait',         label: 'Delay / Wait',    emoji: '⏱️' },
-      { actionType: 'memory_write', label: 'Save Memory',     emoji: '💾' },
-      { actionType: 'memory_read',  label: 'Read Memory',     emoji: '📚' },
-      { actionType: 'rss_fetch',    label: 'RSS Feed',        emoji: '📰' },
+      { actionType: 'email',         label: 'Send Email',      emoji: '📧' },
+      { actionType: 'sms',           label: 'Send SMS',        emoji: '💬' },
+      { actionType: 'voice_call',    label: 'Voice Call',      emoji: '📞' },
+      { actionType: 'slack',         label: 'Slack Message',   emoji: '💼' },
+      { actionType: 'crm',           label: 'Update CRM',      emoji: '👥' },
+      { actionType: 'hubspot_deal',  label: 'Create Deal',     emoji: '🤝' },
+      { actionType: 'tag_contact',   label: 'Tag Contact',     emoji: '🏷' },
+      { actionType: 'calendar',      label: 'Book Calendar',   emoji: '📅' },
+      { actionType: 'sheets',        label: 'Google Sheets',   emoji: '📊' },
+      { actionType: 'create_invoice',label: 'Create Invoice',  emoji: '💰' },
+      { actionType: 'send_report',   label: 'Send Report',     emoji: '📋' },
+      { actionType: 'shopify',       label: 'Shopify Action',  emoji: '🛒' },
+      { actionType: 'web_search',    label: 'Web Search',      emoji: '🔍' },
+      { actionType: 'web_fetch',     label: 'HTTP Request',    emoji: '🌐' },
+      { actionType: 'scrape',        label: 'Web Scrape',      emoji: '🕷' },
+      { actionType: 'escalate',      label: 'Escalate',        emoji: '🚨' },
+      { actionType: 'wait',          label: 'Delay / Wait',    emoji: '⏱' },
+      { actionType: 'memory_write',  label: 'Save Memory',     emoji: '💾' },
+      { actionType: 'memory_read',   label: 'Read Memory',     emoji: '📚' },
+      { actionType: 'rss_fetch',     label: 'RSS Feed',        emoji: '📰' },
     ],
   },
 ];
@@ -893,6 +914,16 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                       <option value="shopify_cart_abandoned">Cart abandoned</option>
                       <option value="shopify_order_delivered">Order delivered</option>
                     </optgroup>
+                    <optgroup label="Google Sheets">
+                      <option value="sheets_row_added">New row added</option>
+                    </optgroup>
+                    <optgroup label="Payments (Stripe)">
+                      <option value="stripe_payment">Payment received</option>
+                    </optgroup>
+                    <optgroup label="CRM (HubSpot)">
+                      <option value="hubspot_deal_changed">Deal stage changed</option>
+                      <option value="new_contact_added">New contact created</option>
+                    </optgroup>
                   </select>
                 </F>
 
@@ -1079,6 +1110,79 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Form fields become template variables in downstream nodes.</div>
                   </>
                 )}
+
+                {/* ── Google Sheets row added ── */}
+                {tt === 'sheets_row_added' && (
+                  <>
+                    <F label="Spreadsheet URL" hint="Paste the full Google Sheets URL.">
+                      <input value={selectedNode.config?.sheetUrl || ''} onChange={e => updateConfig('sheetUrl', e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." style={S.inp} />
+                    </F>
+                    <F label="Sheet tab" hint="The name of the tab to watch for new rows.">
+                      <input value={selectedNode.config?.sheetTab || ''} onChange={e => updateConfig('sheetTab', e.target.value)} placeholder="Sheet1" style={S.inp} />
+                    </F>
+                    <F label="Column filter (optional)" hint="Only trigger if this column has a value. Leave blank to fire on any new row.">
+                      <input value={selectedNode.config?.filterColumn || ''} onChange={e => updateConfig('filterColumn', e.target.value)} placeholder="Status, Email, Name…" style={S.inp} />
+                    </F>
+                    <VarBox vars={['rowData', 'rowIndex', 'sheetName', 'addedAt']} />
+                  </>
+                )}
+
+                {/* ── Stripe payment ── */}
+                {tt === 'stripe_payment' && (
+                  <>
+                    <F label="Minimum amount ($)" hint="Only trigger for payments at or above this amount. Set 0 for any payment.">
+                      <input type="number" min="0" step="0.01" value={selectedNode.config?.minAmount ?? 0} onChange={e => updateConfig('minAmount', parseFloat(e.target.value))} style={{ ...S.inp, width: 100 }} />
+                    </F>
+                    <F label="Payment type">
+                      <select value={selectedNode.config?.paymentType || 'any'} onChange={e => updateConfig('paymentType', e.target.value)} style={S.sel}>
+                        <option value="any">Any payment</option>
+                        <option value="one_time">One-time charge only</option>
+                        <option value="subscription">Subscription renewal only</option>
+                        <option value="first">First payment / new customer</option>
+                      </select>
+                    </F>
+                    <F label="Product / price filter (optional)" hint="Only trigger for a specific Stripe Price ID. Leave blank for all products.">
+                      <input value={selectedNode.config?.priceId || ''} onChange={e => updateConfig('priceId', e.target.value)} placeholder="price_1A2B3C4D5E…" style={S.inp} />
+                    </F>
+                    <VarBox vars={['amount', 'currency', 'customerEmail', 'customerName', 'productName', 'invoiceId']} />
+                  </>
+                )}
+
+                {/* ── HubSpot deal changed ── */}
+                {tt === 'hubspot_deal_changed' && (
+                  <>
+                    <F label="Trigger when deal moves to" hint="Leave blank to trigger on any stage change.">
+                      <input value={selectedNode.config?.toDealStage || ''} onChange={e => updateConfig('toDealStage', e.target.value)} placeholder="Closed Won, Proposal Sent…" style={S.inp} />
+                    </F>
+                    <F label="Pipeline (optional)" hint="Limit to a specific HubSpot pipeline name.">
+                      <input value={selectedNode.config?.pipeline || ''} onChange={e => updateConfig('pipeline', e.target.value)} placeholder="Sales Pipeline" style={S.inp} />
+                    </F>
+                    <F label="Min deal value ($)" hint="Only trigger for deals at or above this amount.">
+                      <input type="number" min="0" value={selectedNode.config?.minDealValue ?? 0} onChange={e => updateConfig('minDealValue', parseFloat(e.target.value))} style={{ ...S.inp, width: 100 }} />
+                    </F>
+                    <VarBox vars={['dealName', 'dealStage', 'dealValue', 'contactEmail', 'contactName', 'ownerId']} />
+                  </>
+                )}
+
+                {/* ── New contact added ── */}
+                {tt === 'new_contact_added' && (
+                  <>
+                    <F label="Source filter (optional)" hint="Only trigger for contacts from a specific source.">
+                      <select value={selectedNode.config?.contactSource || 'any'} onChange={e => updateConfig('contactSource', e.target.value)} style={S.sel}>
+                        <option value="any">Any source</option>
+                        <option value="form">Web form</option>
+                        <option value="email">Email capture</option>
+                        <option value="import">CSV import</option>
+                        <option value="manual">Manual entry</option>
+                        <option value="api">API / webhook</option>
+                      </select>
+                    </F>
+                    <F label="Tag filter (optional)" hint="Only trigger if the new contact has this tag.">
+                      <input value={selectedNode.config?.requiredTag || ''} onChange={e => updateConfig('requiredTag', e.target.value)} placeholder="lead, enterprise, vip…" style={S.inp} />
+                    </F>
+                    <VarBox vars={['contactEmail', 'contactName', 'contactPhone', 'company', 'source', 'createdAt']} />
+                  </>
+                )}
               </div>
             );
           })()}
@@ -1193,6 +1297,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <optgroup label="Messaging">
                       <option value="sms">Send SMS (Twilio)</option>
                       <option value="email">Send email (Gmail)</option>
+                      <option value="voice_call">Make voice call (Telnyx)</option>
                       <option value="slack">Post to Slack</option>
                     </optgroup>
                     <optgroup label="Scheduling">
@@ -1202,12 +1307,18 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <optgroup label="Contacts & CRM">
                       <option value="save_contact">Save contact</option>
                       <option value="crm">Add to HubSpot CRM</option>
+                      <option value="hubspot_deal">Create / update deal</option>
+                      <option value="tag_contact">Tag a contact</option>
                       <option value="assign">Assign to team member</option>
                     </optgroup>
-                    <optgroup label="Data">
+                    <optgroup label="Data & Reports">
                       <option value="sheets">Append to Google Sheets</option>
+                      <option value="send_report">Send email report</option>
                       <option value="memory_write">Save to memory</option>
                       <option value="memory_read">Read from memory</option>
+                    </optgroup>
+                    <optgroup label="Finance">
+                      <option value="create_invoice">Create invoice (QuickBooks)</option>
                     </optgroup>
                     <optgroup label="Web & Research">
                       <option value="web_search">Web search</option>
@@ -1660,6 +1771,126 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   <textarea value={selectedNode.config?.note || ''} onChange={e => updateConfig('note', e.target.value)}
                     placeholder="Log: {{name}} reached the end of the workflow at {{timestamp}}" rows={3} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                 </F>
+              )}
+
+              {/* ── Voice call ── */}
+              {selectedNode.actionType === 'voice_call' && (
+                <>
+                  <F label="Call to" hint="Phone number to dial. Use {{callerNumber}} to call back the person who triggered this, or enter a fixed number.">
+                    <input value={selectedNode.config?.to || ''} onChange={e => updateConfig('to', e.target.value)} placeholder="{{callerNumber}} or +15551234567" style={S.inp} />
+                  </F>
+                  <F label="From number" hint="Your Telnyx number to call from. Leave blank to use the default.">
+                    <input value={selectedNode.config?.from || ''} onChange={e => updateConfig('from', e.target.value)} placeholder="(default Telnyx number)" style={S.inp} />
+                  </F>
+                  <F label="AI script / message" hint="What the AI will say when the call connects. Use {{name}}, {{aiSummary}}, etc.">
+                    <textarea value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                      placeholder={"Hi {{name}}, this is an automated call from {{businessName}}. We wanted to follow up on your recent inquiry. {{aiSummary}}"} rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                  <F label="Max call duration (seconds)">
+                    <select value={selectedNode.config?.maxDuration || 120} onChange={e => updateConfig('maxDuration', parseInt(e.target.value))} style={S.sel}>
+                      <option value={30}>30 sec</option><option value={60}>1 min</option>
+                      <option value={120}>2 min</option><option value={300}>5 min</option>
+                    </select>
+                  </F>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Powered by Telnyx. Requires phone binding. ~$0.02/min.</div>
+                </>
+              )}
+
+              {/* ── HubSpot deal ── */}
+              {selectedNode.actionType === 'hubspot_deal' && (
+                <>
+                  <F label="Action">
+                    <select value={selectedNode.config?.dealAction || 'create'} onChange={e => updateConfig('dealAction', e.target.value)} style={S.sel}>
+                      <option value="create">Create new deal</option>
+                      <option value="update_stage">Move deal to stage</option>
+                      <option value="close_won">Mark as Closed Won</option>
+                      <option value="close_lost">Mark as Closed Lost</option>
+                    </select>
+                  </F>
+                  <F label="Deal name">
+                    <input value={selectedNode.config?.dealName || ''} onChange={e => updateConfig('dealName', e.target.value)} placeholder="Deal with {{contactName}} — {{timestamp}}" style={S.inp} />
+                  </F>
+                  {(selectedNode.config?.dealAction === 'create' || selectedNode.config?.dealAction === 'update_stage') && (
+                    <F label="Pipeline stage">
+                      <input value={selectedNode.config?.dealStage || ''} onChange={e => updateConfig('dealStage', e.target.value)} placeholder="Appointment Scheduled, Proposal Sent…" style={S.inp} />
+                    </F>
+                  )}
+                  <F label="Deal value ($)">
+                    <input type="number" min="0" value={selectedNode.config?.dealValue || ''} onChange={e => updateConfig('dealValue', e.target.value)} placeholder="0" style={{ ...S.inp, width: 110 }} />
+                  </F>
+                  <F label="Associate contact email" hint="Links the deal to this contact in HubSpot.">
+                    <input value={selectedNode.config?.contactEmail || ''} onChange={e => updateConfig('contactEmail', e.target.value)} placeholder="{{email}}" style={S.inp} />
+                  </F>
+                </>
+              )}
+
+              {/* ── Create invoice ── */}
+              {selectedNode.actionType === 'create_invoice' && (
+                <>
+                  <F label="Customer name / email">
+                    <input value={selectedNode.config?.customer || ''} onChange={e => updateConfig('customer', e.target.value)} placeholder="{{name}} — {{email}}" style={S.inp} />
+                  </F>
+                  <F label="Line items" hint="One item per line: Description | Amount. Use {{variables}} as needed.">
+                    <textarea value={selectedNode.config?.lineItems || ''} onChange={e => updateConfig('lineItems', e.target.value)}
+                      placeholder={"Service fee | {{amount}}\nConsultation (1hr) | 150"} rows={3} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6, fontFamily: 'monospace', fontSize: 10 }} />
+                  </F>
+                  <F label="Due date">
+                    <select value={selectedNode.config?.dueDate || 'net30'} onChange={e => updateConfig('dueDate', e.target.value)} style={S.sel}>
+                      <option value="on_receipt">Due on receipt</option>
+                      <option value="net7">Net 7 days</option>
+                      <option value="net15">Net 15 days</option>
+                      <option value="net30">Net 30 days</option>
+                    </select>
+                  </F>
+                  <F label="Memo (optional)">
+                    <input value={selectedNode.config?.memo || ''} onChange={e => updateConfig('memo', e.target.value)} placeholder="Thanks for your business!" style={S.inp} />
+                  </F>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Requires QuickBooks connection. Invoice ID available as <code style={{ color: '#666' }}>{'{{invoiceId}}'}</code>.</div>
+                </>
+              )}
+
+              {/* ── Tag contact ── */}
+              {selectedNode.actionType === 'tag_contact' && (
+                <>
+                  <F label="Contact to tag" hint="Email or CRM ID to identify the contact.">
+                    <input value={selectedNode.config?.contactId || ''} onChange={e => updateConfig('contactId', e.target.value)} placeholder="{{email}} or {{contactId}}" style={S.inp} />
+                  </F>
+                  <F label="Tags to add" hint="Comma-separated tags to apply to the contact.">
+                    <input value={selectedNode.config?.tagsToAdd || ''} onChange={e => updateConfig('tagsToAdd', e.target.value)} placeholder="hot-lead, follow-up-needed, vip" style={S.inp} />
+                  </F>
+                  <F label="Tags to remove (optional)" hint="Comma-separated tags to remove at the same time.">
+                    <input value={selectedNode.config?.tagsToRemove || ''} onChange={e => updateConfig('tagsToRemove', e.target.value)} placeholder="cold-lead, unresponsive" style={S.inp} />
+                  </F>
+                  <F label="Apply to">
+                    <select value={selectedNode.config?.tagTarget || 'noctus'} onChange={e => updateConfig('tagTarget', e.target.value)} style={S.sel}>
+                      <option value="noctus">Noctus Contacts (built-in)</option>
+                      <option value="hubspot">HubSpot CRM</option>
+                    </select>
+                  </F>
+                </>
+              )}
+
+              {/* ── Send report ── */}
+              {selectedNode.actionType === 'send_report' && (
+                <>
+                  <F label="Recipients" hint="Email addresses to send the report to. Separate with commas.">
+                    <input value={selectedNode.config?.reportTo || ''} onChange={e => updateConfig('reportTo', e.target.value)} placeholder="owner@company.com, team@company.com" style={S.inp} />
+                  </F>
+                  <F label="Report subject">
+                    <input value={selectedNode.config?.reportSubject || ''} onChange={e => updateConfig('reportSubject', e.target.value)} placeholder="Weekly summary — {{timestamp}}" style={S.inp} />
+                  </F>
+                  <F label="Report content" hint="Use {{variables}} from upstream nodes. AI summary available as {{aiSummary}}.">
+                    <textarea value={selectedNode.config?.reportBody || ''} onChange={e => updateConfig('reportBody', e.target.value)}
+                      placeholder={"Here's your weekly report:\n\n{{aiSummary}}\n\nTotal processed: {{count}}\nPeriod: {{startDate}} – {{endDate}}"} rows={5} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                  <F label="Format">
+                    <select value={selectedNode.config?.reportFormat || 'email'} onChange={e => updateConfig('reportFormat', e.target.value)} style={S.sel}>
+                      <option value="email">Plain email</option>
+                      <option value="html">HTML formatted email</option>
+                    </select>
+                  </F>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Requires Gmail connection to send from your address.</div>
+                </>
               )}
             </div>
           )}
