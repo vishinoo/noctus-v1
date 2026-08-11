@@ -15,7 +15,7 @@ function displayName(user) {
 
 const NAV = [
   { to: '/home',        label: 'Dashboard',   icon: HomeIcon },
-  { to: '/discover',    label: 'Marketplace', icon: SearchIcon },
+  { to: '/discover',    label: 'Discover',    icon: SearchIcon },
   { to: '/my-agents',   label: 'My Agents',   icon: AgentsIcon },
   { to: '/connections', label: 'Integrations',icon: ConnectionsIcon },
   { to: '/billing',     label: 'Billing',     icon: BillingIcon },
@@ -99,7 +99,7 @@ export default function AppShell() {
 
         {/* Bottom actions */}
         <div style={{ borderTop: '1px solid #1a1a1a', padding: '8px 8px 0', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <NavLink to="/publish" style={{ textDecoration: 'none' }}>
+          <NavLink to="/quick-create" style={{ textDecoration: 'none' }}>
             {({ isActive }) => (
               <span style={{
                 display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
@@ -109,11 +109,13 @@ export default function AppShell() {
                 position: 'relative', transition: 'color 0.15s, background 0.15s',
               }}>
                 <PublishIcon active={isActive} />
-                Quick Create
+                Create / Publish
                 <span style={{
                   position: 'absolute', right: 8, fontSize: 8, fontWeight: 700,
-                  padding: '1px 5px', borderRadius: 4, background: '#fff', color: '#000', letterSpacing: '0.05em',
-                }}>AI</span>
+                  padding: '1px 5px', borderRadius: 4,
+                  background: isActive ? 'rgba(0,0,0,0.15)' : 'linear-gradient(135deg,#5B8AFF,#a78bfa)',
+                  color: '#fff', letterSpacing: '0.05em',
+                }}>PRO</span>
               </span>
             )}
           </NavLink>

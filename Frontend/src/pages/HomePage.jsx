@@ -347,6 +347,17 @@ export default function HomePage() {
         display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* ── KPI row ─────────────────────────────────────────────────────── */}
+        {loading ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
+            {[0,1,2,3].map(i => (
+              <div key={i} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '16px 16px 20px', animation: 'skelPulse 1.4s ease-in-out infinite' }}>
+                <div style={{ width: '45%', height: 8, background: T.dim, borderRadius: 4, marginBottom: 14 }} />
+                <div style={{ width: '65%', height: 22, background: T.dim, borderRadius: 5, marginBottom: 12 }} />
+                <div style={{ width: '30%', height: 8, background: T.dim, borderRadius: 4 }} />
+              </div>
+            ))}
+          </div>
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
           {[
             {
@@ -424,6 +435,7 @@ export default function HomePage() {
             </div>
           ))}
         </div>
+        )}
 
         {/* ── Running Now module ──────────────────────────────────────────────── */}
         <RunningNowModule runningAgents={runningAgents} agents={agents} navigate={navigate} />
@@ -604,6 +616,7 @@ export default function HomePage() {
         @keyframes runningPulse   { 0%,100%{opacity:1} 50%{opacity:0.4} }
         @keyframes runningBounce  { 0%,100%{transform:scaleY(0.4)} 50%{transform:scaleY(1)} }
         @keyframes runModuleIn    { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes skelPulse      { 0%,100%{opacity:1} 50%{opacity:0.45} }
       `}</style>
     </div>
   );

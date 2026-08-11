@@ -21,6 +21,7 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import GoalsPage from './pages/GoalsPage.jsx';
 import CompanyPage from './pages/CompanyPage.jsx';
 import SparkDetailPage from './pages/SparkDetailPage.jsx';
+import QuickCreatePage from './pages/QuickCreatePage.jsx';
 
 function PrivateRoute({ children }) {
   const { demoMode } = useStore();
@@ -149,6 +150,7 @@ export default function App() {
         <Route path="settings"                  element={<SettingsPage />} />
         <Route path="goals"                     element={<GoalsPage />} />
         <Route path="company"                   element={<CompanyPage />} />
+        <Route path="quick-create"              element={<QuickCreatePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/discover" replace />} />
     </Routes>

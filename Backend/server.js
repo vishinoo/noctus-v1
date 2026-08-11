@@ -19,6 +19,7 @@ import { stripeWebhook } from './routes/stripe.js';
 import { companyRoutes } from './routes/company.js';
 import { goalsRoutes } from './routes/goals.js';
 import { indyRoutes } from './routes/indy.js';
+import { quickCreateRoutes } from './routes/quickCreate.js';
 import { triggerRoutes, startCronTriggers } from './engine/triggers.js';
 import { oauthApiRoutes, oauthCallbackRoutes } from './routes/oauth.js';
 import Stripe from 'stripe';
@@ -92,6 +93,7 @@ app.use('/api/contacts', contactRoutes);
 app.use('/api/company', companyRoutes);
 app.use('/api/goals', goalsRoutes);
 app.use('/api/indy', indyRoutes);
+app.use('/api/agents/quick-create', quickCreateRoutes);
 
 // OAuth routes — browser-facing callbacks (no /api prefix, no auth header)
 app.use('/oauth', oauthCallbackRoutes);

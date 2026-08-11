@@ -476,7 +476,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   function handleCanvasMouseDown(e) {
     if (connectingFrom) return;
-    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+    if (e.button === 1 || e.button === 0) {
       e.preventDefault();
       panStart.current = { ox: viewTx.x, oy: viewTx.y, mx: e.clientX, my: e.clientY };
       setPanning(true);
@@ -733,7 +733,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
         {/* SVG Canvas */}
         <svg
           ref={svgRef}
-          style={{ flex: 1, display: 'block', overflow: 'hidden', cursor: panning ? 'grabbing' : spaceHeld ? 'grab' : connectingFrom ? 'crosshair' : 'default' }}
+          style={{ flex: 1, display: 'block', overflow: 'hidden', cursor: panning ? 'grabbing' : connectingFrom ? 'crosshair' : 'grab' }}
           width="100%" height="100%"
           onMouseMove={handleSvgMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
           onMouseDown={handleCanvasMouseDown}

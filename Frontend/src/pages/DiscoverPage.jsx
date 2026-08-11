@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
@@ -74,6 +74,7 @@ export default function DiscoverPage() {
   const [category,  setCategory]  = useState('All');
   const [activeTab, setActiveTab] = useState('agents');
   const navigate = useNavigate();
+  const catRefs = useRef({});
 
   useEffect(() => { load(); }, [search, category]);
 
@@ -137,12 +138,6 @@ export default function DiscoverPage() {
             <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Discover</h1>
             <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>Agents and Spark bundles for your business</div>
           </div>
-          <button onClick={() => navigate('/publish')}
-            style={{ fontSize: 12, padding: '7px 14px', borderRadius: 20, border: '1px solid #1a1a1a', background: '#0a0a0a', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-            onMouseOver={e => { e.currentTarget.style.borderColor='#333'; e.currentTarget.style.color='#fff'; }}
-            onMouseOut={e => { e.currentTarget.style.borderColor='#1a1a1a'; e.currentTarget.style.color='#ccc'; }}>
-            + Publish
-          </button>
         </div>
 
         {/* Search */}
@@ -191,9 +186,9 @@ export default function DiscoverPage() {
         </div>
 
         {/* Category pills */}
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollBehavior: 'smooth' }}>
           {CATEGORIES.map(c => (
-            <button key={c} onClick={() => setCategory(c)} style={{
+            <button key={c} ref={el => catRefs.current[c] = el} onClick={() => { setCategory(c); catRefs.current[c]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }} style={{
               flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20,
               fontFamily: 'inherit', cursor: 'pointer', transition: 'all 0.15s',
               fontWeight: category === c ? 600 : 500,

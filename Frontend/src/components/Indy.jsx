@@ -416,6 +416,14 @@ export default function Indy() {
         )}
       </button>
 
+      {/* Click-outside backdrop */}
+      {open && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 998 }}
+          onClick={() => setOpen(false)}
+        />
+      )}
+
       {/* Chat panel */}
       {open && (
         <div style={{
