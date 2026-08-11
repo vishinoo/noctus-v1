@@ -19,9 +19,38 @@
 import { Router } from 'express';
 import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
-import { getUserAgents, SPARKS, BUILTIN_AGENTS } from '../data/store.js';
+import { getUserAgents, SPARKS, BUILTIN_AGENTS, getUser } from '../data/store.js';
 import { getCompany } from '../data/company.js';
 import { listGoals } from '../data/goals.js';
+import { PLANS } from './billing.js';
+
+// ── Per-uid hourly Indy rate limiter (in-memory) ──────────────────────────────
+const rateMap = new Map(); // uid → { count, resetAt }
+
+function checkIndyLimit(uid, planId) {
+  const limits = PLANS[planId] || PLANS.free;
+  const max = limits.indyMsgsPerHr;
+  if (max === -1) return { allowed: true }; // unlimited
+
+  const now = Date.now();
+  const entry = rateMap.get(uid);
+
+  if (!entry || now > entry.resetAt) {
+    rateMap.set(uid, { count: 1, resetAt: now + 3_600_000 });
+    return { allowed: true, remaining: max - 1 };
+  }
+  if (entry.count >= max) {
+    const minsLeft = Math.ceil((entry.resetAt - now) / 60_000);
+    return {
+      allowed: false,
+      limit: max,
+      minsLeft,
+      reply: `You've used all ${max} Indy message${max !== 1 ? 's' : ''} for this hour (${planId} plan). Resets in ${minsLeft} min — upgrade for more.`,
+    };
+  }
+  entry.count++;
+  return { allowed: true, remaining: max - entry.count };
+}
 
 export const indyRoutes = Router();
 
@@ -38,10 +67,11 @@ function buildSystemPrompt(company, agents, sparks, goals) {
     'Keep replies to 2-3 sentences max. Lead with the insight, end with the action.',
     '',
     '=== HOW TO RESPOND ===',
-    'When you recommend an action, append a JSON block at the END of your reply in this EXACT format:',
-    '```actions',
+    'When you recommend an action, append a JSON block at the END of your reply in this EXACT format (use ```json):',
+    '```json',
     '[{"type":"install_spark","sparkId":"spark-id"}]',
     '```',
+    'CRITICAL: The JSON block must contain an array of action objects. Only add it when you have a concrete action to suggest.',
     '',
     'Available action types:',
     '- install_spark: { type, sparkId } — install a pre-built spark bundle',
@@ -97,14 +127,20 @@ function buildSystemPrompt(company, agents, sparks, goals) {
 }
 
 function parseActions(reply) {
-  const match = reply.match(/```actions\n([\s\S]*?)```/);
-  if (!match) return { text: reply.trim(), actions: [] };
+  // Only strip ```json or ```actions fences — never plain ``` (might be real code)
+  const fence = reply.match(/```(?:actions|json)\n?([\s\S]*?)```/);
+  if (!fence) return { text: reply.trim(), actions: [] };
+
+  // Always strip the fence from display text, even if JSON is malformed
+  const text = reply.replace(/```(?:actions|json)\n?[\s\S]*?```/, '').trim();
+
   try {
-    const actions = JSON.parse(match[1].trim());
-    const text = reply.replace(/```actions\n[\s\S]*?```/, '').trim();
-    return { text, actions: Array.isArray(actions) ? actions : [] };
+    const parsed = JSON.parse(fence[1].trim());
+    const actions = Array.isArray(parsed) ? parsed : [];
+    const isActions = actions.length > 0 && actions.every(a => typeof a?.type === 'string');
+    return { text, actions: isActions ? actions : [] };
   } catch {
-    return { text: reply.trim(), actions: [] };
+    return { text, actions: [] };
   }
 }
 
@@ -120,11 +156,20 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
   }
 
   try {
-    const [company, agents, goals] = await Promise.all([
+    const [company, agents, goals, user] = await Promise.all([
       getCompany(req.user.uid).catch(() => null),
       getUserAgents(req.user.uid).catch(() => []),
       listGoals(req.user.uid).catch(() => []),
+      getUser(req.user.uid).catch(() => null),
     ]);
+
+    const planId = user?.plan || 'free';
+    const rateCheck = checkIndyLimit(req.user.uid, planId);
+    if (!rateCheck.allowed) {
+      return res.json({ reply: rateCheck.reply, actions: [], rateLimited: true });
+    }
+
+    const planLimits = PLANS[planId] || PLANS.free;
 
     const systemPrompt = buildSystemPrompt(company, agents, SPARKS, goals);
 
@@ -182,8 +227,17 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
       return res.status(503).json({ error: 'No AI provider configured.' });
     }
 
-    const { text, actions } = parseActions(rawReply);
-    res.json({ reply: text, actions });
+    let { text, actions } = parseActions(rawReply);
+
+    // Block agent/spark creation for free-tier users
+    if (!planLimits.canCreateAgents) {
+      actions = actions.filter(a => !['create_spark', 'install_spark'].includes(a.type));
+      if (text && !text.includes('upgrade')) {
+        text += '\n\nUpgrade to Starter or higher to deploy workers and create sparks.';
+      }
+    }
+
+    res.json({ reply: text, actions, planId, remaining: rateCheck.remaining });
   } catch (err) {
     console.error('[indy] error:', err.message);
     res.status(500).json({ error: err.message });

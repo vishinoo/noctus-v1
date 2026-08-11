@@ -76,34 +76,25 @@ function useThinkingProgress(loading) {
   return { step, elapsed };
 }
 
-function MessageBubble({ msg }) {
+function MessageBubble({ msg, onUpgrade }) {
   const isUser = msg.role === 'user';
+  const isLimit = msg.rateLimited;
   return (
-    <div style={{
-      display: 'flex', justifyContent: isUser ? 'flex-end' : 'flex-start',
-      marginBottom: 10, alignItems: 'flex-end', gap: 7,
-    }}>
+    <div style={{ display: 'flex', justifyContent: isUser ? 'flex-end' : 'flex-start', marginBottom: 10, alignItems: 'flex-end', gap: 7 }}>
       {!isUser && (
-        <div style={{
-          width: 24, height: 24, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-          overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.1)',
-        }}>
+        <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.1)' }}>
           <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
         </div>
       )}
-      <div style={{
-        maxWidth: '80%', padding: '9px 13px',
-        borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
-        background: isUser
-          ? 'rgba(91,138,255,0.15)'
-          : 'rgba(255,255,255,0.05)',
-        color: isUser ? '#c8d8ff' : '#ddd',
-        fontSize: 12.5, lineHeight: 1.55,
-        border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : 'rgba(255,255,255,0.07)'}`,
-        backdropFilter: 'blur(8px)',
-      }}>
-        {msg.content}
+      <div style={{ maxWidth: '85%' }}>
+        <div style={{ padding: '9px 13px', borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: isUser ? 'rgba(91,138,255,0.15)' : isLimit ? 'rgba(251,191,36,0.06)' : 'rgba(255,255,255,0.05)', color: isUser ? '#c8d8ff' : isLimit ? '#fbbf24' : '#ddd', fontSize: 12.5, lineHeight: 1.55, border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : isLimit ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`, backdropFilter: 'blur(8px)' }}>
+          {msg.content}
+        </div>
+        {isLimit && (
+          <button onClick={onUpgrade} style={{ marginTop: 6, width: '100%', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+            Upgrade plan
+          </button>
+        )}
       </div>
     </div>
   );
@@ -336,11 +327,10 @@ export default function Indy() {
     const startTime = Date.now();
     try {
       const { data } = await api.post('/indy/chat', { messages: newMessages });
-      // Wait until all thinking steps have completed (all checkmarks shown)
       const elapsed = Date.now() - startTime;
       if (elapsed < TOTAL_THINK_MS) await new Promise(r => setTimeout(r, TOTAL_THINK_MS - elapsed));
-      setMessages(prev => [...prev, { role: 'assistant', content: data.reply }]);
-      if (data.actions?.length) setPendingActions(data.actions);
+      setMessages(prev => [...prev, { role: 'assistant', content: data.reply, rateLimited: data.rateLimited }]);
+      if (data.actions?.length && !data.rateLimited) setPendingActions(data.actions);
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: "Something went wrong. Check your API keys." }]);
     } finally {
@@ -508,7 +498,7 @@ export default function Indy() {
                 </div>
               </div>
             )}
-            {messages.map((msg, i) => <MessageBubble key={i} msg={msg} />)}
+            {messages.map((msg, i) => <MessageBubble key={i} msg={msg} onUpgrade={() => { navigate('/billing'); setOpen(false); }} />)}
             {loading && <ThinkingBubble step={thinkStep} elapsed={thinkElapsed} />}
             {pendingActions.length > 0 && (
               <div style={{ padding: '4px 0 6px' }}>

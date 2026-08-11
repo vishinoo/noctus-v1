@@ -98,6 +98,9 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     const { nodes = [], edges = [] } = workflow;
     if (!nodes.length) throw new Error('Workflow has no nodes.');
 
+    // Reject workflows with floating (unconnected) nodes before burning any credits
+    validateConnectivity(nodes, edges);
+
     // Build adjacency: nodeId -> [outgoing edges]
     const adjacency = buildAdjacency(nodes, edges);
 
@@ -395,6 +398,33 @@ function inferActionType(label) {
 }
 
 // ---- GRAPH UTILITIES ----
+
+function validateConnectivity(nodes, edges) {
+  const trigger = nodes.find(n => n.type === 'trigger');
+  if (!trigger) throw new Error('Workflow has no trigger node. Add a trigger to define when this agent runs.');
+
+  // BFS forward from the trigger node
+  const adj = new Map(nodes.map(n => [n.id, []]));
+  for (const e of edges) {
+    if (adj.has(e.from)) adj.get(e.from).push(e.to);
+  }
+  const reachable = new Set();
+  const queue = [trigger.id];
+  while (queue.length) {
+    const id = queue.shift();
+    if (reachable.has(id)) continue;
+    reachable.add(id);
+    for (const next of adj.get(id) || []) queue.push(next);
+  }
+
+  const disconnected = nodes.filter(n => !reachable.has(n.id));
+  if (disconnected.length) {
+    const names = disconnected.map(n => `"${n.label}"`).join(', ');
+    throw new Error(
+      `${disconnected.length} node${disconnected.length > 1 ? 's are' : ' is'} not connected to the workflow: ${names}. Wire up all nodes before running.`
+    );
+  }
+}
 
 function buildAdjacency(nodes, edges) {
   const adj = new Map();

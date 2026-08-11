@@ -41,7 +41,8 @@ create table if not exists public.user_agents (
   required_bindings jsonb not null default '[]',
   kpi_data          jsonb not null default '{"executions":0,"successRate":0,"revenue":0}',
   installed_at      timestamptz not null default now(),
-  last_run_at       timestamptz
+  last_run_at       timestamptz,
+  webhook_secret    text
 );
 
 create index if not exists user_agents_uid on public.user_agents(uid);
