@@ -108,7 +108,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
   const planId = user?.plan || 'free';
   const planLimits = PLANS[planId] || PLANS.free;
 
-  if (!planLimits.canCreateAgents) {
+  if (!planLimits.canQuickCreate) {
     return res.status(403).json({ error: 'Quick Create is a Pro feature. Upgrade to Pro or Business to build custom AI agents.' });
   }
 

@@ -42,7 +42,7 @@ export async function logUsage({ uid, instanceId, agentId, agentTitle, pricePerR
     return record;
   }
 
-  await supabase.from('usage_logs').insert({
+  await supabase().from('usage_logs').insert({
     id:           record.id,
     uid:          record.uid,
     instance_id:  record.instanceId,
@@ -67,7 +67,7 @@ export async function getWeeklyUsage(uid) {
     return summarise(rows);
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await supabase()
     .from('usage_logs')
     .select('*')
     .eq('uid', uid)
@@ -97,7 +97,7 @@ export async function getUnbilledRows(uid) {
     return memUsage.filter(r => r.uid === uid && r.success && r.invoiceId === null);
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await supabase()
     .from('usage_logs')
     .select('id, cost_cents')
     .eq('uid', uid)
@@ -120,7 +120,7 @@ export async function markBilled(ids, invoiceId) {
     return;
   }
 
-  await supabase
+  await supabase()
     .from('usage_logs')
     .update({ invoice_id: invoiceId })
     .in('id', ids)

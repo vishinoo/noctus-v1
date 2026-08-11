@@ -157,11 +157,14 @@ export default function PublishPage() {
                   <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
                 </svg>
               ),
-              label: 'Quick create',
-              desc: 'Start from a pre-built template and customize it',
+              label: 'Quick Create',
+              desc: 'Describe it in plain language — AI builds the full wired workflow (Pro)',
             },
           ].map(opt => (
-            <button key={opt.id} onClick={() => { setBuildMode(opt.id); setStep(opt.id === 'upload' ? 1 : opt.id === 'editor' ? 1 : 1); }}
+            <button key={opt.id} onClick={() => {
+              if (opt.id === 'quickcreate') { navigate('/quick-create'); return; }
+              setBuildMode(opt.id); setStep(1);
+            }}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 20px', borderRadius: 14, border: '1px solid #1a1a1a', background: '#050505', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', textAlign: 'center' }}
               onMouseOver={e => { e.currentTarget.style.borderColor = '#2a2a2a'; e.currentTarget.style.background = '#0a0a0a'; }}
               onMouseOut={e => { e.currentTarget.style.borderColor = '#1a1a1a'; e.currentTarget.style.background = '#050505'; }}>

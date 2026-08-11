@@ -6,9 +6,10 @@ import toast from 'react-hot-toast';
 import api from '../lib/api.js';
 
 const PLANS = {
-  free:  { label: 'Free',       color: '#333',   bg: '#111'   },
-  pro:   { label: 'Pro',        color: '#a78bfa', bg: '#1e1232' },
-  scale: { label: 'Scale',      color: '#f59e0b', bg: '#1c1508' },
+  free:     { label: 'Free',     color: '#444',   bg: '#111',    canQuickCreate: false },
+  starter:  { label: 'Starter',  color: '#5B8AFF', bg: '#0e1a30', canQuickCreate: false },
+  pro:      { label: 'Pro',      color: '#a78bfa', bg: '#1e1232', canQuickCreate: true  },
+  business: { label: 'Business', color: '#f59e0b', bg: '#1c1508', canQuickCreate: true  },
 };
 
 function Section({ title, children }) {
@@ -252,6 +253,19 @@ export default function SettingsPage() {
               </div>
             }
             onClick={() => navigate('/billing')}
+          />
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 2L3 12h7l-1 6 9-10h-7l1-6z"/></svg>}
+            label="Quick Create"
+            sublabel={planDef.canQuickCreate ? 'AI builds full custom agents from a prompt' : 'Upgrade to Pro to build AI-generated agents'}
+            right={
+              planDef.canQuickCreate ? (
+                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'rgba(167,139,250,0.12)', color: '#a78bfa', border: '1px solid rgba(167,139,250,0.2)' }}>Active</span>
+              ) : (
+                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'rgba(91,138,255,0.08)', color: '#5B8AFF', border: '1px solid rgba(91,138,255,0.2)' }}>Pro only</span>
+              )
+            }
+            onClick={() => planDef.canQuickCreate ? navigate('/quick-create') : navigate('/billing')}
           />
           <div>
             <Row

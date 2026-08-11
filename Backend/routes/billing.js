@@ -12,22 +12,22 @@ export const billingRoutes = Router();
 export const PLANS = {
   free: {
     name: 'Free', price: 0, agents: 3, executions: 50,
-    indyMsgsPerHr: 2, canCreateAgents: false,
+    indyMsgsPerHr: 2, canCreateAgents: false, canQuickCreate: false,
     priceId: null,
   },
   starter: {
     name: 'Starter', price: 29, agents: 15, executions: 2000,
-    indyMsgsPerHr: 10, canCreateAgents: true,
+    indyMsgsPerHr: 10, canCreateAgents: true, canQuickCreate: false,
     priceId: process.env.STRIPE_PRICE_ID_STARTER,
   },
   pro: {
     name: 'Pro', price: 79, agents: 40, executions: 10000,
-    indyMsgsPerHr: 40, canCreateAgents: true,
+    indyMsgsPerHr: 40, canCreateAgents: true, canQuickCreate: true,
     priceId: process.env.STRIPE_PRICE_ID_PRO,
   },
   business: {
     name: 'Business', price: 199, agents: -1, executions: -1,
-    indyMsgsPerHr: -1, canCreateAgents: true,
+    indyMsgsPerHr: -1, canCreateAgents: true, canQuickCreate: true,
     priceId: process.env.STRIPE_PRICE_ID_BUSINESS,
   },
 };

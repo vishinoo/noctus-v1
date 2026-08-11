@@ -107,10 +107,16 @@ export default function AppShell() {
                 borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
                 color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
                 background: isActive ? '#fff' : 'transparent',
-                transition: 'color 0.15s, background 0.15s',
+                position: 'relative', transition: 'color 0.15s, background 0.15s',
               }}>
                 <CreateIcon active={isActive} />
                 Create
+                <span style={{
+                  marginLeft: 'auto', fontSize: 7.5, fontWeight: 700,
+                  padding: '1px 5px', borderRadius: 3,
+                  background: isActive ? 'rgba(0,0,0,0.2)' : 'linear-gradient(135deg,#5B8AFF,#a78bfa)',
+                  color: '#fff', letterSpacing: '0.06em', flexShrink: 0,
+                }}>PRO</span>
               </span>
             )}
           </NavLink>
