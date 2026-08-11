@@ -19,6 +19,7 @@ const NAV = [
   { to: '/my-agents',   label: 'My Agents',   icon: AgentsIcon },
   { to: '/connections', label: 'Integrations',icon: ConnectionsIcon },
   { to: '/billing',     label: 'Billing',     icon: BillingIcon },
+  { to: '/publish',     label: 'Publish',     icon: UploadIcon },
 ];
 
 export default function AppShell() {
@@ -106,16 +107,10 @@ export default function AppShell() {
                 borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
                 color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
                 background: isActive ? '#fff' : 'transparent',
-                position: 'relative', transition: 'color 0.15s, background 0.15s',
+                transition: 'color 0.15s, background 0.15s',
               }}>
-                <PublishIcon active={isActive} />
-                Create / Publish
-                <span style={{
-                  position: 'absolute', right: 8, fontSize: 8, fontWeight: 700,
-                  padding: '1px 5px', borderRadius: 4,
-                  background: isActive ? 'rgba(0,0,0,0.15)' : 'linear-gradient(135deg,#5B8AFF,#a78bfa)',
-                  color: '#fff', letterSpacing: '0.05em',
-                }}>PRO</span>
+                <CreateIcon active={isActive} />
+                Create
               </span>
             )}
           </NavLink>
@@ -215,6 +210,21 @@ function PublishIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M10 3v14M3 10h14" strokeLinecap="round" />
+    </svg>
+  );
+}
+function UploadIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 13v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3"/>
+      <polyline points="14 7 10 3 6 7"/><line x1="10" y1="3" x2="10" y2="13"/>
+    </svg>
+  );
+}
+function CreateIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 2L3 12h7l-1 6 9-10h-7l1-6z"/>
     </svg>
   );
 }
