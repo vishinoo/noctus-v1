@@ -31,6 +31,11 @@ import {
   runWebFetchNode,
   runRssFetchNode,
   runMcpActionNode,
+  runVoiceCallNode,
+  runHubspotDealNode,
+  runCreateInvoiceNode,
+  runTagContactNode,
+  runSendReportNode,
   evaluateCondition,
 } from './integrations.js';
 
@@ -294,6 +299,11 @@ async function dispatchAction(node, context, credentials) {
       return { executed: false, note: `Connect QuickBooks or Xero in Settings → Integrations to enable "${node.label}"`, nodeLabel: node.label };
     case 'phone':
       return runSmsNode(node, context, credentials);
+    case 'voice_call':    return runVoiceCallNode(node, context, credentials);
+    case 'hubspot_deal':  return runHubspotDealNode(node, context, credentials);
+    case 'create_invoice':return runCreateInvoiceNode(node, context, credentials);
+    case 'tag_contact':   return runTagContactNode(node, context, credentials);
+    case 'send_report':   return runSendReportNode(node, context, credentials);
     case 'generic':
     default:
       return { executed: true, nodeLabel: node.label, actionType: type };

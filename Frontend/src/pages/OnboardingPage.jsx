@@ -300,7 +300,7 @@ export default function OnboardingPage() {
       }
 
       toast.success('Your team is deployed and working!');
-      navigate(selectedTools.size > 0 ? '/connections?setup=true' : '/home');
+      navigate('/my-agents');
     } catch (err) {
       toast.error('Setup failed: ' + err.message);
     } finally {

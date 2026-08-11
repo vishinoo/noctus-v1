@@ -1238,6 +1238,229 @@ export async function runMcpActionNode(node, context) {
   return runMcpNode(node, context);
 }
 
+// ---- VOICE CALL (Telnyx outbound) ----
+
+export async function runVoiceCallNode(node, context, credentials) {
+  const creds = credentials.phone;
+  const apiKey = creds?.telnyxApiKey || process.env.TELNYX_API_KEY;
+  const fromNumber = creds?.fromNumber || process.env.TELNYX_FROM_NUMBER;
+  if (!apiKey) throw new Error('Telnyx API key not configured. Add TELNYX_API_KEY or connect Phone integration.');
+  if (!fromNumber) throw new Error('Telnyx from-number not configured. Add TELNYX_FROM_NUMBER or connect Phone integration.');
+
+  const trigger = context.triggerPayload || {};
+  const to = resolveVars(node.config?.to, context) || trigger.callerNumber || trigger.phone;
+  if (!to) throw new Error('voice_call node: no "to" number found in config or trigger payload.');
+
+  // Build a simple TTS script from context or config
+  let script = resolveVars(node.config?.script, context);
+  if (!script) {
+    for (const key of Object.keys(context)) {
+      if (context[key]?.text && typeof context[key].text === 'string') {
+        script = context[key].text.slice(0, 500);
+        break;
+      }
+    }
+  }
+  script = script || `Hello, this is an automated call from Noctus. ${node.label}.`;
+
+  const resp = await axios.post(
+    'https://api.telnyx.com/v2/calls',
+    {
+      connection_id: creds?.connectionId || process.env.TELNYX_CONNECTION_ID || '',
+      to,
+      from: fromNumber,
+      answering_machine_detection: 'detect',
+      custom_headers: [],
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+
+  return {
+    callId: resp.data?.data?.call_control_id,
+    callLegId: resp.data?.data?.call_leg_id,
+    to,
+    script,
+    status: 'initiated',
+  };
+}
+
+// ---- HUBSPOT DEAL ----
+
+export async function runHubspotDealNode(node, context, credentials) {
+  const creds = credentials.crm;
+  if (!creds?.apiKey && !creds?.accessToken) {
+    throw new Error('CRM credentials not configured. Connect HubSpot first.');
+  }
+  const token = creds.accessToken || creds.apiKey;
+  const trigger = context.triggerPayload || {};
+  const action = node.config?.dealAction || 'create';
+
+  const dealName = resolveVars(node.config?.dealName, context)
+    || trigger.dealName || trigger.name || `Deal — ${new Date().toLocaleDateString()}`;
+  const amount = node.config?.amount ? Number(node.config.amount) : (trigger.amount || 0);
+  const stage = node.config?.stage || 'appointmentscheduled';
+  const pipeline = node.config?.pipeline || 'default';
+
+  if (action === 'update' && node.config?.dealId) {
+    const resp = await axios.patch(
+      `https://api.hubapi.com/crm/v3/objects/deals/${node.config.dealId}`,
+      { properties: { dealname: dealName, amount, dealstage: stage } },
+      { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+    );
+    return { dealId: resp.data.id, action: 'updated', stage };
+  }
+
+  const resp = await axios.post(
+    'https://api.hubapi.com/crm/v3/objects/deals',
+    { properties: { dealname: dealName, amount, dealstage: stage, pipeline } },
+    { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+  );
+  return { dealId: resp.data.id, dealName, amount, stage, action: 'created' };
+}
+
+// ---- CREATE INVOICE (QuickBooks) ----
+
+export async function runCreateInvoiceNode(node, context, credentials) {
+  const creds = credentials.accounting;
+  if (!creds?.accessToken || !creds?.realmId) {
+    return {
+      executed: false,
+      note: 'QuickBooks not connected. Go to Connections → QuickBooks to link your account.',
+      nodeLabel: node.label,
+    };
+  }
+
+  const trigger = context.triggerPayload || {};
+  const customerName = resolveVars(node.config?.customerName, context) || trigger.name || trigger.customerName || 'Unknown Customer';
+  const amount = node.config?.amount ? Number(node.config.amount) : (trigger.amount || 0);
+  const description = resolveVars(node.config?.description, context) || node.label || 'Automated Invoice';
+  const dueDate = node.config?.dueDate || new Date(Date.now() + 30 * 86400 * 1000).toISOString().split('T')[0];
+
+  const resp = await axios.post(
+    `https://quickbooks.api.intuit.com/v3/company/${creds.realmId}/invoice?minorversion=65`,
+    {
+      CustomerRef: { name: customerName },
+      DueDate: dueDate,
+      Line: [{
+        DetailType: 'SalesItemLineDetail',
+        Amount: amount,
+        Description: description,
+        SalesItemLineDetail: { UnitPrice: amount, Qty: 1 },
+      }],
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+    }
+  );
+
+  const inv = resp.data?.Invoice;
+  return { invoiceId: inv?.Id, docNumber: inv?.DocNumber, total: inv?.TotalAmt, dueDate, customerName };
+}
+
+// ---- TAG CONTACT ----
+
+export async function runTagContactNode(node, context, credentials) {
+  const trigger = context.triggerPayload || {};
+  const uid = context.__uid;
+  const tags = node.config?.tags
+    ? node.config.tags.split(',').map(t => t.trim()).filter(Boolean)
+    : [node.label];
+
+  const email = trigger.email || null;
+  const phone = trigger.callerNumber || trigger.phone || null;
+
+  // Update HubSpot contact properties if CRM connected
+  const creds = credentials.crm;
+  let hubspotUpdated = false;
+  if ((creds?.apiKey || creds?.accessToken) && email) {
+    const token = creds.accessToken || creds.apiKey;
+    try {
+      // Search for contact by email
+      const search = await axios.post(
+        'https://api.hubapi.com/crm/v3/objects/contacts/search',
+        { filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }] },
+        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+      );
+      const contactId = search.data?.results?.[0]?.id;
+      if (contactId) {
+        await axios.patch(
+          `https://api.hubapi.com/crm/v3/objects/contacts/${contactId}`,
+          { properties: { noctus_tags: tags.join(', ') } },
+          { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+        );
+        hubspotUpdated = true;
+      }
+    } catch (e) {
+      // Non-fatal — contact may not exist in HubSpot yet
+    }
+  }
+
+  return { tagged: true, tags, email, phone, hubspotUpdated };
+}
+
+// ---- SEND REPORT (email with report formatting) ----
+
+export async function runSendReportNode(node, context, credentials) {
+  const creds = credentials.email || credentials.smtp;
+  if (!creds?.user || !creds?.pass) {
+    throw new Error('Email credentials not configured. Connect Gmail/SMTP in Connections first.');
+  }
+
+  const trigger = context.triggerPayload || {};
+  const to = resolveVars(node.config?.to, context) || trigger.email || creds.user;
+
+  // Gather all node outputs into report sections
+  const sections = [];
+  for (const [key, val] of Object.entries(context)) {
+    if (key === 'triggerPayload' || key.startsWith('__')) continue;
+    if (typeof val === 'object' && val) {
+      if (val.text) sections.push(`<h3 style="color:#6366f1">Analysis</h3><p>${val.text.replace(/\n/g, '<br>')}</p>`);
+      else if (val.results) sections.push(`<h3 style="color:#6366f1">Results</h3><pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px">${JSON.stringify(val.results, null, 2).slice(0, 2000)}</pre>`);
+      else if (val.lowStock) sections.push(`<h3 style="color:#f59e0b">Low Stock Alert</h3><p>${val.lowStock.map(i => `${i.title}: ${i.quantity} left`).join('<br>')}</p>`);
+    }
+  }
+
+  const reportDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const subject = resolveVars(node.config?.subject, context) || `Noctus Report — ${reportDate}`;
+  const html = `
+    <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;padding:20px">
+      <div style="background:#0a0a0a;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0">
+        <h1 style="margin:0;font-size:18px;font-weight:600">Noctus Automated Report</h1>
+        <p style="margin:4px 0 0;font-size:12px;color:rgba(255,255,255,0.5)">${reportDate}</p>
+      </div>
+      <div style="border:1px solid #e5e7eb;border-top:none;padding:20px;border-radius:0 0 8px 8px">
+        ${sections.length > 0 ? sections.join('<hr style="border:none;border-top:1px solid #f0f0f0;margin:16px 0">') : '<p>No data collected in this run.</p>'}
+      </div>
+      <p style="font-size:11px;color:#9ca3af;margin-top:12px;text-align:center">Sent by Noctus AI — ${node.label}</p>
+    </div>
+  `;
+
+  const transport = nodemailer.createTransport({
+    host: creds.host || 'smtp.gmail.com',
+    port: creds.port || 587,
+    secure: false,
+    auth: { user: creds.user, pass: creds.pass },
+  });
+
+  await transport.sendMail({
+    from: `"Noctus Reports" <${creds.user}>`,
+    to,
+    subject,
+    html,
+  });
+
+  return { sent: true, to, subject, sections: sections.length };
+}
+
 // ---- LABEL-KEYWORD INFERENCE ----
 
 // Label-keyword inference — used only for imported nodes that predate explicit conditionType.

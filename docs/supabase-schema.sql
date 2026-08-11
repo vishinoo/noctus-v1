@@ -202,3 +202,47 @@ create table if not exists public.company_profiles (
 alter table public.company_profiles enable row level security;
 drop policy if exists "service_role_company_profiles" on public.company_profiles;
 create policy "service_role_company_profiles" on public.company_profiles for all using (true) with check (true);
+
+
+-- ── 11. CONTACTS (CRM contacts saved by agents) ───────────────────────────────
+
+create table if not exists public.contacts (
+  id         text primary key default gen_random_uuid()::text,
+  uid        text not null references public.users(uid) on delete cascade,
+  name       text,
+  email      text,
+  phone      text,
+  company    text,
+  notes      text,
+  source     text not null default 'agent',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (uid, email)
+);
+
+create index if not exists contacts_uid on public.contacts(uid);
+create index if not exists contacts_uid_email on public.contacts(uid, email);
+
+alter table public.contacts enable row level security;
+drop policy if exists "service_role_contacts" on public.contacts;
+create policy "service_role_contacts" on public.contacts for all using (true) with check (true);
+
+
+-- ── 12. GOALS (AI-planned objectives decomposed into agent tasks) ──────────────
+
+create table if not exists public.goals (
+  id               text primary key,
+  uid              text not null references public.users(uid) on delete cascade,
+  objective        text not null,
+  plan             jsonb,
+  status           text not null default 'draft',  -- 'draft' | 'active' | 'complete' | 'cancelled'
+  installed_agents jsonb not null default '[]',
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+
+create index if not exists goals_uid on public.goals(uid);
+
+alter table public.goals enable row level security;
+drop policy if exists "service_role_goals" on public.goals;
+create policy "service_role_goals" on public.goals for all using (true) with check (true);

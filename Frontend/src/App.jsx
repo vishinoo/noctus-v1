@@ -102,14 +102,20 @@ export default function App() {
       // Only redirect on a genuine auth callback — magic link hash or OAuth code
       // in the URL, or the flag we set right before starting the auth flow.
       // Plain page reloads and token-refreshes never carry these signals.
-      if (!data.user.onboardingComplete && event === 'SIGNED_IN') {
+      if (event === 'SIGNED_IN') {
         const { hash, search } = window.location;
         const hasAuthToken = hash.includes('access_token') ||
                              hash.includes('token_hash') ||
                              new URLSearchParams(search).has('code');
         const fromAuthFlow = hasAuthToken || !!sessionStorage.getItem('noctus_auth_flow');
         sessionStorage.removeItem('noctus_auth_flow');
-        if (fromAuthFlow) navigate('/onboarding');
+        if (fromAuthFlow) {
+          if (!data.user.onboardingComplete) {
+            navigate('/onboarding');
+          } else {
+            navigate('/my-agents');
+          }
+        }
       }
     } catch (e) {
       console.error('Sync error:', e);
