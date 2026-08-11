@@ -110,6 +110,12 @@ app.use('/triggers', triggerRoutes);
 if (process.env.NODE_ENV === 'production') {
   const __dir = dirname(fileURLToPath(import.meta.url));
   const distPath = join(__dir, '../Frontend/dist');
+  const landingPath = join(__dir, '../site v0/landing_site.html');
+  // Serve the landing page at root — but pass OAuth/magic-link callbacks to React
+  app.get('/', (req, res) => {
+    if (req.query.code) return res.sendFile(join(distPath, 'index.html'));
+    res.sendFile(landingPath);
+  });
   app.use(express.static(distPath));
   app.get('*', (req, res) => res.sendFile(join(distPath, 'index.html')));
 }
