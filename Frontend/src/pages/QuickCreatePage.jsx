@@ -3,13 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 
-const EXAMPLE_PROMPTS = [
-  'Monitor my Gmail for inbound leads, score them with AI based on company size and urgency, then add hot leads to my CRM with a follow-up task and a Slack alert.',
-  'Daily morning briefing at 8am weekdays — pull my top 3 calendar events, check overdue CRM tasks, send a prioritized action list via Slack.',
-  'Watch for abandoned Shopify carts over $150, wait 2 hours, then send a personalized SMS recovery message crafted by AI.',
-  'Weekly competitor intelligence — scrape top 5 competitor sites, analyze with AI for pricing or product changes, email me a strategic summary every Monday.',
-];
-
 export default function QuickCreatePage() {
   const [prompt, setPrompt]   = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,115 +41,197 @@ export default function QuickCreatePage() {
       } else {
         toast.error(msg);
       }
-    } finally {
-      if (!done) setLoading(false);
-      setStepMsg('');
+      setLoading(false);
     }
+    setStepMsg('');
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000', fontFamily: "system-ui, -apple-system, sans-serif" }}>
 
-      {/* Header */}
-      <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#fff' }}>Create</h1>
-            <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: '#fff', letterSpacing: '0.05em' }}>PRO</span>
-          </div>
-          <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>Describe your automation — AI builds the full wired agent</div>
-        </div>
+      {/* Header bar */}
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#fff' }}>Create</h1>
+        <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: '#fff', letterSpacing: '0.05em' }}>PRO</span>
       </div>
 
-      {/* Body */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 680, width: '100%', alignSelf: 'center', boxSizing: 'border-box' }}>
+      {/* Scrollable body */}
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 24px 32px', gap: 32 }}>
+        <div style={{ width: '100%', maxWidth: 620 }}>
 
-        {/* Prompt */}
-        <div>
+          {/* Hero explainer */}
+          <div style={{ textAlign: 'center', marginBottom: 36 }}>
+            {/* Icon cluster */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 22 }}>
+              <NodePill color="#5B8AFF" icon={<TriggerIcon />} label="Trigger" />
+              <Arrow />
+              <NodePill color="#8b5cf6" icon={<AiIcon />} label="AI Step" />
+              <Arrow />
+              <NodePill color="#22c55e" icon={<ActionIcon />} label="Action" />
+              <Arrow />
+              <NodePill color="#f59e0b" icon={<ConditionIcon />} label="Decision" />
+            </div>
+
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: '#fff', margin: '0 0 10px', letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+              Describe it. We build it.
+            </h2>
+            <p style={{ fontSize: 13, color: '#555', margin: 0, lineHeight: 1.6, maxWidth: 440, marginInline: 'auto' }}>
+              Write what you want your agent to do in plain language. A powerful AI model designs the full workflow — triggers, logic, and actions — wired together and ready to configure.
+            </p>
+          </div>
+
+          {/* Prompt textarea */}
           <textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
             disabled={loading}
-            placeholder="Describe what you want your agent to do — the more detail the better. What triggers it? What should it check, decide, or send?"
+            placeholder="Example: Monitor my Gmail for inbound leads, score them with AI based on company size and urgency, add qualified leads to my CRM, and send me a Slack alert with a summary of each one…"
             style={{
-              width: '100%', minHeight: 180, background: '#0a0a0a',
+              width: '100%', minHeight: 160, background: '#0a0a0a',
               border: `1px solid ${loading ? '#1a1a1a' : '#252525'}`,
-              borderRadius: 14, padding: '18px 20px', color: '#fff', fontSize: 13.5,
+              borderRadius: 14, padding: '18px 20px', color: '#fff', fontSize: 13,
               fontFamily: 'inherit', outline: 'none', resize: 'vertical',
               lineHeight: 1.65, boxSizing: 'border-box', transition: 'border-color 0.15s',
-              opacity: loading ? 0.5 : 1,
+              opacity: loading ? 0.5 : 1, display: 'block',
             }}
-            onFocus={e => { if (!loading) e.target.style.borderColor = 'rgba(91,138,255,0.35)'; }}
+            onFocus={e => { if (!loading) e.target.style.borderColor = 'rgba(91,138,255,0.4)'; }}
             onBlur={e => { e.target.style.borderColor = loading ? '#1a1a1a' : '#252525'; }}
             onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleCreate(); }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-            <span style={{ fontSize: 11, color: '#333' }}>{prompt.length}/2000</span>
-            <span style={{ fontSize: 11, color: '#333' }}>⌘ Enter to create</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, marginBottom: 16 }}>
+            <span style={{ fontSize: 11, color: '#2e2e2e' }}>{prompt.length}/2000</span>
+            <span style={{ fontSize: 11, color: '#2e2e2e' }}>⌘ Enter</span>
           </div>
-        </div>
 
-        {/* Status / button */}
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px', borderRadius: 12, background: 'rgba(91,138,255,0.04)', border: '1px solid rgba(91,138,255,0.15)' }}>
-            <div style={{ width: 16, height: 16, border: '2px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'qcSpin 0.8s linear infinite', flexShrink: 0 }} />
-            <span style={{ fontSize: 12.5, color: 'rgba(91,138,255,0.85)' }}>{stepMsg}</span>
-          </div>
-        ) : done ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 12, background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.2)' }}>
-            <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="10" r="8.5" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.5)" strokeWidth="1.5"/>
-              <path d="M6 10l3 3 5-5" stroke="#4ade80" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            <span style={{ fontSize: 12.5, color: '#4ade80', fontWeight: 600 }}>Agent created — opening it now…</span>
-          </div>
-        ) : (
-          <button
-            onClick={handleCreate}
-            disabled={!prompt.trim()}
-            style={{
-              padding: '14px', borderRadius: 12, fontSize: 13.5, fontWeight: 700,
-              background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : '#111',
-              color: prompt.trim() ? '#fff' : '#333',
-              border: 'none', cursor: prompt.trim() ? 'pointer' : 'not-allowed',
-              fontFamily: 'inherit', width: '100%',
-              boxShadow: prompt.trim() ? '0 4px 24px rgba(91,138,255,0.28)' : 'none',
-              transition: 'all 0.15s',
-            }}
-            onMouseOver={e => { if (prompt.trim()) e.currentTarget.style.boxShadow = '0 6px 32px rgba(91,138,255,0.42)'; }}
-            onMouseOut={e => { if (prompt.trim()) e.currentTarget.style.boxShadow = '0 4px 24px rgba(91,138,255,0.28)'; }}
-          >
-            Create agent
-          </button>
-        )}
-
-        {/* Examples */}
-        {!loading && !done && (
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 600, color: '#333', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Example prompts
+          {/* Action area */}
+          {loading ? (
+            <BuildingBar stepMsg={stepMsg} />
+          ) : done ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '15px 18px', borderRadius: 11, background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.18)' }}>
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="8.5" fill="rgba(74,222,128,0.15)" stroke="rgba(74,222,128,0.45)" strokeWidth="1.5"/>
+                <path d="M6 10l3 3 5-5" stroke="#4ade80" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span style={{ fontSize: 12.5, color: '#4ade80', fontWeight: 600 }}>Agent created — opening it now…</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {EXAMPLE_PROMPTS.map((ex, i) => (
-                <button key={i} onClick={() => setPrompt(ex)}
-                  style={{
-                    textAlign: 'left', padding: '11px 14px', borderRadius: 9,
-                    background: 'transparent', border: '1px solid #1a1a1a',
-                    color: '#555', fontSize: 12, lineHeight: 1.5, cursor: 'pointer',
-                    fontFamily: 'inherit', transition: 'all 0.12s',
-                  }}
-                  onMouseOver={e => { e.currentTarget.style.borderColor='#2a2a2a'; e.currentTarget.style.color='#999'; e.currentTarget.style.background='#080808'; }}
-                  onMouseOut={e => { e.currentTarget.style.borderColor='#1a1a1a'; e.currentTarget.style.color='#555'; e.currentTarget.style.background='transparent'; }}
-                >
-                  {ex}
-                </button>
+          ) : (
+            <button
+              onClick={handleCreate}
+              disabled={!prompt.trim()}
+              style={{
+                width: '100%', padding: '14px', borderRadius: 11, fontSize: 13.5, fontWeight: 700,
+                background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : '#111',
+                color: prompt.trim() ? '#fff' : '#2e2e2e',
+                border: 'none', cursor: prompt.trim() ? 'pointer' : 'not-allowed',
+                fontFamily: 'inherit',
+                boxShadow: prompt.trim() ? '0 4px 28px rgba(91,138,255,0.28)' : 'none',
+                transition: 'all 0.15s', letterSpacing: '-0.01em',
+              }}
+              onMouseOver={e => { if (prompt.trim()) e.currentTarget.style.boxShadow = '0 6px 36px rgba(91,138,255,0.42)'; }}
+              onMouseOut={e => { if (prompt.trim()) e.currentTarget.style.boxShadow = '0 4px 28px rgba(91,138,255,0.28)'; }}
+            >
+              Create agent
+            </button>
+          )}
+
+          {/* Feature strips */}
+          {!loading && !done && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 28 }}>
+              {[
+                {
+                  icon: <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#5B8AFF" strokeWidth="1.8" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2.5"/></svg>,
+                  title: 'Full workflow',
+                  sub: '4–8 wired nodes designed for your exact use case',
+                },
+                {
+                  icon: <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#8b5cf6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2L2 12h7l-1 6 9-10h-7l1-6z"/></svg>,
+                  title: 'Powerful model',
+                  sub: 'Uses Claude to generate smart, context-aware logic',
+                },
+                {
+                  icon: <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#22c55e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10l4 4 8-8"/></svg>,
+                  title: 'Instantly ready',
+                  sub: 'Appears in My Agents — just connect your tools',
+                },
+              ].map((f, i) => (
+                <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: '#080808', border: '1px solid #1a1a1a' }}>
+                  <div style={{ marginBottom: 8 }}>{f.icon}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', marginBottom: 4 }}>{f.title}</div>
+                  <div style={{ fontSize: 11, color: '#444', lineHeight: 1.5 }}>{f.sub}</div>
+                </div>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <style>{`@keyframes qcSpin { to { transform: rotate(360deg) } }`}</style>
     </div>
+  );
+}
+
+function NodePill({ color, icon, label }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      <div style={{
+        width: 44, height: 44, borderRadius: 12,
+        background: `${color}14`,
+        border: `1px solid ${color}40`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: `0 0 20px ${color}18`,
+      }}>
+        {icon}
+      </div>
+      <span style={{ fontSize: 9.5, fontWeight: 600, color: '#444', letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>
+    </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', paddingBottom: 18 }}>
+      <div style={{ width: 20, height: 1, background: '#222' }} />
+      <svg width="6" height="9" viewBox="0 0 6 9" fill="none">
+        <path d="M1 1l4 3.5L1 8" stroke="#2a2a2a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+  );
+}
+
+function BuildingBar({ stepMsg }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '15px 18px', borderRadius: 11, background: 'rgba(91,138,255,0.04)', border: '1px solid rgba(91,138,255,0.14)' }}>
+      <div style={{ width: 15, height: 15, border: '2px solid rgba(91,138,255,0.25)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'qcSpin 0.8s linear infinite', flexShrink: 0 }} />
+      <span style={{ fontSize: 12.5, color: 'rgba(91,138,255,0.8)' }}>{stepMsg}</span>
+    </div>
+  );
+}
+
+function TriggerIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#5B8AFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2.5"/>
+    </svg>
+  );
+}
+function AiIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#8b5cf6" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9.5 2L2 12h7l-1 6 9-10h-7l1-6z"/>
+    </svg>
+  );
+}
+function ActionIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#22c55e" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="6" width="14" height="10" rx="2"/><path d="M3 9h14"/><path d="M7 3l3 3 3-3"/>
+    </svg>
+  );
+}
+function ConditionIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#f59e0b" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 3l7 7-7 7-7-7 7-7z"/>
+    </svg>
   );
 }
