@@ -187,32 +187,40 @@ function AnimNum({ target, prefix = '', suffix = '', decimals = 0, fmt = false }
   return <>{prefix}{val}{suffix}</>;
 }
 
-// ── Mini sparkline for KPI card ───────────────────────────────────────────────
+// ── Scatter dot chart for KPI card ───────────────────────────────────────────
 function Spark({ data, color }) {
   const W = 80, H = 28;
-  const max = Math.max(...data, 1);
-  const pts = data.map((v, i) => [
-    i * W / Math.max(data.length - 1, 1),
-    H - (v / max) * H,
-  ]);
-  const line = smoothPath(pts);
-  const area = pts.length ? `${line} L ${pts[pts.length-1][0]} ${H} L 0 ${H} Z` : '';
   const isEmpty = data.every(v => v === 0);
+  const max = Math.max(...data, 1);
+  if (isEmpty) return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, height: H }}>
+      <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke={color} strokeOpacity="0.12" strokeWidth="1" strokeDasharray="3 3" />
+    </svg>
+  );
+  const n = data.length;
+  const cx = i => (i / Math.max(n - 1, 1)) * (W - 6) + 3;
+  const cy = v => H - 3 - ((v / max) * (H - 8));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
-      style={{ width: W, height: H }}>
-      <defs>
-        <linearGradient id={`sg${color.replace('#','')}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.4" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {!isEmpty && (
-        <>
-          <path d={area} fill={`url(#sg${color.replace('#','')})`} />
-          <path d={line} fill="none" stroke={color} strokeWidth="1.8"
-            strokeLinejoin="round" strokeLinecap="round" />
-        </>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, height: H }} overflow="visible">
+      {/* connector line */}
+      <polyline
+        points={data.map((v, i) => `${cx(i)},${cy(v)}`).join(' ')}
+        fill="none" stroke={color} strokeWidth="1" strokeOpacity="0.25" strokeLinejoin="round"
+      />
+      {/* dots */}
+      {data.map((v, i) => (
+        <circle key={i} cx={cx(i)} cy={cy(v)}
+          r={v > 0 ? (i === n - 1 ? 3.5 : 2.5) : 1.5}
+          fill={v > 0 ? color : 'transparent'}
+          stroke={v > 0 ? 'none' : color}
+          strokeWidth="0.8"
+          strokeOpacity="0.3"
+        />
+      ))}
+      {/* latest value highlight ring */}
+      {data[n - 1] > 0 && (
+        <circle cx={cx(n - 1)} cy={cy(data[n - 1])} r={6}
+          fill="none" stroke={color} strokeWidth="1" strokeOpacity="0.25" />
       )}
     </svg>
   );

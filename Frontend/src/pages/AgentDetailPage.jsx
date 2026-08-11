@@ -280,7 +280,10 @@ export default function AgentDetailPage() {
     try {
       await api.patch(`/agents/my/${instanceId}/toggle`);
       toast.success(next === 'active' ? 'Agent activated' : 'Agent paused');
-    } catch { setAgent(a => ({ ...a, status: agent.status })); toast.error('Toggle failed'); }
+    } catch (err) {
+      setAgent(a => ({ ...a, status: agent.status }));
+      toast.error(err.response?.data?.error || 'Toggle failed');
+    }
   }
 
   async function handleRun() {

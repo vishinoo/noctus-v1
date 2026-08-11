@@ -36,6 +36,7 @@ import {
 import { getAllCredentials, getConnectedBindings } from '../data/credentials.js';
 import { runAgentWorkflow } from '../engine/executor.js';
 import { parseWorkflowFile } from '../lib/parseWorkflow.js';
+import { PLANS } from './billing.js';
 
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -266,9 +267,29 @@ agentRoutes.patch('/my/:instanceId/toggle', verifyToken, async (req, res) => {
   try {
     const agent = await getAgentInstance(req.params.instanceId);
     if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
-    const status = agent.status === 'active' ? 'paused' : 'active';
-    await updateAgentInstance(agent.instanceId, { status });
-    res.json({ agent: { ...agent, status } });
+
+    const newStatus = agent.status === 'active' ? 'paused' : 'active';
+
+    // Enforce active agent limit when activating
+    if (newStatus === 'active') {
+      const user = await getUser(req.user.uid);
+      const planId = user?.plan || 'free';
+      const planLimits = PLANS[planId] || PLANS.free;
+      if (planLimits.agents !== -1) {
+        const allAgents = await getUserAgents(req.user.uid);
+        const activeCount = allAgents.filter(a => a.instanceId !== agent.instanceId && a.status === 'active').length;
+        if (activeCount >= planLimits.agents) {
+          return res.status(403).json({
+            error: `Your ${planLimits.name} plan allows ${planLimits.agents} active agent${planLimits.agents !== 1 ? 's' : ''}. Pause another agent first, or upgrade your plan.`,
+            limit: planLimits.agents,
+            activeCount,
+          });
+        }
+      }
+    }
+
+    await updateAgentInstance(agent.instanceId, { status: newStatus });
+    res.json({ agent: { ...agent, status: newStatus } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

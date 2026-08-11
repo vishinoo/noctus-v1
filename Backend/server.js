@@ -20,6 +20,7 @@ import { companyRoutes } from './routes/company.js';
 import { goalsRoutes } from './routes/goals.js';
 import { indyRoutes } from './routes/indy.js';
 import { quickCreateRoutes } from './routes/quickCreate.js';
+import { promoRoutes } from './routes/promo.js';
 import { triggerRoutes, startCronTriggers } from './engine/triggers.js';
 import { oauthApiRoutes, oauthCallbackRoutes } from './routes/oauth.js';
 import Stripe from 'stripe';
@@ -94,6 +95,7 @@ app.use('/api/company', companyRoutes);
 app.use('/api/goals', goalsRoutes);
 app.use('/api/indy', indyRoutes);
 app.use('/api/agents/quick-create', quickCreateRoutes);
+app.use('/api/promo', promoRoutes);
 
 // OAuth routes — browser-facing callbacks (no /api prefix, no auth header)
 app.use('/oauth', oauthCallbackRoutes);
@@ -113,7 +115,7 @@ if (process.env.NODE_ENV === 'production') {
   const landingPath = join(__dir, '../site v0/landing_site.html');
   // Serve the landing page at root — but pass OAuth/magic-link callbacks to React
   app.get('/', (req, res) => {
-    if (req.query.code) return res.sendFile(join(distPath, 'index.html'));
+    if (req.query.code || req.query.token_hash) return res.sendFile(join(distPath, 'index.html'));
     res.sendFile(landingPath);
   });
   app.use(express.static(distPath));

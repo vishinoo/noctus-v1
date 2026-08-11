@@ -76,14 +76,16 @@ function buildSystemPrompt(company, agents, sparks, goals) {
     'Available action types:',
     '- install_spark: { type, sparkId } — install a pre-built spark bundle',
     '- create_spark: { type, title, description, category, agentIds: string[] } — BUILD a CUSTOM spark from the agent catalog below. Use when no pre-built spark fits the need.',
+    '- quick_create: { type, prompt: string } — Generate a fully custom AI agent from a prompt. Use this when the user says "make me an agent", "create an agent for X", "build a custom agent", or describes a specific automation they want built from scratch. The prompt should capture exactly what they want the agent to do.',
     '- create_goal: { type, objective: string }',
     '- navigate: { type, to: string } — e.g. "/my-agents", "/discover", "/connections"',
     '- run_agent: { type, instanceId: string }',
     '',
-    '=== WHEN TO CREATE A CUSTOM SPARK ===',
-    'If the user describes a business problem, says they are losing leads, wants to start/grow a business, or asks what workers they need — BUILD them a custom spark.',
-    'Pick 3-6 agents from the AGENT CATALOG below that best solve their specific problem.',
-    'Example: user says "I keep losing leads" → create_spark with agents: agent-call-capture, agent-lead-capture, agent-lead-followup, agent-morning-brief',
+    '=== WHEN TO USE EACH CREATION TYPE ===',
+    'quick_create: User says "make me an agent", "create an agent", "build an agent for X" — they want a brand-new custom AI workflow. Include the full description as prompt.',
+    'create_spark: User describes a business problem and you want to bundle existing pre-built agents into a team (e.g. "I keep losing leads" → bundle lead capture + follow-up agents).',
+    'Example quick_create: user says "make an agent that follows up with missed calls" → quick_create with prompt "AI agent that detects missed calls and sends a personalized SMS follow-up to the caller within 2 minutes"',
+    'Example create_spark: user says "what workers do I need for lead gen?" → create_spark with agents: agent-call-capture, agent-lead-capture, agent-lead-followup',
     '',
     '=== AGENT CATALOG (use IDs exactly as shown) ===',
     agentCatalog,
@@ -231,7 +233,7 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
 
     // Block agent/spark creation for free-tier users
     if (!planLimits.canCreateAgents) {
-      actions = actions.filter(a => !['create_spark', 'install_spark'].includes(a.type));
+      actions = actions.filter(a => !['create_spark', 'install_spark', 'quick_create'].includes(a.type));
       if (text && !text.includes('upgrade')) {
         text += '\n\nUpgrade to Starter or higher to deploy workers and create sparks.';
       }

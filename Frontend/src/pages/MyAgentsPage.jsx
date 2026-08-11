@@ -69,7 +69,10 @@ export default function MyAgentsPage() {
     try {
       const r = await api.patch(`/agents/my/${agent.instanceId}/toggle`);
       setAgents(prev => prev.map(a => a.instanceId === agent.instanceId ? { ...a, status: r.data.agent.status } : a));
-    } catch { toast.error('Toggle failed'); }
+    } catch (err) {
+      const msg = err.response?.data?.error;
+      toast.error(msg || 'Toggle failed');
+    }
     finally { setToggling(null); }
   }
 

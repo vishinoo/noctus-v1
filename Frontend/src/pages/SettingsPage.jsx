@@ -178,6 +178,56 @@ function BillingPanel({ onClose }) {
   );
 }
 
+function PromoAdminSection() {
+  const [redemptions, setRedemptions] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  async function load() {
+    if (redemptions !== null) { setExpanded(v => !v); return; }
+    setLoading(true);
+    try {
+      const { data } = await api.get('/promo/list');
+      setRedemptions(data.redemptions || []);
+      setExpanded(true);
+    } catch {
+      setRedemptions([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Section title="Admin — Promo Redemptions">
+      <div style={{ padding: '12px 16px' }}>
+        <button
+          onClick={load}
+          style={{ fontSize: 12, color: '#5B8AFF', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
+        >
+          {loading ? 'Loading...' : expanded ? 'Hide list' : 'View redemptions'}
+        </button>
+        {expanded && redemptions !== null && (
+          <div style={{ marginTop: 10 }}>
+            {redemptions.length === 0 ? (
+              <div style={{ fontSize: 12, color: '#444' }}>No redemptions yet.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {redemptions.map((r, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#888', padding: '6px 0', borderBottom: i < redemptions.length - 1 ? '1px solid #0e0e0e' : 'none' }}>
+                    <span style={{ color: '#ccc', minWidth: 180 }}>{r.email || r.uid}</span>
+                    <span style={{ color: '#a78bfa', fontWeight: 600 }}>{r.code}</span>
+                    <span style={{ color: '#555' }}>{r.redeemed_at ? new Date(r.redeemed_at).toLocaleDateString() : '—'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 export default function SettingsPage() {
   const { user, setUser } = useStore();
   const navigate = useNavigate();
@@ -188,6 +238,9 @@ export default function SettingsPage() {
   const [showConfirm,    setShowConfirm]    = useState(false);
   const [deleting,       setDeleting]       = useState(false);
   const [billingExpanded, setBillingExpanded] = useState(false);
+  const [promoCode,      setPromoCode]      = useState('');
+  const [promoLoading,   setPromoLoading]   = useState(false);
+  const [promoResult,    setPromoResult]    = useState(null);
 
   function setPref(key, setter) {
     return (val) => { setter(val); localStorage.setItem(key, JSON.stringify(val)); };
@@ -200,6 +253,22 @@ export default function SettingsPage() {
     await logout();
     navigate('/auth');
     toast.success('Signed out');
+  }
+
+  async function handlePromoRedeem() {
+    if (!promoCode.trim()) return;
+    setPromoLoading(true);
+    setPromoResult(null);
+    try {
+      const { data } = await api.post('/promo/redeem', { code: promoCode.trim() });
+      setPromoResult({ ok: true, msg: `${data.description} activated! Enjoy your ${data.trialDays}-day trial.` });
+      setPromoCode('');
+      toast.success(`${data.description} activated!`);
+    } catch (err) {
+      setPromoResult({ ok: false, msg: err.response?.data?.error || 'Invalid code' });
+    } finally {
+      setPromoLoading(false);
+    }
   }
 
   return (
@@ -283,6 +352,58 @@ export default function SettingsPage() {
             {billingExpanded && <BillingPanel />}
           </div>
         </Section>
+
+        {/* Promo Code */}
+        <Section title="Promo Code">
+          <div style={{ padding: '14px 16px' }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Enter promo code"
+                value={promoCode}
+                onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); }}
+                onKeyDown={e => e.key === 'Enter' && handlePromoRedeem()}
+                style={{
+                  flex: 1, background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: 8,
+                  color: '#ccc', fontSize: 13, padding: '9px 12px', outline: 'none',
+                  fontFamily: 'inherit', letterSpacing: '0.04em',
+                }}
+              />
+              <button
+                onClick={handlePromoRedeem}
+                disabled={promoLoading || !promoCode.trim()}
+                style={{
+                  padding: '9px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                  background: promoLoading || !promoCode.trim() ? '#1a1a1a' : '#fff',
+                  color: promoLoading || !promoCode.trim() ? '#444' : '#000',
+                  fontSize: 13, fontWeight: 600, fontFamily: 'inherit', flexShrink: 0,
+                  transition: 'background 0.15s, color 0.15s',
+                }}
+              >
+                {promoLoading ? 'Applying...' : 'Apply'}
+              </button>
+            </div>
+            {promoResult && (
+              <div style={{
+                marginTop: 8, fontSize: 12, padding: '7px 10px', borderRadius: 7,
+                background: promoResult.ok ? 'rgba(52,211,153,0.08)' : 'rgba(240,96,96,0.08)',
+                color: promoResult.ok ? '#34d399' : '#f06060',
+                border: `1px solid ${promoResult.ok ? 'rgba(52,211,153,0.2)' : 'rgba(240,96,96,0.2)'}`,
+                display: 'flex', alignItems: 'center', gap: 6,
+              }}>
+                {promoResult.ok ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                )}
+                {promoResult.msg}
+              </div>
+            )}
+          </div>
+        </Section>
+
+        {/* Admin: Promo redemptions — owner only */}
+        {user?.email === 'fudgeguy2@gmail.com' && <PromoAdminSection />}
 
         {/* Profile */}
         <Section title="Profile">

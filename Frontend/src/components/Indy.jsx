@@ -269,6 +269,7 @@ function ActionChip({ action, onExecute }) {
     create_goal: 'Set this as a goal',
     navigate: `Go to ${action.to?.replace(/^\//, '') || 'page'}`,
     run_agent: 'Run worker now',
+    quick_create: 'Build this agent with AI',
   };
   return (
     <button onClick={() => onExecute(action)} style={{
@@ -378,6 +379,18 @@ export default function Indy() {
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate('/my-agents'); setOpen(false);
         } catch { toast.error('Failed to deploy workers'); }
+        finally { setDeploying(false); }
+        break;
+      case 'quick_create':
+        try {
+          setDeploying(true);
+          const { data } = await api.post('/agents/quick-create', { prompt: action.prompt });
+          toast.success(`Agent "${data.agentDef?.title || 'Custom Agent'}" created!`);
+          window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
+          navigate(`/my-agents/${data.instance.instanceId}`); setOpen(false);
+        } catch (err) {
+          toast.error(err.response?.data?.error || 'Failed to create agent');
+        }
         finally { setDeploying(false); }
         break;
     }

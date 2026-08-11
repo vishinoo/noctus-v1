@@ -51,7 +51,16 @@ export default function SparkDetailPage() {
   const [loading,      setLoading]      = useState(true);
   const [toggling,     setToggling]     = useState(null);
   const [removing,     setRemoving]     = useState(null);
+  const [stripeConnected, setStripeConnected] = useState(null);
   const { runningAgents, markRunning, markDone } = useStore();
+
+  useEffect(() => {
+    if (showConfirm && stripeConnected === null) {
+      api.get('/billing/status').then(r => {
+        setStripeConnected(!!(r.data?.subscription?.stripeCustomerId));
+      }).catch(() => setStripeConnected(false));
+    }
+  }, [showConfirm]);
 
   useEffect(() => {
     loadData();
@@ -129,7 +138,7 @@ export default function SparkDetailPage() {
     try {
       const r = await api.patch(`/agents/my/${agent.instanceId}/toggle`);
       setAgents(prev => prev.map(a => a.instanceId === agent.instanceId ? { ...a, status: r.data.agent.status } : a));
-    } catch { toast.error('Toggle failed'); }
+    } catch (err) { toast.error(err.response?.data?.error || 'Toggle failed'); }
     finally { setToggling(null); }
   }
 
@@ -260,6 +269,7 @@ export default function SparkDetailPage() {
             kpis={kpis}
             installing={installing}
             showConfirm={showConfirm}
+            stripeConnected={stripeConnected}
             onRequestInstall={() => setShowConfirm(true)}
             onConfirmInstall={handleInstall}
             onCancelInstall={() => setShowConfirm(false)}
@@ -394,7 +404,7 @@ function KpiBarChart({ agents }) {
 }
 
 // ── Marketplace context view ──────────────────────────────────────────────────
-function MarketplaceView({ spark, agents, kpis, installing, showConfirm, onRequestInstall, onConfirmInstall, onCancelInstall }) {
+function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeConnected, onRequestInstall, onConfirmInstall, onCancelInstall }) {
   return (
     <div style={{ padding: '24px 24px 40px', position: 'relative' }}>
 
@@ -419,9 +429,29 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, onReque
                 <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>{spark.agentIds?.length || 0} workers included</div>
               </div>
             </div>
-            <p style={{ fontSize: 12, color: '#555', lineHeight: 1.6, margin: '0 0 20px' }}>
+            <p style={{ fontSize: 12, color: '#555', lineHeight: 1.6, margin: '0 0 16px' }}>
               This will add {spark.agentIds?.length || 0} AI workers to your team. Workers activate automatically for tools you've already connected.
             </p>
+            {/* Stripe connection status */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 8, background: stripeConnected ? 'rgba(52,211,153,0.06)' : 'rgba(255,255,255,0.03)', border: `1px solid ${stripeConnected ? 'rgba(52,211,153,0.18)' : '#1a1a1a'}`, marginBottom: 16 }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? '#333' : stripeConnected ? '#34d399' : '#555'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+              </svg>
+              <span style={{ fontSize: 12, color: stripeConnected === null ? '#444' : stripeConnected ? '#34d399' : '#666', fontWeight: 500 }}>
+                Stripe billing
+              </span>
+              {stripeConnected === true && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" style={{ marginLeft: 'auto' }}>
+                  <path d="M20 6L9 17l-5-5"/>
+                </svg>
+              )}
+              {stripeConnected === false && (
+                <span style={{ fontSize: 10, color: '#555', marginLeft: 'auto' }}>Not connected</span>
+              )}
+              {stripeConnected === null && (
+                <span style={{ fontSize: 10, color: '#333', marginLeft: 'auto' }}>Checking…</span>
+              )}
+            </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={onCancelInstall} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #222', background: 'transparent', color: '#555', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
                 onMouseOver={e => { e.currentTarget.style.borderColor='#333'; e.currentTarget.style.color='#aaa'; }}

@@ -54,6 +54,16 @@ export async function logUsage({ uid, instanceId, agentId, agentTitle, pricePerR
     executed_at:  record.executedAt,
   }).throwOnError();
 
+  // Keep only the 30 most recent logs per user to control storage
+  const { data: oldest } = await supabase().from('usage_logs')
+    .select('id')
+    .eq('uid', record.uid)
+    .order('executed_at', { ascending: true });
+  if (oldest && oldest.length > 30) {
+    const toDelete = oldest.slice(0, oldest.length - 30).map(r => r.id);
+    await supabase().from('usage_logs').delete().in('id', toDelete).catch(() => {});
+  }
+
   return record;
 }
 

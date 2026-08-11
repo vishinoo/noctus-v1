@@ -33,7 +33,7 @@ function userToDb(uid, data) {
   row.updated_at = new Date().toISOString();
 
   // Onboarding fields packed into JSONB
-  const onboardingKeys = ['companyName', 'companyDescription', 'industry', 'integrations', 'selectedAgentIds'];
+  const onboardingKeys = ['companyName', 'companyDescription', 'industry', 'integrations', 'selectedAgentIds', 'redeemedPromo', 'trialExpiry', 'trialPlan'];
   const hasOnboarding = onboardingKeys.some(k => data[k] !== undefined);
   if (hasOnboarding) {
     const existing = data._existingOnboardingData || {};
