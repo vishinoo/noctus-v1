@@ -22,6 +22,7 @@ import GoalsPage from './pages/GoalsPage.jsx';
 import CompanyPage from './pages/CompanyPage.jsx';
 import SparkDetailPage from './pages/SparkDetailPage.jsx';
 import QuickCreatePage from './pages/QuickCreatePage.jsx';
+import LandingPage from './pages/LandingPage.jsx';
 
 function PrivateRoute({ children }) {
   const { demoMode } = useStore();
@@ -125,6 +126,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/setup-profile" element={
         <PrivateRoute><ProfileSetupPage /></PrivateRoute>
@@ -132,27 +134,26 @@ export default function App() {
       <Route path="/onboarding" element={
         <PrivateRoute><OnboardingPage /></PrivateRoute>
       } />
-      <Route path="/" element={
+      <Route element={
         <PrivateRoute><AppShell /></PrivateRoute>
       }>
-        <Route index element={<Navigate to="/discover" replace />} />
-        <Route path="home"                      element={<HomePage />} />
-        <Route path="discover"                  element={<DiscoverPage />} />
-        <Route path="discover/spark/:sparkId"   element={<SparkDetailPage />} />
-        <Route path="discover/:agentId"         element={<MarketplaceAgentPage />} />
-        <Route path="my-agents"                 element={<MyAgentsPage />} />
-        <Route path="my-agents/spark/:sparkId"  element={<SparkDetailPage />} />
-        <Route path="my-agents/:instanceId"     element={<AgentDetailPage />} />
-        <Route path="connections"               element={<ConnectionsPage />} />
-        <Route path="billing"                   element={<BillingPage />} />
-        <Route path="publish"                   element={<PublishPage />} />
-        <Route path="profile"                   element={<ProfilePage />} />
-        <Route path="settings"                  element={<SettingsPage />} />
-        <Route path="goals"                     element={<GoalsPage />} />
-        <Route path="company"                   element={<CompanyPage />} />
-        <Route path="quick-create"              element={<QuickCreatePage />} />
+        <Route path="/home"                          element={<HomePage />} />
+        <Route path="/discover"                      element={<DiscoverPage />} />
+        <Route path="/discover/spark/:sparkId"       element={<SparkDetailPage />} />
+        <Route path="/discover/:agentId"             element={<MarketplaceAgentPage />} />
+        <Route path="/my-agents"                     element={<MyAgentsPage />} />
+        <Route path="/my-agents/spark/:sparkId"      element={<SparkDetailPage />} />
+        <Route path="/my-agents/:instanceId"         element={<AgentDetailPage />} />
+        <Route path="/connections"                   element={<ConnectionsPage />} />
+        <Route path="/billing"                       element={<BillingPage />} />
+        <Route path="/publish"                       element={<PublishPage />} />
+        <Route path="/profile"                       element={<ProfilePage />} />
+        <Route path="/settings"                      element={<SettingsPage />} />
+        <Route path="/goals"                         element={<GoalsPage />} />
+        <Route path="/company"                       element={<CompanyPage />} />
+        <Route path="/quick-create"                  element={<QuickCreatePage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/discover" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

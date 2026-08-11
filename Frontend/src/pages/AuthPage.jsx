@@ -55,7 +55,7 @@ export default function AuthPage() {
       const { data } = await api.post('/auth/sync', { displayName: 'Demo User' });
       setUser(data.user);
       setDemoMode(true);
-      navigate('/home');
+      navigate('/my-agents');
     } catch (err) {
       toast.error('Demo login failed: ' + err.message);
     } finally {
