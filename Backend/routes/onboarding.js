@@ -128,8 +128,7 @@ onboardingRoutes.post('/company-brain', verifyToken, async (req, res) => {
   if (!description?.trim()) return res.status(400).json({ error: 'description is required' });
   if (description.trim().length > 2000) return res.status(400).json({ error: 'Description too long (max 2000 characters)' });
 
-  const agentCatalog = BUILTIN_AGENTS.map(a => `${a.id} | ${a.title} | ${a.category}`).join('\n');
-  const sparkCatalog = SPARKS.map(s => `${s.id} | ${s.title} | ${s.category} | agents: ${s.agentIds.join(', ')}`).join('\n');
+  const sparkCatalog = SPARKS.map(s => `${s.id} | ${s.title} | ${s.category} | ${s.description?.slice(0, 80) || ''}`).join('\n');
 
   const prompt = `You are setting up a business on Noctus, an AI company OS.
 
@@ -137,12 +136,9 @@ The business owner said: "${description.trim()}"
 
 Your job is to:
 1. Extract the company profile from their description
-2. Create a named AI workforce (5-7 team members) suited to their specific business
+2. Recommend the best Spark bundles for their business from the catalog below
 
-AVAILABLE AGENTS:
-${agentCatalog}
-
-AVAILABLE SPARK BUNDLES:
+AVAILABLE SPARK BUNDLES (use only these exact IDs):
 ${sparkCatalog}
 
 Return ONLY valid JSON (no markdown):
@@ -153,25 +149,14 @@ Return ONLY valid JSON (no markdown):
     "serviceArea": "city/region string or null",
     "description": "1-2 sentence summary of what they do",
     "targetCustomer": "who they serve",
-    "avgJobValue": number or null,
-    "services": [{"name": "service name", "avgPrice": number or null}]
+    "avgJobValue": number or null
   },
-  "workforce": [
-    {
-      "name": "Atlas",
-      "role": "Chief of Staff",
-      "description": "one sentence on what this worker does for this specific business",
-      "agentIds": ["agent-id-1", "agent-id-2"],
-      "tasks": ["Lead follow-up", "Appointment booking", "Review collection"],
-      "sparkId": "spark-id if matching an existing spark, else null",
-      "icon": "single emoji"
-    }
-  ],
+  "sparkIds": ["spark-id-1", "spark-id-2", "spark-id-3"],
   "initialGoal": "the most important thing they should do first, as a one sentence objective",
   "insight": "1 sentence about what you noticed about their business situation"
 }
 
-Name the workforce members creatively but memorably. Tailor them exactly to this business. Use only agent IDs from the catalog above.`;
+Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific business. Use only IDs from that list.`;
 
   try {
     let raw = '';
@@ -234,7 +219,13 @@ Name the workforce members creatively but memorably. Tailor them exactly to this
       await upsertCompany(req.user.uid, result.company).catch(e => console.warn('[onboarding] company save error:', e.message));
     }
 
-    res.json({ brain: result });
+    // Resolve recommended spark IDs to full spark objects
+    const rawIds = Array.isArray(result.sparkIds) ? result.sparkIds : [];
+    const resolvedSparks = rawIds.map(id => SPARKS.find(s => s.id === id)).filter(Boolean);
+    // Fallback: use first 3 sparks if AI returned nothing valid
+    const sparks = resolvedSparks.length > 0 ? resolvedSparks.slice(0, 5) : SPARKS.slice(0, 3);
+
+    res.json({ brain: { ...result, sparks } });
   } catch (err) {
     console.error('[onboarding] company-brain error:', err.message);
     res.status(500).json({ error: err.message });
