@@ -10,6 +10,22 @@ const NODE_H = 100;
 const PAD    = 40;
 const PORT_R = 5;
 
+// ── Cost per node execution ───────────────────────────────────────────────────
+const NODE_COSTS = {
+  missed_call: 0.005, inbound_voice: 0.02, inbound_message: 0.0075,
+  email_received: 0, shopify_cart_abandoned: 0, shopify_order_delivered: 0,
+  cron_daily: 0, cron_weekly: 0, webhook: 0, form_submit: 0,
+  ai: 0.002, loop: 0.008, condition: 0,
+  email: 0, sms: 0.0075, slack: 0, crm: 0, calendar: 0, sheets: 0,
+  shopify: 0, web_search: 0.001, web_fetch: 0, scrape: 0.005,
+  escalate: 0, wait: 0, memory_write: 0, memory_read: 0, rss_fetch: 0, generic: 0,
+};
+function nodeRunCost(n) {
+  if (n.type === 'trigger') return NODE_COSTS[n.triggerType] || 0;
+  if (n.type === 'action')  return NODE_COSTS[n.actionType]  || 0;
+  return NODE_COSTS[n.type] || 0;
+}
+
 // ── Node type colours ─────────────────────────────────────────────────────────
 const NODE_COLORS = {
   trigger:   { bg: '#0d1828', border: '#2d6ab8', text: '#6aaae8', label: 'Trigger'   },
@@ -161,7 +177,8 @@ function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStar
       {/* Input port */}
       <circle cx={inp2.x} cy={inp2.y} r={PORT_R + 7} fill="transparent"
         style={{ cursor: connecting ? 'crosshair' : 'default' }}
-        onClick={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }} />
+        onMouseUp={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }}
+        onClick={e => e.stopPropagation()} />
       <circle cx={inp2.x} cy={inp2.y} r={PORT_R}
         fill={connecting ? c.border : '#0a0a0a'} stroke={c.border} strokeWidth={1.5}
         style={{ pointerEvents: 'none' }} />
@@ -171,6 +188,7 @@ function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStar
         <div
           xmlns="http://www.w3.org/1999/xhtml"
           onMouseDown={e => { e.stopPropagation(); onMouseDown(e, node); }}
+          onMouseUp={e => { if (connecting) { e.stopPropagation(); onCompleteConnect(node); } }}
           onClick={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }}
           style={{
             width: NODE_W, height: NODE_H, boxSizing: 'border-box', overflow: 'hidden',
@@ -233,7 +251,7 @@ function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStar
 
       {/* Output port */}
       <circle cx={out.x} cy={out.y} r={PORT_R + 7} fill="transparent" style={{ cursor: 'crosshair' }}
-        onClick={e => { e.stopPropagation(); onStartConnect(node); }} />
+        onMouseDown={e => { e.stopPropagation(); e.preventDefault(); onStartConnect(node); }} />
       <circle cx={out.x} cy={out.y} r={PORT_R}
         fill={selected ? '#fff' : c.border} stroke="transparent" strokeWidth={0}
         style={{ pointerEvents: 'none' }} />
@@ -333,20 +351,25 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const [connectingFrom, setConnectingFrom] = useState(null);
   const [mousePos,       setMousePos]       = useState({ x: 0, y: 0 });
   const [editingEdge,    setEditingEdge]    = useState(null);
-  const [paletteSearch,  setPaletteSearch]  = useState('');
-  const [paletteOpen,    setPaletteOpen]    = useState(new Set(PALETTE_GROUPS.filter(g => g.open).map(g => g.group)));
-  const svgRef  = useRef(null);
-  const dragRef = useRef(null);
+  const svgRef    = useRef(null);
+  const dragRef   = useRef(null);
+  const panStart  = useRef(null);
+  const [viewTx,    setViewTx]    = useState({ x: 0, y: 0, s: 1 });
+  const [panning,   setPanning]   = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+
+  function clientToCanvas(clientX, clientY) {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 300, y: 200 };
+    return {
+      x: (clientX - rect.left - viewTx.x) / viewTx.s,
+      y: (clientY - rect.top  - viewTx.y) / viewTx.s,
+    };
+  }
 
   function clientToSvg(clientX, clientY) {
-    const svg = svgRef.current;
-    if (!svg) return { x: 300, y: 200 };
-    const pt = svg.createSVGPoint();
-    pt.x = clientX; pt.y = clientY;
-    try {
-      const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
-      return { x: svgP.x - NODE_W / 2, y: svgP.y - NODE_H / 2 };
-    } catch { return { x: 300, y: 200 }; }
+    const { x, y } = clientToCanvas(clientX, clientY);
+    return { x: x - NODE_W / 2, y: y - NODE_H / 2 };
   }
 
   function addNodeFromPalette(template, clientX, clientY) {
@@ -393,16 +416,66 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   const handleSvgMouseMove = useCallback((e) => {
     const rect = svgRef.current?.getBoundingClientRect();
-    if (rect) setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    if (rect) {
+      setMousePos({
+        x: (e.clientX - rect.left - viewTx.x) / viewTx.s,
+        y: (e.clientY - rect.top  - viewTx.y) / viewTx.s,
+      });
+    }
+    if (panning && panStart.current) {
+      setViewTx(v => ({ ...v, x: panStart.current.ox + e.clientX - panStart.current.mx, y: panStart.current.oy + e.clientY - panStart.current.my }));
+      return;
+    }
     if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
+    const dx = (e.clientX - dragRef.current.startX) / viewTx.s;
+    const dy = (e.clientY - dragRef.current.startY) / viewTx.s;
     onWorkflowChange?.({ ...workflow, nodes: nodes.map(n =>
       n.id === dragRef.current.nodeId ? { ...n, x: Math.max(0, dragRef.current.origX + dx), y: Math.max(0, dragRef.current.origY + dy) } : n
     )});
-  }, [workflow, nodes, onWorkflowChange]);
+  }, [workflow, nodes, onWorkflowChange, panning, viewTx]);
 
-  function handleMouseUp() { dragRef.current = null; }
+  function handleMouseUp() {
+    dragRef.current = null;
+    if (panning) { setPanning(false); panStart.current = null; }
+    if (connectingFrom) setConnectingFrom(null);
+  }
+
+  function handleWheel(e) {
+    e.preventDefault();
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const newS = Math.max(0.15, Math.min(4, viewTx.s * factor));
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const wx = (mx - viewTx.x) / viewTx.s;
+    const wy = (my - viewTx.y) / viewTx.s;
+    setViewTx({ s: newS, x: mx - wx * newS, y: my - wy * newS });
+  }
+
+  function handleCanvasMouseDown(e) {
+    if (connectingFrom) return;
+    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+      e.preventDefault();
+      panStart.current = { ox: viewTx.x, oy: viewTx.y, mx: e.clientX, my: e.clientY };
+      setPanning(true);
+    }
+  }
+
+  function fitView() {
+    if (!nodes.length) return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const { clientWidth: cw, clientHeight: ch } = svg;
+    const xs = nodes.map(n => n.x || 0);
+    const ys = nodes.map(n => n.y || 0);
+    const minX = Math.min(...xs) - PAD;
+    const minY = Math.min(...ys) - PAD;
+    const maxX = Math.max(...xs) + NODE_W + PAD * 3;
+    const maxY = Math.max(...ys) + NODE_H + PAD * 3;
+    const scale = Math.min(cw / (maxX - minX), ch / (maxY - minY), 1.5) * 0.88;
+    setViewTx({ s: scale, x: (cw - (maxX - minX) * scale) / 2 - minX * scale, y: (ch - (maxY - minY) * scale) / 2 - minY * scale });
+  }
 
   // ── Connect — no dialog, immediate edge creation ───────────────────────────
   function startConnect(fromNode) {
@@ -508,12 +581,26 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   useEffect(() => {
     function onKey(e) {
+      if (e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) { e.preventDefault(); setSpaceHeld(true); }
       if (e.key === 'Escape') { setConnectingFrom(null); setEditingEdge(null); setShowAddMenu(false); setEditingLabelId(null); }
       if (e.key === 'Delete' && selectedNode && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) deleteSelected();
     }
+    function onKeyUp(e) { if (e.code === 'Space') setSpaceHeld(false); }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); };
   }, [selectedNode, selectedId]);
+
+  // Non-passive wheel listener so e.preventDefault() actually prevents page scroll
+  const wheelFnRef = useRef(null);
+  wheelFnRef.current = handleWheel;
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handler = (e) => wheelFnRef.current(e);
+    svg.addEventListener('wheel', handler, { passive: false });
+    return () => svg.removeEventListener('wheel', handler);
+  }, []);
 
   // Auto-layout on mount when stored coordinates are too compact to read (old workflows).
   // Detects compactness by checking if any edge spans less than 200px horizontally.
@@ -540,71 +627,8 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const selConnected = selInteg?.bindingKey ? !!bindings[selInteg.bindingKey] : true;
 
   // ── Render ────────────────────────────────────────────────────────────────
-  // Filter palette items by search
-  const searchLower = paletteSearch.toLowerCase();
-  const filteredGroups = PALETTE_GROUPS.map(g => ({
-    ...g,
-    items: g.items.filter(item => !searchLower || item.label.toLowerCase().includes(searchLower)),
-  })).filter(g => !searchLower || g.items.length > 0);
-
   return (
     <div style={{ display: 'flex', height: '100%', background: '#080808', overflow: 'hidden', position: 'relative', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-
-      {/* ── Left node palette ── */}
-      <div style={{ width: 192, flexShrink: 0, borderRight: '1px solid #1a1a1a', background: '#0b0b0b', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ padding: '10px 10px 8px', borderBottom: '1px solid #1a1a1a', flexShrink: 0 }}>
-          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', color: '#444', textTransform: 'uppercase', marginBottom: 7 }}>Node Library</div>
-          <div style={{ position: 'relative' }}>
-            <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#444" strokeWidth="1.8" style={{ position: 'absolute', left: 7, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-              <circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/>
-            </svg>
-            <input
-              value={paletteSearch}
-              onChange={e => setPaletteSearch(e.target.value)}
-              placeholder="Search nodes…"
-              style={{ width: '100%', padding: '5px 8px 5px 24px', fontSize: 10, background: '#141414', border: '1px solid #222', borderRadius: 6, color: '#aaa', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
-            />
-          </div>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '6px 0' }}>
-          {filteredGroups.map(g => {
-            const isOpen = paletteSearch ? true : paletteOpen.has(g.group);
-            return (
-              <div key={g.group}>
-                <button
-                  onClick={() => setPaletteOpen(prev => { const next = new Set(prev); isOpen ? next.delete(g.group) : next.add(g.group); return next; })}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', padding: '5px 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
-                >
-                  <div style={{ width: 5, height: 5, borderRadius: '50%', background: g.color, flexShrink: 0 }} />
-                  <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', color: '#555', textTransform: 'uppercase', flex: 1, textAlign: 'left' }}>{g.group}</span>
-                  <svg width="8" height="8" viewBox="0 0 12 12" fill="none" stroke="#333" strokeWidth="2" style={{ transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>
-                    <path d="M4 2l4 4-4 4" strokeLinecap="round"/>
-                  </svg>
-                </button>
-                {isOpen && g.items.map(item => (
-                  <div
-                    key={item.label}
-                    draggable
-                    onDragStart={e => {
-                      e.dataTransfer.setData('application/noctus-node', JSON.stringify(item));
-                      e.dataTransfer.effectAllowed = 'copy';
-                    }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '5px 10px 5px 20px', cursor: 'grab', userSelect: 'none', borderRadius: 5, margin: '0 4px', transition: 'background 0.1s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#151515'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <span style={{ fontSize: 11, flexShrink: 0, lineHeight: 1 }}>{item.emoji}</span>
-                    <span style={{ fontSize: 10, color: '#888', lineHeight: 1.2 }}>{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-          <div style={{ padding: '12px 10px 6px', fontSize: 9, color: '#2a2a2a', lineHeight: 1.6, textAlign: 'center' }}>
-            Drag any node onto the canvas
-          </div>
-        </div>
-      </div>
 
       {/* ── Canvas ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -613,7 +637,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: '1px solid #1c1c1c', background: '#111', flexShrink: 0 }}>
           {connectingFrom ? (
             <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
-              Click any node to connect &nbsp;·&nbsp;
+              Drag to a target node to connect &nbsp;·&nbsp;
               <span style={{ cursor: 'pointer', textDecoration: 'underline', color: '#666' }} onClick={() => setConnectingFrom(null)}>Cancel</span>
             </span>
           ) : (
@@ -655,8 +679,29 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
             </button>
           )}
 
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+            {nodes.length > 0 && (() => {
+              const base = nodes.reduce((s, n) => s + nodeRunCost(n), 0);
+              const total = base * 1.25;
+              return total > 0 ? (
+                <span style={{ fontSize: 10, color: '#4cd97a' }}>${total.toFixed(4)}/run</span>
+              ) : null;
+            })()}
             <span style={{ fontSize: 10, color: '#444' }}>{nodes.length} nodes · {edges.length} connections</span>
+            {/* Zoom controls */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, border: '1px solid #1e1e1e', borderRadius: 7, overflow: 'hidden' }}>
+              <button onClick={() => setViewTx(v => ({ ...v, s: Math.max(0.15, v.s / 1.2) }))}
+                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color='#555'}>−</button>
+              <span style={{ fontSize: 10, color: '#555', minWidth: 34, textAlign: 'center', userSelect: 'none' }}>{Math.round(viewTx.s * 100)}%</span>
+              <button onClick={() => setViewTx(v => ({ ...v, s: Math.min(4, v.s * 1.2) }))}
+                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color='#555'}>+</button>
+            </div>
+            <button onClick={fitView}
+              style={{ fontSize: 11, padding: '5px 10px', borderRadius: 7, background: 'none', border: '1px solid #1e1e1e', color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}
+              onMouseOver={e => { e.currentTarget.style.color='#aaa'; e.currentTarget.style.borderColor='#333'; }}
+              onMouseOut={e => { e.currentTarget.style.color='#555'; e.currentTarget.style.borderColor='#1e1e1e'; }}>Fit</button>
             <button onClick={handleSave} disabled={saving}
               style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? '#111' : '#fff', color: saving ? '#333' : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
               {saving ? 'Saving…' : 'Save'}
@@ -666,17 +711,16 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
         {/* SVG Canvas */}
         <svg
-          ref={svgRef} style={{ flex: 1, display: 'block', overflow: 'hidden' }}
+          ref={svgRef}
+          style={{ flex: 1, display: 'block', overflow: 'hidden', cursor: panning ? 'grabbing' : spaceHeld ? 'grab' : connectingFrom ? 'crosshair' : 'default' }}
           width="100%" height="100%"
-          viewBox={`0 0 ${canvasW} ${canvasH}`}
-          preserveAspectRatio="xMinYMin meet"
           onMouseMove={handleSvgMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
+          onMouseDown={handleCanvasMouseDown}
           onClick={() => { setShowAddMenu(false); setEditingEdge(null); }}
           onDragOver={e => e.preventDefault()}
           onDrop={handleCanvasDrop}
         >
           <defs>
-            {/* Dot grid */}
             <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
               <circle cx="0"  cy="0"  r="1.2" fill="rgba(110,110,110,0.3)" />
               <circle cx="28" cy="0"  r="1.2" fill="rgba(110,110,110,0.3)" />
@@ -688,7 +732,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
             <marker id="arr-co" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L0,7 L7,3.5 z" fill="#666"/></marker>
           </defs>
 
-          <rect width="100%" height="100%" fill="url(#dots)" />
+          {/* Background */}
+          <rect width="100%" height="100%" fill="#080808" />
+          <g transform={`translate(${viewTx.x},${viewTx.y}) scale(${viewTx.s})`}>
+          {/* Infinite dot grid inside transform so it pans/zooms with content */}
+          <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#dots)" />
 
           {/* Edges */}
           {edges.map((edge, i) => {
@@ -767,10 +815,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
           {nodes.length === 0 && (
             <g>
-              <text x="50%" y="46%" textAnchor="middle" fill="#2a2a2a" fontSize="13" fontWeight="600">Drag a node from the left panel to start</text>
-              <text x="50%" y="52%" textAnchor="middle" fill="#222" fontSize="10">or click "+ Add node" in the toolbar</text>
+              <text x="300" y="180" textAnchor="middle" fill="#2a2a2a" fontSize="13" fontWeight="600">Click "+ Add node" to start building</text>
+              <text x="300" y="200" textAnchor="middle" fill="#222" fontSize="10">Hold Space + drag to pan · Scroll to zoom</text>
             </g>
           )}
+          </g>
         </svg>
       </div>
 

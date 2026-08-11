@@ -8,11 +8,11 @@ export const helmetMiddleware = helmet({
   contentSecurityPolicy: process.env.NODE_ENV === 'production' ? {
     directives: {
       defaultSrc:  ["'self'"],
-      scriptSrc:   ["'self'"],
-      styleSrc:    ["'self'", "'unsafe-inline'"],
+      scriptSrc:   ["'self'", "'unsafe-inline'"],
+      styleSrc:    ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc:      ["'self'", 'data:', 'https:'],
-      connectSrc:  ["'self'"],
-      fontSrc:     ["'self'"],
+      connectSrc:  ["'self'", 'https://*.supabase.co', 'wss://*.supabase.co'],
+      fontSrc:     ["'self'", 'https://fonts.gstatic.com'],
       objectSrc:   ["'none'"],
       mediaSrc:    ["'none'"],
       frameSrc:    ["'none'"],

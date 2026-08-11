@@ -389,6 +389,18 @@ export default function AgentDetailPage() {
         </button>
       </div>
 
+      {/* ── Agent title header ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
+        <div style={{ width: 28, height: 28, borderRadius: 7, background: th.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <AgentSvgIcon category={cat} size={14} color="#fff" />
+        </div>
+        <span style={{ fontSize: 14, fontWeight: 700, color: '#e8e8e8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: isActive ? T.green : T.amber, flexShrink: 0 }} />
+          <span style={{ fontSize: 10, color: T.sub }}>{isActive ? 'Active' : agent.status === 'paused' ? 'Paused' : 'Setup needed'}</span>
+        </div>
+      </div>
+
       {/* ── Tabs ── */}
       <div style={{ display: 'flex', padding: '0 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
         {TABS.map(t => (
@@ -749,12 +761,12 @@ export default function AgentDetailPage() {
               cursor: uploading ? 'default' : 'pointer', border: `1px dashed ${T.border}`, background: T.card, transition: 'border-color .15s', opacity: uploading ? 0.6 : 1 }}
               onMouseOver={e => { if (!uploading) e.currentTarget.style.borderColor = T.dim; }}
               onMouseOut={e => e.currentTarget.style.borderColor = T.border}>
-              <input type="file" accept=".txt,.md,.csv,.json" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
+              <input type="file" accept=".txt,.md,.csv,.json,.pdf,.doc,.docx" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
               {uploading
                 ? <div style={{ width: 18, height: 18, border: `2px solid ${T.border}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
                 : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
               <div style={{ fontSize: 12, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>{uploading ? 'Uploading…' : 'Click to upload'}</div>
-              <div style={{ fontSize: 10, color: '#333' }}>.txt · .md · .csv · .json</div>
+              <div style={{ fontSize: 10, color: '#333' }}>.txt · .md · .csv · .json · .pdf · .doc · .docx</div>
             </label>
             {knowledgeFiles.length > 0 && (
               <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>

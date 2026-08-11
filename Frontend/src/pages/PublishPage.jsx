@@ -1,20 +1,67 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import NodeEditor from '../components/NodeEditor.jsx';
 
 const CATEGORIES = ['Sales', 'Communication', 'Finance', 'Marketing', 'Support', 'E-Commerce', 'Reputation', 'HR', 'Analytics', 'Strategy', 'Scheduling', 'Content', 'Operations', 'CX'];
 
+// Cost per single execution by node type
+const NODE_COSTS = {
+  // Trigger costs
+  missed_call: 0.005, inbound_voice: 0.02, inbound_message: 0.0075,
+  email_received: 0, shopify_cart_abandoned: 0, shopify_order_delivered: 0,
+  cron_daily: 0, cron_weekly: 0, webhook: 0, form_submit: 0,
+  // Node type costs
+  ai: 0.002, loop: 0.008, condition: 0,
+  // Action costs
+  email: 0, sms: 0.0075, slack: 0, crm: 0, calendar: 0, sheets: 0,
+  shopify: 0, web_search: 0.001, web_fetch: 0, scrape: 0.005,
+  escalate: 0, wait: 0, memory_write: 0, memory_read: 0,
+  rss_fetch: 0, generic: 0, save_contact: 0,
+};
+
+function getNodeCost(node) {
+  if (node.type === 'trigger') return NODE_COSTS[node.triggerType] || 0;
+  if (node.type === 'action')  return NODE_COSTS[node.actionType]  || 0;
+  return NODE_COSTS[node.type] || 0;
+}
+
+function calcWorkflowCost(workflow) {
+  const nodes = workflow?.nodes || [];
+  const base = nodes.reduce((s, n) => s + getNodeCost(n), 0);
+  return { base, withMarkup: base * 1.25 };
+}
+
+const ICONS = ['⚡','🤖','📞','📧','💼','🛒','📊','🎯','🔗','💬','🔍','📅','📈','🚀','💡','🔧','🎪','🌐','💰','🏆'];
+
+const inputStyle = { width: '100%', background: '#050505', border: '1px solid #1a1a1a', borderRadius: 8, padding: '9px 12px', color: '#fff', fontSize: 12, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' };
+const labelStyle = { fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: 5 };
+const focusIn  = e => e.target.style.borderColor = '#2a2a2a';
+const focusOut = e => e.target.style.borderColor = '#1a1a1a';
+
 export default function PublishPage() {
-  const [step, setStep] = useState(0);
-  const [parsed, setParsed] = useState(null);
+  const navigate = useNavigate();
+  const [step, setStep] = useState(0); // 0=choose, 1=build, 2=configure, 3=done
+  const [buildMode, setBuildMode] = useState(null); // 'editor' | 'upload' | 'quickcreate'
+  const [workflow, setWorkflow] = useState({ nodes: [], edges: [] });
   const [uploading, setUploading] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
-  const [price, setPrice] = useState('0.05');
-  const [tags, setTags] = useState('');
   const [publishing, setPublishing] = useState(false);
   const fileRef = useRef();
+
+  // Listing config
+  const [title, setTitle]           = useState('');
+  const [icon, setIcon]             = useState('⚡');
+  const [description, setDescription] = useState('');
+  const [category, setCategory]     = useState('');
+  const [tags, setTags]             = useState('');
+  const [listingType, setListingType] = useState('marketplace'); // 'marketplace' | 'internal'
+  const [price, setPrice]           = useState('');
+
+  const cost = calcWorkflowCost(workflow);
+  const minPrice = parseFloat((cost.withMarkup).toFixed(4));
+  const displayPrice = price ? parseFloat(price) : null;
+  const priceOk = listingType === 'internal' || (displayPrice !== null && displayPrice >= minPrice);
 
   async function handleFileUpload(e) {
     const file = e.target.files?.[0];
@@ -24,202 +71,373 @@ export default function PublishPage() {
       const form = new FormData();
       form.append('workflow', file);
       const { data } = await api.post('/agents/upload-workflow', form);
-      setParsed(data);
-      setTitle(data.name || '');
-      setTags(data.tags?.join(', ') || '');
-      setStep(1);
+      setWorkflow(data.workflow || { nodes: data.nodes || [], edges: data.edges || [] });
+      if (data.name) setTitle(data.name);
+      if (data.tags) setTags(data.tags.join(', '));
+      setStep(2);
     } catch (err) {
       toast.error('Upload failed: ' + err.message);
     } finally {
       setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   }
 
   async function handlePublish() {
-    if (!title || !description || !category) return toast.error('Please fill in all required fields');
+    if (!title.trim()) return toast.error('Title is required');
+    if (!description.trim()) return toast.error('Description is required');
+    if (!category) return toast.error('Choose a category');
+    if (listingType === 'marketplace' && (displayPrice === null || displayPrice < minPrice)) {
+      return toast.error(`Minimum price is $${minPrice.toFixed(4)}`);
+    }
     setPublishing(true);
     try {
-      const { data } = await api.post('/agents/publish', {
-        workflowId: parsed?.id,
-        title,
-        description,
+      await api.post('/agents/publish', {
+        workflow,
+        title: title.trim(),
+        description: description.trim(),
         category,
-        price: parseFloat(price) || 0.05,
+        icon,
         tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+        price: listingType === 'internal' ? 0 : (displayPrice || minPrice),
+        internalOnly: listingType === 'internal',
       });
-      toast.success('Agent published to marketplace!');
-      setStep(2);
+      toast.success('Agent published!');
+      setStep(3);
     } catch (err) {
-      toast.error('Publish failed: ' + err.message);
+      toast.error(err.response?.data?.error || 'Publish failed');
     } finally {
       setPublishing(false);
     }
   }
 
-  const inputStyle = { width: '100%', background: '#050505', border: '1px solid #1a1a1a', borderRadius: 8, padding: '9px 12px', color: '#fff', fontSize: 12, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' };
-  const labelStyle = { fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: 5 };
-  const focusIn = e => e.target.style.borderColor = '#2a2a2a';
-  const focusOut = e => e.target.style.borderColor = '#1a1a1a';
+  function reset() {
+    setStep(0); setBuildMode(null);
+    setWorkflow({ nodes: [], edges: [] });
+    setTitle(''); setIcon('⚡'); setDescription('');
+    setCategory(''); setTags(''); setListingType('marketplace'); setPrice('');
+  }
 
-  return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000' }}>
+  // ── Step 0: Choose build method ────────────────────────────────────────────
+  if (step === 0) return (
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden' }}>
       <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0 }}>
         <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Publish Agent</h1>
-        <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>Share your agent with the NOCTUS marketplace</div>
+        <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>Choose how you want to create your agent</div>
       </div>
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, maxWidth: 720, width: '100%' }}>
+          {[
+            {
+              id: 'editor',
+              icon: (
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#5B8AFF" strokeWidth="1.5" strokeLinecap="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>
+                </svg>
+              ),
+              label: 'Build from scratch',
+              desc: 'Open a blank canvas and wire up your nodes',
+            },
+            {
+              id: 'upload',
+              icon: (
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              ),
+              label: 'Upload JSON',
+              desc: 'Import a workflow file exported from the node editor',
+            },
+            {
+              id: 'quickcreate',
+              icon: (
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a070e0" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+              ),
+              label: 'Quick create',
+              desc: 'Start from a pre-built template and customize it',
+            },
+          ].map(opt => (
+            <button key={opt.id} onClick={() => { setBuildMode(opt.id); setStep(opt.id === 'upload' ? 1 : opt.id === 'editor' ? 1 : 1); }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 20px', borderRadius: 14, border: '1px solid #1a1a1a', background: '#050505', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', textAlign: 'center' }}
+              onMouseOver={e => { e.currentTarget.style.borderColor = '#2a2a2a'; e.currentTarget.style.background = '#0a0a0a'; }}
+              onMouseOut={e => { e.currentTarget.style.borderColor = '#1a1a1a'; e.currentTarget.style.background = '#050505'; }}>
+              <div style={{ width: 64, height: 64, borderRadius: 14, background: '#0a0a0a', border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {opt.icon}
+              </div>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', marginBottom: 5 }}>{opt.label}</div>
+                <div style={{ fontSize: 11, color: '#555', lineHeight: 1.5 }}>{opt.desc}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px' }}>
-        <div style={{ maxWidth: 540, display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* Step indicator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-            {['Upload workflow', 'Configure listing', 'Published'].map((s, i) => (
-              <React.Fragment key={s}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{
-                    width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700,
-                    background: i < step ? '#4cd97a' : i === step ? '#fff' : '#111',
-                    color: i < step ? '#000' : i === step ? '#000' : '#444',
-                    flexShrink: 0,
-                  }}>
-                    {i < step ? (
-                      <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <polyline points="1.5 5 4 7.5 8.5 2.5" />
-                      </svg>
-                    ) : i + 1}
+  // ── Step 1: Build ──────────────────────────────────────────────────────────
+  if (step === 1) {
+    if (buildMode === 'upload') return (
+      <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden' }}>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button onClick={() => setStep(0)} style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, fontFamily: 'inherit', padding: 0 }}>← Back</button>
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Upload Workflow</h1>
+        </div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <div style={{ maxWidth: 420, width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Upload your workflow JSON</div>
+              <div style={{ fontSize: 12, color: '#555' }}>Export from the node editor then upload here.</div>
+            </div>
+            <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleFileUpload} />
+            <button onClick={() => fileRef.current?.click()} disabled={uploading}
+              style={{ width: '100%', border: '1.5px dashed #1a1a1a', borderRadius: 12, padding: '48px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, background: 'none', cursor: uploading ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s' }}
+              onMouseOver={e => !uploading && (e.currentTarget.style.borderColor='#333')}
+              onMouseOut={e => e.currentTarget.style.borderColor='#1a1a1a'}>
+              {uploading ? (
+                <><div style={{ width: 28, height: 28, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} /><div style={{ fontSize: 12, color: '#555' }}>Parsing…</div></>
+              ) : (
+                <>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B8AFF" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>Click to upload workflow JSON</div>
+                    <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Exported from node editor</div>
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: i === step ? 600 : 400, color: i === step ? '#fff' : '#444' }}>{s}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    );
+
+    if (buildMode === 'editor') return (
+      <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden' }}>
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button onClick={() => setStep(0)} style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, fontFamily: 'inherit', padding: 0 }}>← Back</button>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Build Workflow</span>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* Cost preview */}
+            {workflow.nodes?.length > 0 && (
+              <span style={{ fontSize: 11, color: '#555' }}>
+                Est. cost: <span style={{ color: cost.withMarkup > 0 ? '#4cd97a' : '#555' }}>${cost.withMarkup.toFixed(4)}/run</span>
+              </span>
+            )}
+            <button onClick={() => setStep(2)}
+              style={{ fontSize: 11, padding: '5px 16px', borderRadius: 7, background: '#fff', border: 'none', color: '#000', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+              Next: Configure →
+            </button>
+          </div>
+        </div>
+        <div style={{ flex: 1, overflow: 'hidden' }}>
+          <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} />
+        </div>
+      </div>
+    );
+
+    if (buildMode === 'quickcreate') return (
+      <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden' }}>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button onClick={() => setStep(0)} style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, fontFamily: 'inherit', padding: 0 }}>← Back</button>
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Quick Create</h1>
+        </div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ textAlign: 'center', color: '#333', fontSize: 12 }}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="1.5" strokeLinecap="round" style={{ marginBottom: 12 }}>
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+            <div>Quick create templates coming soon</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Step 2: Configure listing ──────────────────────────────────────────────
+  if (step === 2) return (
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden' }}>
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button onClick={() => setStep(buildMode === 'upload' ? 0 : 1)} style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, fontFamily: 'inherit', padding: 0 }}>← Back</button>
+        <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Configure listing</h1>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
+        <div style={{ maxWidth: 580, display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          {/* Icon + Title row */}
+          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            {/* Icon picker */}
+            <div>
+              <label style={labelStyle}>Icon</label>
+              <div style={{ position: 'relative' }}>
+                <button style={{ width: 60, height: 60, borderRadius: 12, border: '1px solid #1a1a1a', background: '#050505', fontSize: 28, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  onClick={e => { e.currentTarget.nextSibling.style.display = e.currentTarget.nextSibling.style.display === 'none' ? 'grid' : 'none'; }}>
+                  {icon}
+                </button>
+                <div style={{ display: 'none', position: 'absolute', top: 68, left: 0, zIndex: 50, background: '#111', border: '1px solid #1a1a1a', borderRadius: 10, padding: 10, gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, width: 180 }}>
+                  {ICONS.map(ic => (
+                    <button key={ic} onClick={() => { setIcon(ic); document.activeElement?.blur?.(); }}
+                      style={{ width: 30, height: 30, fontSize: 18, background: ic === icon ? '#1a1a1a' : 'none', border: 'none', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {ic}
+                    </button>
+                  ))}
                 </div>
-                {i < 2 && <div style={{ flex: 1, height: 1, background: '#1a1a1a', margin: '0 10px' }} />}
-              </React.Fragment>
-            ))}
+              </div>
+            </div>
+            {/* Title */}
+            <div style={{ flex: 1 }}>
+              <label style={labelStyle}>Title <span style={{ color: '#f06060' }}>*</span></label>
+              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Missed Call Rescue Agent"
+                style={{ ...inputStyle, fontSize: 15, fontWeight: 700 }} onFocus={focusIn} onBlur={focusOut} />
+            </div>
           </div>
 
-          {/* Step 0 — Upload */}
-          {step === 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Upload your workflow</div>
-                <div style={{ fontSize: 12, color: '#555' }}>Upload a JSON workflow file exported from the node editor.</div>
-              </div>
-              <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleFileUpload} />
-              <button
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                style={{ width: '100%', border: '1.5px dashed #1a1a1a', borderRadius: 12, padding: '48px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, background: 'none', cursor: uploading ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s' }}
-                onMouseOver={e => !uploading && (e.currentTarget.style.borderColor='#333')}
-                onMouseOut={e => e.currentTarget.style.borderColor='#1a1a1a'}
-              >
-                {uploading ? (
-                  <>
-                    <div style={{ width: 28, height: 28, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-                    <div style={{ fontSize: 12, color: '#555' }}>Parsing workflow…</div>
-                  </>
-                ) : (
-                  <>
-                    <div style={{ width: 44, height: 44, borderRadius: 10, background: '#0a0a0a', border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B8AFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                        <polyline points="17 8 12 3 7 8" />
-                        <line x1="12" y1="3" x2="12" y2="15" />
-                      </svg>
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>Click to upload workflow JSON</div>
-                      <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Export from the node editor, then upload here</div>
-                    </div>
-                  </>
-                )}
-              </button>
+          {/* Description */}
+          <div>
+            <label style={labelStyle}>About <span style={{ color: '#f06060' }}>*</span></label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)}
+              placeholder="Describe what this agent does, who it's for, and what results it delivers…"
+              rows={4} style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }} onFocus={focusIn} onBlur={focusOut} />
+          </div>
+
+          {/* Category */}
+          <div>
+            <label style={labelStyle}>Category <span style={{ color: '#f06060' }}>*</span></label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {CATEGORIES.map(c => (
+                <button key={c} onClick={() => setCategory(c)} style={{
+                  fontSize: 11, padding: '5px 12px', borderRadius: 20,
+                  border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`,
+                  background: category === c ? '#fff' : 'transparent',
+                  color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
+                  fontWeight: category === c ? 600 : 400, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
+                }}>{c}</button>
+              ))}
             </div>
-          )}
+          </div>
 
-          {/* Step 1 — Configure */}
-          {step === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Configure your listing</div>
-                <div style={{ fontSize: 12, color: '#555' }}>This is how your agent will appear in the marketplace.</div>
-              </div>
+          {/* Tags */}
+          <div>
+            <label style={labelStyle}>Tags <span style={{ color: '#555', fontWeight: 400 }}>(comma-separated)</span></label>
+            <input value={tags} onChange={e => setTags(e.target.value)} placeholder="sms, automation, follow-up"
+              style={inputStyle} onFocus={focusIn} onBlur={focusOut} />
+          </div>
 
-              {parsed && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, background: 'rgba(76,217,122,0.06)', border: '1px solid rgba(76,217,122,0.2)' }}>
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#4cd97a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                    <polyline points="2 8 6 12 14 4" />
-                  </svg>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#4cd97a' }}>Workflow parsed successfully</div>
-                    <div style={{ fontSize: 10, color: 'rgba(76,217,122,0.6)', marginTop: 2 }}>{parsed.nodeCount} nodes · {parsed.integrations?.join(', ')}</div>
+          {/* Listing type */}
+          <div>
+            <label style={labelStyle}>Distribution</label>
+            <div style={{ display: 'flex', gap: 10 }}>
+              {[
+                { id: 'marketplace', label: 'Marketplace', desc: 'Listed publicly for others to install' },
+                { id: 'internal',    label: 'Internal use only', desc: 'Only accessible within your account' },
+              ].map(opt => (
+                <button key={opt.id} onClick={() => setListingType(opt.id)} style={{
+                  flex: 1, padding: '12px 14px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                  border: `1px solid ${listingType === opt.id ? '#fff' : '#1a1a1a'}`,
+                  background: listingType === opt.id ? 'rgba(255,255,255,0.04)' : '#050505', transition: 'all 0.15s',
+                }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: listingType === opt.id ? '#fff' : '#555', marginBottom: 3 }}>{opt.label}</div>
+                  <div style={{ fontSize: 10, color: '#444', lineHeight: 1.4 }}>{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Pricing (only for marketplace) */}
+          {listingType === 'marketplace' && (
+            <div style={{ padding: 16, borderRadius: 12, background: '#050505', border: '1px solid #1a1a1a' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12 }}>Pricing</div>
+
+              {/* Cost breakdown */}
+              {workflow.nodes?.length > 0 && (
+                <div style={{ marginBottom: 14, padding: 12, borderRadius: 8, background: '#0a0a0a', border: '1px solid #111' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: '#444', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Cost breakdown</div>
+                  {workflow.nodes.map((n, i) => {
+                    const c = getNodeCost(n);
+                    if (c === 0) return null;
+                    return (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#666', marginBottom: 3 }}>
+                        <span>{n.label}</span>
+                        <span>${c.toFixed(4)}</span>
+                      </div>
+                    );
+                  })}
+                  <div style={{ borderTop: '1px solid #1a1a1a', marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                    <span style={{ color: '#555' }}>Base cost</span>
+                    <span style={{ color: '#888' }}>${cost.base.toFixed(4)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 3 }}>
+                    <span style={{ color: '#555' }}>+ 25% platform</span>
+                    <span style={{ color: '#4cd97a', fontWeight: 700 }}>Min ${cost.withMarkup.toFixed(4)}/run</span>
                   </div>
                 </div>
               )}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div>
-                  <label style={labelStyle}>Title <span style={{ color: '#f06060' }}>*</span></label>
-                  <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Missed Call Rescue Agent" style={inputStyle} onFocus={focusIn} onBlur={focusOut} />
+              <div>
+                <label style={labelStyle}>Price per execution ($) <span style={{ color: '#f06060' }}>*</span></label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: '#555', pointerEvents: 'none' }}>$</span>
+                  <input type="number" min={minPrice} step="0.0001" value={price}
+                    onChange={e => setPrice(e.target.value)}
+                    placeholder={minPrice > 0 ? minPrice.toFixed(4) : '0.05'}
+                    style={{ ...inputStyle, paddingLeft: 22 }} onFocus={focusIn} onBlur={focusOut} />
                 </div>
-                <div>
-                  <label style={labelStyle}>Description <span style={{ color: '#f06060' }}>*</span></label>
-                  <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe what this agent does and who it's for…" rows={3}
-                    style={{ ...inputStyle, resize: 'none' }} onFocus={focusIn} onBlur={focusOut} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Category <span style={{ color: '#f06060' }}>*</span></label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {CATEGORIES.map(c => (
-                      <button key={c} onClick={() => setCategory(c)} style={{
-                        fontSize: 11, padding: '5px 12px', borderRadius: 20, border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`, background: category === c ? '#fff' : 'transparent', color: category === c ? '#000' : 'rgba(255,255,255,0.45)', fontWeight: category === c ? 600 : 400, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
-                      }}>{c}</button>
-                    ))}
+                {minPrice > 0 && (
+                  <div style={{ fontSize: 9, color: '#444', marginTop: 5 }}>
+                    Minimum ${minPrice.toFixed(4)}/run based on workflow cost + 25% platform margin
                   </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div>
-                    <label style={labelStyle}>Price per execution ($)</label>
-                    <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: '#555', pointerEvents: 'none' }}>$</span>
-                      <input type="number" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)} style={{ ...inputStyle, paddingLeft: 22 }} onFocus={focusIn} onBlur={focusOut} />
-                    </div>
+                )}
+                {displayPrice !== null && displayPrice < minPrice && (
+                  <div style={{ fontSize: 10, color: '#f06060', marginTop: 5 }}>
+                    Price must be at least ${minPrice.toFixed(4)}
                   </div>
-                  <div>
-                    <label style={labelStyle}>Tags (comma-separated)</label>
-                    <input value={tags} onChange={e => setTags(e.target.value)} placeholder="sms, calls, automation" style={inputStyle} onFocus={focusIn} onBlur={focusOut} />
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setStep(0)} style={{ padding: '9px 16px', borderRadius: 20, border: '1px solid #1a1a1a', background: '#0a0a0a', color: '#888', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>← Back</button>
-                <button
-                  onClick={handlePublish}
-                  disabled={publishing || !title || !description || !category}
-                  style={{ flex: 1, padding: '9px', borderRadius: 20, border: 'none', background: '#fff', color: '#000', fontSize: 12, fontWeight: 700, cursor: publishing || !title || !description || !category ? 'default' : 'pointer', fontFamily: 'inherit', opacity: publishing || !title || !description || !category ? 0.4 : 1, transition: 'opacity 0.15s' }}
-                >
-                  {publishing ? 'Publishing…' : 'Publish to marketplace →'}
-                </button>
+                )}
               </div>
             </div>
           )}
 
-          {/* Step 2 — Success */}
-          {step === 2 && (
-            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '40px 0' }}>
-              <div style={{ fontSize: 48 }}>🎉</div>
-              <div style={{ fontSize: 18, fontWeight: 700 }}>Agent published!</div>
-              <div style={{ fontSize: 13, color: '#555' }}>
-                <strong style={{ color: '#fff' }}>{title}</strong> is now live in the NOCTUS marketplace. Other users can discover and install it.
-              </div>
-              <button
-                onClick={() => { setStep(0); setParsed(null); setTitle(''); setDescription(''); setCategory(''); setTags(''); setPrice('0.05'); }}
-                style={{ padding: '9px 24px', borderRadius: 20, border: 'none', background: '#fff', color: '#000', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
-              >Publish another</button>
-            </div>
-          )}
-
+          {/* Publish button */}
+          <button onClick={handlePublish} disabled={publishing || !title.trim() || !description.trim() || !category || (listingType === 'marketplace' && !priceOk)}
+            style={{
+              padding: '11px', borderRadius: 10, border: 'none',
+              background: '#fff', color: '#000', fontSize: 13, fontWeight: 700,
+              cursor: 'pointer', fontFamily: 'inherit',
+              opacity: (publishing || !title.trim() || !description.trim() || !category || (listingType === 'marketplace' && !priceOk)) ? 0.4 : 1,
+              transition: 'opacity 0.15s',
+            }}>
+            {publishing ? 'Publishing…' : listingType === 'internal' ? 'Save for internal use' : 'Publish to marketplace →'}
+          </button>
         </div>
       </div>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
+
+  // ── Step 3: Success ────────────────────────────────────────────────────────
+  return (
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#000', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: 40, maxWidth: 380 }}>
+        <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="2" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div style={{ fontSize: 20, fontWeight: 700 }}>{listingType === 'internal' ? 'Saved!' : 'Published!'}</div>
+        <div style={{ fontSize: 13, color: '#555', lineHeight: 1.6 }}>
+          <strong style={{ color: '#fff' }}>{icon} {title}</strong> is {listingType === 'internal' ? 'saved to your account' : 'live in the NOCTUS marketplace'}.
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+          <button onClick={reset}
+            style={{ padding: '9px 20px', borderRadius: 20, border: '1px solid #1a1a1a', background: '#0a0a0a', color: '#aaa', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Publish another
+          </button>
+          <button onClick={() => navigate('/marketplace')}
+            style={{ padding: '9px 20px', borderRadius: 20, border: 'none', background: '#fff', color: '#000', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            View marketplace →
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -96,12 +96,6 @@ function PanZoomViewer({ workflow }) {
     });
   }, [nodes.length]);
 
-  const handleWheel = e => {
-    e.preventDefault();
-    const f = e.deltaY > 0 ? 0.88 : 1.14;
-    setTransform(t => ({ ...t, scale: Math.max(0.2, Math.min(3, t.scale * f)) }));
-  };
-
   const handleMouseDown = e => {
     setDragging(true);
     dragRef.current = { sx: e.clientX - transform.x, sy: e.clientY - transform.y };
@@ -144,7 +138,7 @@ function PanZoomViewer({ workflow }) {
         backgroundSize: '28px 28px',
         cursor: dragging ? 'grabbing' : 'grab',
       }}
-      onWheel={handleWheel} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
+      onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
     >
       <div style={{ position: 'absolute', transform: `translate(${transform.x}px,${transform.y}px) scale(${transform.scale})`, transformOrigin: '0 0', willChange: 'transform' }}>

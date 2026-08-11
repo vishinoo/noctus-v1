@@ -28,14 +28,28 @@ function PrivateRoute({ children }) {
   const [resolvedSession, setResolvedSession] = useState(undefined);
 
   useEffect(() => {
-    // Demo mode bypasses Supabase auth entirely
     if (demoMode) { setResolvedSession('demo'); return; }
-    supabase.auth.getSession().then(({ data: { session } }) => {
+
+    // Subscribe first so we catch the SIGNED_IN event from the OAuth code exchange
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setResolvedSession(session ?? null);
     });
+
+    // Also check immediately for already-established sessions (page refresh)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      // Only set if still undefined — onAuthStateChange may have already fired
+      setResolvedSession(prev => prev === undefined ? (session ?? null) : prev);
+    });
+
+    return () => subscription.unsubscribe();
   }, [demoMode]);
 
-  if (resolvedSession === undefined) return (
+  // If the URL contains an OAuth code, keep showing the spinner until Supabase
+  // finishes the code exchange and onAuthStateChange fires with SIGNED_IN.
+  // Without this, getSession() returns null before the exchange completes
+  // and the user gets bounced back to /auth.
+  const hasOAuthCode = new URLSearchParams(window.location.search).has('code');
+  if (resolvedSession === undefined || (hasOAuthCode && !resolvedSession)) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#000' }}>
       <NoctusSpinner />
     </div>

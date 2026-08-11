@@ -13,11 +13,16 @@
  */
 
 import { supabase, isConfigured } from '../lib/supabase.js';
+import { fsGetUser, fsUpsertUser } from './fileStore.js';
 
-// Dev fallback — resets on restart, fine for local testing
-const devStore = new Map(); // uid → companyData
+const DEV_UID = 'dev-user-123';
+const useFs = (uid) => uid === DEV_UID;
 
 export async function getCompany(uid) {
+  if (useFs(uid)) {
+    const profile = fsGetUser(uid);
+    return profile?.company || null;
+  }
   const sb = supabase();
   if (sb && isConfigured()) {
     const { data, error } = await sb
@@ -25,10 +30,10 @@ export async function getCompany(uid) {
       .select('*')
       .eq('uid', uid)
       .single();
-    if (error && error.code !== 'PGRST116') throw error; // PGRST116 = row not found
+    if (error && error.code !== 'PGRST116') throw error;
     return data ? { ...data.data, uid } : null;
   }
-  return devStore.get(uid) || null;
+  return null;
 }
 
 export async function upsertCompany(uid, patch) {
@@ -36,6 +41,11 @@ export async function upsertCompany(uid, patch) {
   const existing = await getCompany(uid) || {};
   const updated = { ...existing, ...patch, updatedAt: now };
 
+  if (useFs(uid)) {
+    const profile = fsGetUser(uid) || {};
+    fsUpsertUser(uid, { ...profile, company: updated });
+    return { ...updated, uid };
+  }
   const sb = supabase();
   if (sb && isConfigured()) {
     const { data, error } = await sb
@@ -46,6 +56,5 @@ export async function upsertCompany(uid, patch) {
     if (error) throw error;
     return { ...data.data, uid };
   }
-  devStore.set(uid, { ...updated, uid });
   return { ...updated, uid };
 }

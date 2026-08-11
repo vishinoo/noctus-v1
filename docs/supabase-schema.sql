@@ -189,3 +189,16 @@ create index if not exists usage_logs_uid_ts       on public.usage_logs(uid, exe
 alter table public.usage_logs enable row level security;
 drop policy if exists "service_role_usage_logs" on public.usage_logs;
 create policy "service_role_usage_logs" on public.usage_logs for all using (true) with check (true);
+
+
+-- ── 10. COMPANY_PROFILES (business context used by all agents) ───────────────
+
+create table if not exists public.company_profiles (
+  uid        text primary key,
+  data       jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.company_profiles enable row level security;
+drop policy if exists "service_role_company_profiles" on public.company_profiles;
+create policy "service_role_company_profiles" on public.company_profiles for all using (true) with check (true);
