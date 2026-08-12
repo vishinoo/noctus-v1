@@ -8,27 +8,24 @@ export const supabase = createClient(
 // ── Magic link (passwordless) ─────────────────────────────────────────────────
 
 export async function sendMagicLink(email) {
-  // Flag so App.jsx knows the next SIGNED_IN is a real first login
-  sessionStorage.setItem('noctus_auth_flow', '1');
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
-      emailRedirectTo: `${window.location.origin}/`,
+      emailRedirectTo: `${window.location.origin}/auth`,
     },
   });
-  if (error) { sessionStorage.removeItem('noctus_auth_flow'); throw error; }
+  if (error) throw error;
 }
 
 // ── Google OAuth ──────────────────────────────────────────────────────────────
 
 export async function signInWithGoogle() {
-  sessionStorage.setItem('noctus_auth_flow', '1');
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}/` },
+    options: { redirectTo: `${window.location.origin}/auth` },
   });
-  if (error) { sessionStorage.removeItem('noctus_auth_flow'); throw error; }
+  if (error) throw error;
 }
 
 // ── Session helpers ───────────────────────────────────────────────────────────

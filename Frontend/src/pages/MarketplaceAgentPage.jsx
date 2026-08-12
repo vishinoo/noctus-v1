@@ -202,11 +202,19 @@ function PanZoomViewer({ workflow }) {
 
 // ── Confirm Transaction modal ─────────────────────────────────────────────────
 function ConfirmModal({ agent, onClose, onConfirm, installing }) {
+  const [stripeConnected, setStripeConnected] = useState(null);
+
   useEffect(() => {
     const h = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
+
+  useEffect(() => {
+    api.get('/billing/status').then(r => {
+      setStripeConnected(!!(r.data?.subscription?.stripeCustomerId));
+    }).catch(() => setStripeConnected(false));
+  }, []);
 
   const bindings = agent.requiredBindings || [];
 
@@ -263,15 +271,29 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
           {/* Payment */}
           <div style={{ padding: '14px 24px' }}>
             <div style={{ fontSize: 11, color: '#555', fontWeight: 600, marginBottom: 12 }}>Payment</div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 12, background: '#080808', border: '1px solid #141414', cursor: 'pointer' }}>
+            <div
+              onClick={() => !stripeConnected && (window.location.href = '/billing')}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px',
+                borderRadius: 12, background: stripeConnected ? 'rgba(52,211,153,0.06)' : '#080808',
+                border: `1px solid ${stripeConnected ? 'rgba(52,211,153,0.18)' : '#141414'}`,
+                cursor: stripeConnected ? 'default' : 'pointer',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ position: 'relative', width: 34, height: 22 }}>
-                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#EB001B', position: 'absolute', left: 0 }} />
-                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#F79E1B', position: 'absolute', right: 0, opacity: 0.85, mixBlendMode: 'screen' }} />
-                </div>
-                <span style={{ fontSize: 12, color: '#666' }}>Mastercard ···· 6767</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? '#333' : stripeConnected ? '#34d399' : '#555'} strokeWidth="1.8" strokeLinecap="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+                </svg>
+                <span style={{ fontSize: 12, color: stripeConnected === null ? '#444' : stripeConnected ? '#34d399' : '#666', fontWeight: 500 }}>
+                  {stripeConnected === null ? 'Checking Stripe…' : stripeConnected ? 'Stripe connected' : 'Stripe not connected'}
+                </span>
               </div>
-              <svg width="6" height="10" viewBox="0 0 6 10" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round"><path d="M1 1l4 4-4 4"/></svg>
+              {stripeConnected === true && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+              )}
+              {stripeConnected === false && (
+                <span style={{ fontSize: 10, color: '#5B8AFF', fontWeight: 600 }}>Connect →</span>
+              )}
             </div>
           </div>
 

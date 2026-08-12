@@ -101,22 +101,15 @@ export default function App() {
         photoURL:    session.user.user_metadata?.avatar_url,
       });
       setUser(data.user);
-      // Only redirect on a genuine auth callback — magic link hash or OAuth code
-      // in the URL, or the flag we set right before starting the auth flow.
-      // Plain page reloads and token-refreshes never carry these signals.
-      if (event === 'SIGNED_IN') {
-        const { hash, search } = window.location;
-        const hasAuthToken = hash.includes('access_token') ||
-                             hash.includes('token_hash') ||
-                             new URLSearchParams(search).has('code');
-        const fromAuthFlow = hasAuthToken || !!sessionStorage.getItem('noctus_auth_flow');
-        sessionStorage.removeItem('noctus_auth_flow');
-        if (fromAuthFlow) {
-          if (!data.user.onboardingComplete) {
-            navigate('/onboarding');
-          } else {
-            navigate('/my-agents');
-          }
+      // SIGNED_IN fires both on first login and on token refresh after reload.
+      // The reliable signal that it's a real login (not a refresh) is that the
+      // user is currently on /auth — that's where both OAuth and magic-link
+      // callbacks redirect to.
+      if (event === 'SIGNED_IN' && window.location.pathname === '/auth') {
+        if (!data.user.onboardingComplete) {
+          navigate('/onboarding');
+        } else {
+          navigate('/home');
         }
       }
     } catch (e) {

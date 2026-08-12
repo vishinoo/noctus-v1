@@ -232,6 +232,8 @@ function SparkStyleCard({ spark, selected, onClick }) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function OnboardingPage() {
   const [step,           setStep]           = useState(0);
+  const [firstName,      setFirstName]      = useState('');
+  const [role,           setRole]           = useState('');
   const [description,    setDescription]    = useState('');
   const [building,       setBuilding]       = useState(false);
   const [brain,          setBrain]          = useState(null);
@@ -250,6 +252,7 @@ export default function OnboardingPage() {
   }, [description]);
 
   async function handleBuildBrain() {
+    if (!firstName.trim()) return toast.error('Enter your first name');
     if (!description.trim()) return toast.error('Describe your business first');
     setBuilding(true);
     try {
@@ -280,6 +283,8 @@ export default function OnboardingPage() {
     try {
       const company = brain?.company || {};
       const { data } = await api.post('/onboarding/complete', {
+        firstName: firstName.trim(),
+        role: role.trim(),
         companyName: company.name,
         companyDescription: description,
         industry: company.industry,
@@ -415,9 +420,37 @@ export default function OnboardingPage() {
             {step === 0 && (
               <div className="step-enter">
                 <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 8, color: '#fff' }}>Tell me about your business</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 28 }}>
+                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 24 }}>
                   Describe what you do, where you operate, your services, and your current challenges. The more detail, the better your AI team will be.
                 </p>
+
+                {/* Personal info */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your first name *</label>
+                    <input
+                      type="text"
+                      placeholder="Alex"
+                      value={firstName}
+                      onChange={e => setFirstName(e.target.value)}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
+                      onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your role</label>
+                    <input
+                      type="text"
+                      placeholder="Owner, CEO, Manager…"
+                      value={role}
+                      onChange={e => setRole(e.target.value)}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
+                      onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
+                    />
+                  </div>
+                </div>
 
                 <textarea
                   ref={textareaRef}

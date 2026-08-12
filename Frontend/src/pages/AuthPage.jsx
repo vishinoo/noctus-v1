@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sendMagicLink, signInWithGoogle } from '../lib/supabase.js';
+import { supabase, sendMagicLink, signInWithGoogle } from '../lib/supabase.js';
 import { useStore } from '../lib/store.js';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
@@ -19,6 +19,20 @@ export default function AuthPage() {
     const t = setTimeout(() => setCooldown(c => c - 1), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
+
+  // If user lands on /auth already logged in (direct visit, not a callback in
+  // progress), send them home. Skip this when the URL carries an OAuth/magic-link
+  // callback signal — App.jsx's SIGNED_IN handler owns navigation for those,
+  // since it needs to check onboarding status first.
+  useEffect(() => {
+    const hasCallback = window.location.hash.includes('access_token') ||
+                        window.location.hash.includes('token_hash') ||
+                        new URLSearchParams(window.location.search).has('code');
+    if (hasCallback) return;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) navigate('/home', { replace: true });
+    });
+  }, []);
 
   async function handleSend(e) {
     e?.preventDefault();

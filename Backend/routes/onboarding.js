@@ -109,13 +109,22 @@ onboardingRoutes.post('/analyze', verifyToken, async (req, res) => {
 
 onboardingRoutes.post('/complete', verifyToken, async (req, res) => {
   try {
-    const { companyName, companyDescription, industry, integrations, selectedAgentIds } = req.body;
+    const { firstName, role, companyName, companyDescription, industry, integrations, selectedAgentIds } = req.body;
     const user = await upsertUser(req.user.uid, {
+      firstName, role,
       companyName, companyDescription, industry,
       integrations: integrations || {},
       selectedAgentIds: selectedAgentIds || [],
       onboardingComplete: true,
     });
+    // Also save personal info to company profile so Indy and agents can reference it
+    if (firstName || role) {
+      const { upsertCompany } = await import('../data/company.js');
+      await upsertCompany(req.user.uid, {
+        ownerFirstName: firstName || undefined,
+        ownerRole: role || undefined,
+      }).catch(() => {});
+    }
     res.json({ user });
   } catch (err) {
     res.status(500).json({ error: err.message });
