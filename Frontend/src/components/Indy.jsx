@@ -354,7 +354,8 @@ export default function Indy() {
         try {
           const { data } = await api.post(`/agents/install-spark/${action.sparkId}`);
           const n = data.newInstalls || 0;
-          toast.success(n > 0 ? `${n} workers activated` : 'Already in your team');
+          toast.success(n > 0 ? `${n} workers added` : 'Already in your team');
+          if (data.planCapHit) toast(data.planCapNote, { duration: 6000 });
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate('/my-agents'); setOpen(false);
         } catch { toast.error('Failed to activate workers'); }
@@ -376,6 +377,7 @@ export default function Indy() {
           });
           const n = data.newInstalls || 0;
           toast.success(n > 0 ? `${n} workers deployed to your team` : 'Workers already in your team');
+          if (data.planCapHit) toast(data.planCapNote, { duration: 6000 });
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate('/my-agents'); setOpen(false);
         } catch { toast.error('Failed to deploy workers'); }

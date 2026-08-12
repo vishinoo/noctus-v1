@@ -41,6 +41,20 @@ import { PLANS } from './billing.js';
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
+// ── Active-agent plan cap helper ────────────────────────────────────────────
+// Installing/connecting an agent should never silently exceed the plan's
+// active-agent limit. Returns the plan's cap (-1 = unlimited) and the
+// current active count so callers can gate each activation, including when
+// activating several agents in a loop (spark bundle installs).
+async function getActivationBudget(uid) {
+  const user = await getUser(uid);
+  const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
+  if (planLimits.agents === -1) return { limit: -1, activeCount: 0, planLimits };
+  const allAgents = await getUserAgents(uid);
+  const activeCount = allAgents.filter(a => a.status === 'active').length;
+  return { limit: planLimits.agents, activeCount, planLimits };
+}
+
 // ── Built-in catalog ──────────────────────────────────────────────────────────
 
 agentRoutes.get('/builtin', (req, res) => {
@@ -145,12 +159,17 @@ agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
 
     const instance = await installAgent(req.user.uid, template);
 
-    // Immediately activate if the user already has all required credentials.
+    // Immediately activate if the user already has all required credentials
+    // and hasn't hit their plan's active-agent cap.
     const connected = new Set(await getConnectedBindings(req.user.uid));
     const required = template.requiredBindings || [];
-    if (required.length === 0 || required.every(b => connected.has(b))) {
-      await updateAgentInstance(instance.instanceId, { status: 'active' });
-      instance.status = 'active';
+    const credsReady = required.length === 0 || required.every(b => connected.has(b));
+    if (credsReady) {
+      const { limit, activeCount } = await getActivationBudget(req.user.uid);
+      if (limit === -1 || activeCount < limit) {
+        await updateAgentInstance(instance.instanceId, { status: 'active' });
+        instance.status = 'active';
+      }
     }
 
     res.json({ instance });
@@ -169,6 +188,9 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
     const existing = await getUserAgents(req.user.uid);
     const connected = new Set(await getConnectedBindings(req.user.uid));
     const results = [];
+    const { limit, activeCount: startingActiveCount } = await getActivationBudget(req.user.uid);
+    let activeCount = startingActiveCount;
+    let capHit = false;
 
     for (const agentId of (spark.agentIds || [])) {
       const template = BUILTIN_AGENTS.find(a => a.id === agentId);
@@ -190,15 +212,23 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
       await updateAgentInstance(instance.instanceId, { bindings: newBindings });
 
       const required = template.requiredBindings || [];
-      if (required.length === 0 || required.every(b => connected.has(b))) {
+      const credsReady = required.length === 0 || required.every(b => connected.has(b));
+      if (credsReady && (limit === -1 || activeCount < limit)) {
         await updateAgentInstance(instance.instanceId, { status: 'active' });
         instance.status = 'active';
+        activeCount++;
+      } else if (credsReady) {
+        capHit = true;
       }
       results.push({ agentId, instanceId: instance.instanceId, status: 'installed' });
     }
 
     const newInstalls = results.filter(r => r.status === 'installed').length;
-    res.json({ results, sparkId: spark.id, sparkTitle: spark.title, newInstalls });
+    res.json({
+      results, sparkId: spark.id, sparkTitle: spark.title, newInstalls,
+      planCapHit: capHit,
+      planCapNote: capHit ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.` : undefined,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -217,6 +247,9 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
     const results = [];
 
     const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: category || 'Custom' };
+    const { limit, activeCount: startingActiveCount } = await getActivationBudget(req.user.uid);
+    let activeCount = startingActiveCount;
+    let capHit = false;
     for (const agentId of agentIds) {
       const template = BUILTIN_AGENTS.find(a => a.id === agentId);
       if (!template) continue;
@@ -228,12 +261,21 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
       }
       const instance = await installAgent(req.user.uid, template);
       await updateAgentInstance(instance.instanceId, { bindings: { ...(instance.bindings || {}), ...sparkMeta } });
-      await updateAgentInstance(instance.instanceId, { status: 'active' });
+      if (limit === -1 || activeCount < limit) {
+        await updateAgentInstance(instance.instanceId, { status: 'active' });
+        activeCount++;
+      } else {
+        capHit = true;
+      }
       results.push({ agentId, instanceId: instance.instanceId, status: 'installed' });
     }
 
     const newInstalls = results.filter(r => r.status === 'installed').length;
-    res.json({ sparkId, title, description, category, agentIds, results, newInstalls });
+    res.json({
+      sparkId, title, description, category, agentIds, results, newInstalls,
+      planCapHit: capHit,
+      planCapNote: capHit ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.` : undefined,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -250,9 +292,15 @@ agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
     const required = (BUILTIN_AGENTS.find(a => a.id === agent.agentId) || agent).requiredBindings || [];
     const allMet = required.every(b => newBindings[b]);
     // Preserve 'paused' — connecting a credential shouldn't auto-resume a paused agent
-    const status = allMet
-      ? (agent.status === 'paused' ? 'paused' : 'active')
-      : 'pending_setup';
+    let status;
+    if (!allMet) {
+      status = 'pending_setup';
+    } else if (agent.status === 'paused') {
+      status = 'paused';
+    } else {
+      const { limit, activeCount } = await getActivationBudget(req.user.uid);
+      status = (limit === -1 || activeCount < limit) ? 'active' : 'paused';
+    }
 
     await updateAgentInstance(agent.instanceId, { bindings: newBindings, status });
     res.json({ agent: { ...agent, bindings: newBindings, status } });

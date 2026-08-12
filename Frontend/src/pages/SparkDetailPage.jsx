@@ -123,7 +123,8 @@ export default function SparkDetailPage() {
       const { data } = await api.post(`/agents/install-spark/${spark.id}`);
       const newInstalls = data.newInstalls || 0;
       toast.dismiss('spark-install');
-      toast.success(newInstalls > 0 ? `${newInstalls} workers activated` : 'Already in your team');
+      toast.success(newInstalls > 0 ? `${newInstalls} workers added` : 'Already in your team');
+      if (data.planCapHit) toast(data.planCapNote, { duration: 6000 });
       window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
       navigate('/my-agents');
     } catch {
