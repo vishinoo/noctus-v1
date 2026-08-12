@@ -73,10 +73,30 @@ export default function DiscoverPage() {
   const [search,    setSearch]    = useState('');
   const [category,  setCategory]  = useState('All');
   const [activeTab, setActiveTab] = useState('agents');
+  const [canScrollLeft,  setCanScrollLeft]  = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const navigate = useNavigate();
   const catRefs = useRef({});
+  const catScrollRef = useRef(null);
 
   useEffect(() => { load(); }, [search, category]);
+
+  function updateCatScrollState() {
+    const el = catScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }
+
+  useEffect(() => {
+    updateCatScrollState();
+    window.addEventListener('resize', updateCatScrollState);
+    return () => window.removeEventListener('resize', updateCatScrollState);
+  }, []);
+
+  function pageCategoryScroll(dir) {
+    catScrollRef.current?.scrollBy({ left: dir * 180, behavior: 'smooth' });
+  }
 
   async function load() {
     setLoading(true);
@@ -186,18 +206,64 @@ export default function DiscoverPage() {
           ))}
         </div>
 
-        {/* Category pills */}
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollBehavior: 'smooth' }}>
-          {CATEGORIES.map(c => (
-            <button key={c} ref={el => catRefs.current[c] = el} onClick={() => { setCategory(c); catRefs.current[c]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }} style={{
+        {/* Category bar — "All" pinned outside the scroll, rest snaps with haptic-style feedback */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            onClick={() => setCategory('All')}
+            className="cat-pill"
+            style={{
               flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20,
-              fontFamily: 'inherit', cursor: 'pointer', transition: 'all 0.15s',
-              fontWeight: category === c ? 600 : 500,
-              border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`,
-              background: category === c ? '#fff' : 'transparent',
-              color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
-            }}>{c}</button>
-          ))}
+              fontFamily: 'inherit', cursor: 'pointer',
+              fontWeight: category === 'All' ? 600 : 500,
+              border: `1px solid ${category === 'All' ? '#fff' : '#1a1a1a'}`,
+              background: category === 'All' ? '#fff' : 'transparent',
+              color: category === 'All' ? '#000' : 'rgba(255,255,255,0.45)',
+            }}
+          >All</button>
+
+          <div style={{ width: 1, height: 16, background: '#1a1a1a', flexShrink: 0 }} />
+
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            {canScrollLeft && (
+              <>
+                <div className="cat-fade cat-fade-left" />
+                <button className="cat-nav cat-nav-left" onClick={() => pageCategoryScroll(-1)} aria-label="Scroll categories left">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+              </>
+            )}
+            <div
+              ref={catScrollRef}
+              onScroll={updateCatScrollState}
+              className="cat-scroll"
+              style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollSnapType: 'x proximity' }}
+            >
+              {CATEGORIES.filter(c => c !== 'All').map(c => (
+                <button
+                  key={c}
+                  ref={el => catRefs.current[c] = el}
+                  className="cat-pill"
+                  onClick={() => { setCategory(c); catRefs.current[c]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }}
+                  style={{
+                    flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20, scrollSnapAlign: 'start',
+                    fontFamily: 'inherit', cursor: 'pointer',
+                    fontWeight: category === c ? 600 : 500,
+                    border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`,
+                    background: category === c ? '#fff' : 'transparent',
+                    color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
+                  }}
+                >{c}</button>
+              ))}
+            </div>
+            {canScrollRight && (
+              <>
+                <div className="cat-fade cat-fade-right" />
+                <button className="cat-nav cat-nav-right" onClick={() => pageCategoryScroll(1)} aria-label="Scroll categories right">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -257,6 +323,23 @@ export default function DiscoverPage() {
       <style>{`
         @keyframes spin   { to { transform: rotate(360deg) } }
         @keyframes cardIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+        .cat-pill { transition: transform 0.08s ease, border-color 0.15s, background 0.15s, color 0.15s; }
+        .cat-pill:active { transform: scale(0.92); }
+        .cat-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .cat-scroll::-webkit-scrollbar { display: none; }
+        .cat-fade { position: absolute; top: 0; bottom: 2px; width: 28px; pointer-events: none; z-index: 1; }
+        .cat-fade-left  { left: 0;  background: linear-gradient(90deg, #000 10%, transparent); }
+        .cat-fade-right { right: 0; background: linear-gradient(270deg, #000 10%, transparent); }
+        .cat-nav {
+          position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+          width: 20px; height: 20px; border-radius: 50%; border: 1px solid #222;
+          background: #0a0a0a; color: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center;
+          cursor: pointer; transition: transform 0.08s ease, background 0.15s, color 0.15s;
+        }
+        .cat-nav:hover { background: #161616; color: #fff; }
+        .cat-nav:active { transform: translateY(-50%) scale(0.85); }
+        .cat-nav-left  { left: 2px; }
+        .cat-nav-right { right: 2px; }
       `}</style>
     </div>
   );
