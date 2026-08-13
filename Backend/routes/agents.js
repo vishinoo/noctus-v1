@@ -42,6 +42,23 @@ import { PLANS } from './billing.js';
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
+// Must mirror CAT_THEME's keys in Frontend/src/lib/agentIcons.jsx — a spark's
+// icon and color are resolved from this category on the frontend, so an
+// unrecognized value silently degrades to a plain generic icon. Indy's
+// category output is freeform AI text, so it's normalized against this list
+// as a safety net even though the system prompt already constrains it.
+const VALID_SPARK_CATEGORIES = [
+  'Sales', 'Communication', 'Finance', 'Marketing', 'Support', 'E-Commerce', 'Reputation', 'HR',
+  'Analytics', 'Strategy', 'Scheduling', 'Content', 'Operations', 'CX', 'Healthcare', 'Legal',
+  'Real Estate', 'Trades', 'Fitness', 'Insurance', 'Research', 'Productivity', 'Engineering', 'Accounting',
+];
+function normalizeSparkCategory(raw) {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (!trimmed) return 'Operations';
+  const match = VALID_SPARK_CATEGORIES.find(c => c.toLowerCase() === trimmed.toLowerCase());
+  return match || 'Operations';
+}
+
 // ── Active-agent plan cap + payment gate ────────────────────────────────────
 // Installing/connecting an agent should never silently exceed the plan's
 // active-agent limit, and agents can also fire on their own (cron/webhook
@@ -277,7 +294,7 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
     const sparkId = `spark-custom-${slug}-${Date.now().toString(36)}`;
     const results = [];
 
-    const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: category || 'Custom' };
+    const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: normalizeSparkCategory(category) };
     const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid);
     let activeCount = startingActiveCount;
     let capHit = false;

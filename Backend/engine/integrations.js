@@ -426,7 +426,9 @@ Write a structured report with: Executive Summary (3 sentences), Key Findings (5
     }
     case 'data_trends': {
       const data = trigger.data || collectAllText(context);
-      return `Analyze this spreadsheet data and identify the top 3-5 trends. Look for: growth trajectories, seasonal patterns, outliers, correlations between columns. Return JSON: {"trends": [{"name": "...", "description": "...", "evidence": "...", "implication": "..."}], "topMetric": "...", "period": "..."}. Data: ${String(data).slice(0, 3000)}`;
+      const prior = findInContext(context, ['memories']);
+      const priorNote = prior ? ` Prior period data (for comparison, if relevant): ${JSON.stringify(prior).slice(0, 1500)}.` : '';
+      return `Analyze this spreadsheet data and identify the top 3-5 trends. Look for: growth trajectories, seasonal patterns, outliers, correlations between columns.${priorNote} Return JSON: {"trends": [{"name": "...", "description": "...", "evidence": "...", "implication": "..."}], "topMetric": "...", "period": "..."}. Data: ${String(data).slice(0, 3000)}`;
     }
     case 'data_anomalies': {
       const data = trigger.data || collectAllText(context);
@@ -1133,6 +1135,9 @@ export function evaluateCondition(node, context) {
         if (val.hasAnomalies !== undefined) return val.hasAnomalies ? 'Yes' : 'No';
         if (Array.isArray(val.anomalies)) return val.anomalies.length > 0 ? 'Yes' : 'No';
         break;
+      case 'requires_approval':
+        if (val.requiresApproval !== undefined) return val.requiresApproval ? 'Yes' : 'No';
+        break;
     }
   }
 
@@ -1185,7 +1190,10 @@ export async function runMemoryReadNode(node, context) {
   // No specific key — return all memories as an object
   const all = await listMemory(instanceId);
   const memMap = Object.fromEntries(all.map(m => [m.key, m.value]));
-  return { memories: memMap, count: all.length };
+  // `content` is also populated (stringified) so generic text-collecting prompt
+  // builders (collectAllText) pick up prior memory automatically, without every
+  // promptType case needing to know the memory node's specific output shape.
+  return { memories: memMap, count: all.length, content: all.length ? JSON.stringify(memMap).slice(0, 3000) : '' };
 }
 
 // ---- WEB SEARCH (via MCP built-in) ----

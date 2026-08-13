@@ -303,9 +303,14 @@ export default function AgentDetailPage() {
     markRunning(instanceId, { title: agent.title, category: agent.category, gradient: (CAT_THEME[agent.category] || DEFAULT_THEME).g });
     try {
       const { data } = await api.post(`/agents/my/${instanceId}/run`);
-      toast.success(data.success ? `Done in ${data.duration}ms` : 'Execution failed');
-      setAgent(a => ({ ...a, kpiData: { ...a.kpiData, executions: (a.kpiData?.executions || 0) + 1 } }));
-      loadLogs();
+      if (data.success) toast.success(`Done in ${data.duration}ms`);
+      else toast.error(data.error || 'Execution failed');
+      if (data.requiresPayment) {
+        navigate('/billing');
+      } else {
+        setAgent(a => ({ ...a, kpiData: { ...a.kpiData, executions: (a.kpiData?.executions || 0) + 1 } }));
+        loadLogs();
+      }
     } catch { toast.error('Run failed'); }
     finally { setRunning(false); markDone(instanceId); }
   }

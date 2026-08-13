@@ -140,6 +140,23 @@ async function aiReply(roomId) {
   const config = configs.get(roomId) || {};
   const meta   = roomMeta.get(roomId) || null;
 
+  // The AI-node fallback below (used when the full agent workflow has no
+  // reply) calls the model directly, bypassing runAgentWorkflow — so it
+  // would otherwise dodge the payment gate entirely and generate unbilled
+  // usage on the business owner's behalf. Check once, up front, for both
+  // paths.
+  if (meta?.uid) {
+    const { getSubscription } = await import('../data/store.js');
+    const sub = await getSubscription(meta.uid).catch(() => null);
+    if (!sub?.hasPaymentMethod) {
+      broadcast(roomId, {
+        type: 'message',
+        message: { id: uuidv4(), role: 'agent', text: 'Thanks for your message — someone will get back to you shortly.', ts: new Date().toISOString() },
+      });
+      return;
+    }
+  }
+
   const triggerPayload = {
     text:       msgs.at(-1)?.text || '',
     history:    msgs.slice(-10).map(m => `${m.role === 'agent' ? 'Agent' : 'Customer'}: ${m.text}`).join('\n'),

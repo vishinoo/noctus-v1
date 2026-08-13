@@ -96,7 +96,9 @@ export default function MyAgentsPage() {
     markRunning(agent.instanceId, { title: agent.title, category: agent.category, gradient: th.g });
     try {
       const { data } = await api.post(`/agents/my/${agent.instanceId}/run`);
-      toast.success(data.success ? `${agent.title} done in ${data.duration}ms` : 'Execution failed');
+      if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
+      else toast.error(data.error || 'Execution failed');
+      if (data.requiresPayment) navigate('/billing');
       load();
     } catch { toast.error('Run failed'); }
     finally { markDone(agent.instanceId); }

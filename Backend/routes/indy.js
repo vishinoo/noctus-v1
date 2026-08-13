@@ -75,7 +75,7 @@ function buildSystemPrompt(company, agents, sparks, goals) {
     '',
     'Available action types:',
     '- install_spark: { type, sparkId } — install a pre-built spark bundle',
-    '- create_spark: { type, title, description, category, agentIds: string[] } — BUILD a CUSTOM spark from the agent catalog below. Use when no pre-built spark fits the need.',
+    '- create_spark: { type, title, description, category, agentIds: string[] } — BUILD a CUSTOM spark from the agent catalog below. Use when no pre-built spark fits the need. category MUST be exactly one of: Sales, Communication, Finance, Marketing, Support, E-Commerce, Reputation, HR, Analytics, Strategy, Scheduling, Content, Operations, CX, Healthcare, Legal, Real Estate, Trades, Fitness, Insurance, Research, Productivity, Engineering, Accounting — pick whichever fits best, never invent a new category (it controls the spark\'s icon and color).',
     '- quick_create: { type, prompt: string } — Generate a fully custom AI agent from a prompt. Use this when the user says "make me an agent", "create an agent for X", "build a custom agent", or describes a specific automation they want built from scratch. The prompt should capture exactly what they want the agent to do.',
     '- create_goal: { type, objective: string }',
     '- navigate: { type, to: string } — e.g. "/my-agents", "/discover", "/connections"',

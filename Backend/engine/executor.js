@@ -8,7 +8,7 @@
  *   { triggerPayload: {...}, [nodeId]: nodeOutput, ... }
  */
 
-import { logExecution, updateAgentInstance, getAgentInstance, BUILTIN_AGENTS } from '../data/store.js';
+import { logExecution, updateAgentInstance, getAgentInstance, getSubscription, BUILTIN_AGENTS } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { saveContact } from '../data/contacts.js';
 import { logUsage } from '../data/usage.js';
@@ -72,6 +72,25 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
   const { instanceId, uid, workflow } = agentInstance;
   const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const startedAt = Date.now();
+
+  // Hard stop: no execution without a payment method on file, regardless of
+  // how this run was triggered (manual, cron, webhook, chat) or whether the
+  // agent's status was already 'active' before this gate existed. Activation
+  // is gated too (see agents.js), but this is the single choke point every
+  // execution path funnels through, so it's the one that can't be bypassed.
+  // (dev-user-123 is the local DEV_AUTH_BYPASS test user — it never has a
+  // real Stripe subscription row, so it's exempt like it is everywhere else.)
+  if (uid !== 'dev-user-123') {
+    const sub = await getSubscription(uid).catch(() => null);
+    if (!sub?.hasPaymentMethod) {
+      return {
+        executionId, success: false,
+        error: 'Add a payment method before running agents.',
+        requiresPayment: true,
+        duration: 0, steps: [],
+      };
+    }
+  }
 
   // Reject if user already has too many concurrent runs
   if (!acquireRun(uid)) {
@@ -139,6 +158,8 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
           // Merge config promptType into node so integrations.js can read it
           const aiNode = { ...node, promptType: node.promptType ?? node.config?.promptType };
           output = await runAiNode(aiNode, context, credentials);
+          const structured = extractJsonFields(output.text);
+          if (structured) output = { ...output, ...structured };
         } else if (node.type === 'condition') {
           // Merge config conditionType into node so evaluateCondition can read it
           const condNode = { ...node, conditionType: node.conditionType ?? node.config?.conditionType };
@@ -493,6 +514,32 @@ function isNodeReachable(nodeId, nodes, edges, activeBranch) {
 
     return isNodeReachable(parentId, nodes, edges, activeBranch);
   });
+}
+
+// Many AI prompt types (qualify_lead, analyze_sentiment, classify_intent, etc.)
+// instruct the model to reply with a JSON verdict — e.g. {"qualified": true}.
+// runAiNode only ever returns { text, model, nodeLabel }, so without this,
+// those fields never land on the node's output object, condition nodes checking
+// for them always fall through to `null`, and (per isNodeReachable above) a
+// `null` chosen branch means BOTH outgoing paths are treated as reachable —
+// silently running every branch instead of the one the AI actually chose.
+function extractJsonFields(text) {
+  if (typeof text !== 'string') return null;
+  let cleaned = text.trim();
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+  if (fenced) cleaned = fenced[1].trim();
+  if (!cleaned.startsWith('{')) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) return null;
+    cleaned = cleaned.slice(start, end + 1);
+  }
+  try {
+    const parsed = JSON.parse(cleaned);
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 // Remove sensitive data from outputs before logging

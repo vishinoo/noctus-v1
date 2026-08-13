@@ -362,8 +362,10 @@ export default function Indy() {
         break;
       case 'run_agent':
         try {
-          await api.post(`/agents/my/${action.instanceId}/run`);
-          toast.success('Agent triggered');
+          const { data } = await api.post(`/agents/my/${action.instanceId}/run`);
+          if (data.success) toast.success('Agent triggered');
+          else toast.error(data.error || 'Run failed');
+          if (data.requiresPayment) navigate('/billing');
         } catch { toast.error('Failed to run agent'); }
         break;
       case 'create_spark':

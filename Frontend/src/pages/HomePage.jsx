@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { useStore } from '../lib/store.js';
-import { CAT_THEME, DEFAULT_THEME } from '../lib/agentIcons.jsx';
+import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 
 // ── Design tokens — pure black Noctus palette ─────────────────────────────────
 const T = {
@@ -188,41 +188,56 @@ function AnimNum({ target, prefix = '', suffix = '', decimals = 0, fmt = false }
 }
 
 // ── Scatter dot chart for KPI card ───────────────────────────────────────────
-function Spark({ data, color }) {
-  const W = 80, H = 28;
+// Smooth gradient-area trend line — for genuine day-indexed series only
+// (a single non-zero point among zeros no longer reads as a jarring spike,
+// since the curve eases into it instead of jumping between discrete dots).
+function Spark({ data, color, id }) {
+  const W = 80, H = 28, pad = 3;
   const isEmpty = data.every(v => v === 0);
-  const max = Math.max(...data, 1);
   if (isEmpty) return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, height: H }}>
       <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke={color} strokeOpacity="0.12" strokeWidth="1" strokeDasharray="3 3" />
     </svg>
   );
   const n = data.length;
-  const cx = i => (i / Math.max(n - 1, 1)) * (W - 6) + 3;
-  const cy = v => H - 3 - ((v / max) * (H - 8));
+  const max = Math.max(...data, 1);
+  const pts = data.map((v, i) => [
+    (i / Math.max(n - 1, 1)) * (W - pad * 2) + pad,
+    H - pad - (v / max) * (H - pad * 2 - 2),
+  ]);
+  let line = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const mx = (pts[i - 1][0] + pts[i][0]) / 2;
+    line += ` C ${mx} ${pts[i - 1][1]}, ${mx} ${pts[i][1]}, ${pts[i][0]} ${pts[i][1]}`;
+  }
+  const gid = `hpspk-${id}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, height: H }} overflow="visible">
-      {/* connector line */}
-      <polyline
-        points={data.map((v, i) => `${cx(i)},${cy(v)}`).join(' ')}
-        fill="none" stroke={color} strokeWidth="1" strokeOpacity="0.25" strokeLinejoin="round"
-      />
-      {/* dots */}
-      {data.map((v, i) => (
-        <circle key={i} cx={cx(i)} cy={cy(v)}
-          r={v > 0 ? (i === n - 1 ? 3.5 : 2.5) : 1.5}
-          fill={v > 0 ? color : 'transparent'}
-          stroke={v > 0 ? 'none' : color}
-          strokeWidth="0.8"
-          strokeOpacity="0.3"
-        />
-      ))}
-      {/* latest value highlight ring */}
-      {data[n - 1] > 0 && (
-        <circle cx={cx(n - 1)} cy={cy(data[n - 1])} r={6}
-          fill="none" stroke={color} strokeWidth="1" strokeOpacity="0.25" />
-      )}
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L ${pts[n - 1][0]} ${H} L ${pts[0][0]} ${H} Z`} fill={`url(#${gid})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.4" strokeOpacity="0.85" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={pts[n - 1][0]} cy={pts[n - 1][1]} r="2.5" fill={color} />
     </svg>
+  );
+}
+
+// Fill bar — for ratio/percentage metrics that were never really a time
+// series in the first place (active-of-total, success rate); a simple
+// honest fill reads cleanly regardless of how sparse the underlying data is.
+function RatioBar({ pct, color }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  return (
+    <div style={{ width: 80, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
+      <div style={{ width: '100%', height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${clamped}%`, background: color, borderRadius: 3, transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
+      </div>
+      <span style={{ fontSize: 8.5, color, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{Math.round(clamped)}%</span>
+    </div>
   );
 }
 
@@ -371,7 +386,7 @@ export default function HomePage() {
             {
               label: 'Active Workers', value: activeCount,
               sub: `of ${agents.length} deployed`, color: T.blue,
-              spark: agents.map(a => a.status === 'active' ? 1 : 0),
+              ratio: agents.length > 0 ? (activeCount / agents.length) * 100 : 0,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
@@ -392,7 +407,7 @@ export default function HomePage() {
               label: 'Success Rate', animated: avgSuccess, suffix: '%', decimals: 1,
               sub: avgSuccess >= 95 ? '↑ On target' : avgSuccess > 0 ? 'Below target' : 'No data yet',
               color: avgSuccess >= 95 ? T.green : avgSuccess > 0 ? T.amber : T.sub,
-              spark: agents.map(a => a.kpiData?.successRate || 0),
+              ratio: avgSuccess,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
@@ -438,7 +453,9 @@ export default function HomePage() {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10 }}>
                 <span style={{ fontSize: 10, color: T.sub }}>{k.sub}</span>
-                <Spark data={k.spark.length ? k.spark : [0,0,0,0,0,0,0]} color={k.color} />
+                {k.ratio !== undefined
+                  ? <RatioBar pct={k.ratio} color={k.color} />
+                  : <Spark data={k.spark?.length ? k.spark : [0,0,0,0,0,0,0]} color={k.color} id={i} />}
               </div>
             </div>
           ))}
@@ -659,13 +676,19 @@ function SparkWorkerCard({ sparkId, members, meta, navigate }) {
           backgroundImage: 'radial-gradient(circle at 80% 50%, rgba(255,255,255,0.4) 0%, transparent 60%)',
           pointerEvents: 'none',
         }} />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, position: 'relative' }}>
+          <span style={{
+            width: 20, height: 20, borderRadius: 6, flexShrink: 0,
+            background: 'rgba(0,0,0,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
+          }}>
+            <AgentSvgIcon category={meta?.category} size={11} />
+          </span>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, marginRight: 8 }}>
             {title}
           </span>
           <span style={{
             fontSize: 9, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase',
-            padding: '2px 6px', borderRadius: 4,
+            padding: '2px 6px', borderRadius: 4, flexShrink: 0,
             background: 'rgba(0,0,0,0.25)', color: 'rgba(255,255,255,0.85)',
           }}>{meta?.category || 'Custom'}</span>
         </div>
