@@ -106,6 +106,18 @@ app.use('/api/oauth', oauthApiRoutes);
 // Trigger webhooks (called by external services like Twilio)
 app.use('/triggers', triggerRoutes);
 
+// ── Static assets (logo, Indy avatar, tool icons) — always on ─────────────────
+// The landing page (site v0/landing_site.html) references /Indy.png, /gmail.svg,
+// etc. as absolute paths. It lives outside the Vite project, so those only
+// resolve once Frontend/public is actually served — this used to happen only
+// as a side effect of the production-only express.static(distPath) below,
+// which meant every icon 404'd (blank images) in any non-production run.
+// Serve the public folder directly, unconditionally, so it works everywhere.
+{
+  const __dir = dirname(fileURLToPath(import.meta.url));
+  app.use(express.static(join(__dir, '../Frontend/public')));
+}
+
 // ── Serve frontend in production ──────────────────────────────────────────────
 // In prod, the Vite build output (Frontend/dist) is served directly from Express.
 // This means the frontend and backend share one URL — no CORS, no separate hosting.
@@ -120,6 +132,14 @@ if (process.env.NODE_ENV === 'production') {
   });
   app.use(express.static(distPath));
   app.get('*', (req, res) => res.sendFile(join(distPath, 'index.html')));
+} else {
+  // Dev mode still needs the landing page reachable for local testing.
+  const __dir = dirname(fileURLToPath(import.meta.url));
+  const landingPath = join(__dir, '../site v0/landing_site.html');
+  app.get('/', (req, res) => {
+    if (req.query.code || req.query.token_hash) return res.redirect('http://localhost:5173/');
+    res.sendFile(landingPath);
+  });
 }
 
 // Global error handler — never expose stack traces to the client

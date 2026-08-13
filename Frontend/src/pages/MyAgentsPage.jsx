@@ -72,6 +72,7 @@ export default function MyAgentsPage() {
     } catch (err) {
       const msg = err.response?.data?.error;
       toast.error(msg || 'Toggle failed');
+      if (err.response?.data?.requiresPayment) navigate('/billing');
     }
     finally { setToggling(null); }
   }

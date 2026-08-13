@@ -81,6 +81,15 @@ function BillingPanel({ onClose }) {
   const [subscription, setSubscription] = useState(null);
   const [usage,        setUsage]        = useState(null);
   const [invoices,     setInvoices]     = useState([]);
+  const [cancelOpen,   setCancelOpen]   = useState(false);
+  const [cancelMode,   setCancelMode]   = useState('period_end'); // 'period_end' | 'immediate'
+  const [cancelling,   setCancelling]   = useState(false);
+  const [resuming,     setResuming]     = useState(false);
+
+  async function loadBillingStatus() {
+    const { data } = await api.get('/billing/status');
+    setSubscription(data.subscription);
+  }
 
   React.useEffect(() => {
     Promise.all([
@@ -97,8 +106,42 @@ function BillingPanel({ onClose }) {
       .finally(() => setLoading(false));
   }, []);
 
+  async function handleCancel() {
+    setCancelling(true);
+    try {
+      const { data } = await api.post('/billing/cancel', { immediate: cancelMode === 'immediate' });
+      if (data.immediate) {
+        toast.success("Subscription cancelled — you're back on the Free plan.");
+      } else {
+        const when = data.effectiveAt ? new Date(data.effectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'the end of this billing cycle';
+        toast.success(`Your plan will cancel on ${when}. You'll keep access until then.`);
+      }
+      setCancelOpen(false);
+      setCancelMode('period_end');
+      await loadBillingStatus();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  async function handleResume() {
+    setResuming(true);
+    try {
+      await api.post('/billing/resume');
+      toast.success('Cancellation undone — your plan continues as normal.');
+      await loadBillingStatus();
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message);
+    } finally {
+      setResuming(false);
+    }
+  }
+
   const weekTotal = usage?.totalCents || 0;
   const weekRuns  = usage?.totalRuns  || 0;
+  const canCancel = subscription?.stripeSubscriptionId && subscription?.planId && subscription.planId !== 'free' && subscription?.status === 'active';
 
   return (
     <div style={{ borderTop: '1px solid #0e0e0e', padding: '16px 16px 4px' }}>
@@ -171,8 +214,80 @@ function BillingPanel({ onClose }) {
             <button onClick={() => navigate('/billing?tab=invoices')} style={{ fontSize: 11, color: '#5B8AFF', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>View all charges →</button>
             <button onClick={() => navigate('/billing')} style={{ fontSize: 11, color: '#555', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>Manage billing →</button>
           </div>
+
+          {/* Cancel / resume plan — this is the only place the cancel action lives */}
+          {subscription?.cancelAtPeriodEnd ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}>
+              <div style={{ flex: 1, fontSize: 11, color: '#d0a030', lineHeight: 1.5 }}>
+                Cancels {subscription.pendingPlanEffectiveAt ? `on ${new Date(subscription.pendingPlanEffectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'at the end of this billing cycle'} — you'll keep access until then.
+              </div>
+              <button onClick={handleResume} disabled={resuming}
+                style={{ fontSize: 11, fontWeight: 600, padding: '6px 12px', borderRadius: 7, border: '1px solid #2a2a2a', background: '#141414', color: '#ccc', cursor: resuming ? 'default' : 'pointer', fontFamily: 'inherit', flexShrink: 0, opacity: resuming ? 0.6 : 1 }}>
+                {resuming ? 'Resuming…' : 'Resume plan'}
+              </button>
+            </div>
+          ) : canCancel && (
+            <div style={{ textAlign: 'right' }}>
+              <button onClick={() => setCancelOpen(true)}
+                style={{ fontSize: 11, color: '#7a3030', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#f06060'}
+                onMouseLeave={e => e.currentTarget.style.color = '#7a3030'}>
+                Cancel plan
+              </button>
+            </div>
+          )}
         </div>
       )}
+
+      {/* Cancel confirmation modal */}
+      {cancelOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
+          onClick={() => !cancelling && setCancelOpen(false)}>
+          <div style={{ background: '#080808', border: '1px solid #1a1a1a', borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4, color: '#fff' }}>Cancel your plan?</div>
+            <div style={{ fontSize: 12, color: '#666', marginBottom: 18, lineHeight: 1.5 }}>Choose when this takes effect.</div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: cancelMode === 'immediate' ? 14 : 20 }}>
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'period_end' ? '#5B8AFF55' : '#1a1a1a'}`, background: cancelMode === 'period_end' ? 'rgba(91,138,255,0.06)' : 'transparent', cursor: 'pointer' }}>
+                <input type="radio" checked={cancelMode === 'period_end'} onChange={() => setCancelMode('period_end')} style={{ marginTop: 2 }} />
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#eee' }}>Cancel at end of billing cycle <span style={{ fontSize: 9, fontWeight: 700, color: '#4ade80', marginLeft: 4 }}>RECOMMENDED</span></div>
+                  <div style={{ fontSize: 11, color: '#666', marginTop: 2, lineHeight: 1.5 }}>Keep full access until your current period ends. You won't be charged again after that.</div>
+                </div>
+              </label>
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606055' : '#1a1a1a'}`, background: cancelMode === 'immediate' ? 'rgba(240,96,96,0.06)' : 'transparent', cursor: 'pointer' }}>
+                <input type="radio" checked={cancelMode === 'immediate'} onChange={() => setCancelMode('immediate')} style={{ marginTop: 2 }} />
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#eee' }}>Cancel immediately</div>
+                  <div style={{ fontSize: 11, color: '#666', marginTop: 2, lineHeight: 1.5 }}>Access ends right now.</div>
+                </div>
+              </label>
+            </div>
+
+            {cancelMode === 'immediate' && (
+              <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 10, background: 'rgba(240,96,96,0.08)', border: '1px solid rgba(240,96,96,0.25)', marginBottom: 20 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f06060" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }}><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div style={{ fontSize: 11, color: '#f0a0a0', lineHeight: 1.5 }}>
+                  You'll lose access to all workers and features immediately, and you're still charged for this billing period — there's no refund.
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => setCancelOpen(false)} disabled={cancelling}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: '#888', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Keep my plan
+              </button>
+              <button onClick={handleCancel} disabled={cancelling}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606033' : '#1e1e1e'}`, background: cancelMode === 'immediate' ? '#1a0808' : '#1a1a1a', color: cancelMode === 'immediate' ? '#f06060' : '#fff', fontSize: 13, fontWeight: 700, cursor: cancelling ? 'default' : 'pointer', fontFamily: 'inherit', opacity: cancelling ? 0.6 : 1 }}>
+                {cancelling ? 'Cancelling…' : cancelMode === 'immediate' ? 'Yes, cancel now' : 'Confirm cancellation'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style>{`@keyframes settingsSpin { to { transform: rotate(360deg) } }`}</style>
     </div>
   );

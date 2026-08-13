@@ -18,8 +18,28 @@ export async function stripeWebhook(req, res) {
 
   switch (event.type) {
     case 'checkout.session.completed': {
-      const { uid, planId } = data.metadata;
-      if (uid && data.subscription) {
+      const uid = data.metadata?.uid;
+      if (!uid) break;
+
+      if (data.mode === 'setup') {
+        // Card-on-file setup (no plan change, no charge) — set as the
+        // customer's default payment method and mark the account as billable.
+        try {
+          const setupIntent = await stripe.setupIntents.retrieve(data.setup_intent);
+          if (setupIntent.payment_method) {
+            await stripe.customers.update(data.customer, {
+              invoice_settings: { default_payment_method: setupIntent.payment_method },
+            });
+          }
+        } catch (e) {
+          console.error('[webhooks] Failed to set default payment method:', e.message);
+        }
+        await setSubscription(uid, { stripeCustomerId: data.customer, hasPaymentMethod: true });
+        break;
+      }
+
+      const planId = data.metadata?.planId;
+      if (data.subscription) {
         // Tag the Stripe subscription with uid so future events (update/cancel) can look it up
         await stripe.subscriptions.update(data.subscription, { metadata: { uid, planId } });
         await setSubscription(uid, {
@@ -28,6 +48,7 @@ export async function stripeWebhook(req, res) {
           stripeCustomerId:     data.customer,
           stripeSubscriptionId: data.subscription,
           startedAt:            new Date().toISOString(),
+          hasPaymentMethod:     true, // subscription checkout always collects a card
         });
         await upsertUser(uid, { plan: planId });
       }
@@ -38,12 +59,23 @@ export async function stripeWebhook(req, res) {
       // uid is stored in subscription metadata during checkout.session.completed
       const uid = data.metadata?.uid;
       if (uid) {
-        const status = event.type === 'customer.subscription.deleted' ? 'cancelled' : data.status;
-        await setSubscription(uid, {
+        const isDeleted = event.type === 'customer.subscription.deleted' || ['canceled', 'incomplete_expired'].includes(data.status);
+        const status = isDeleted ? 'cancelled' : data.status;
+        const patch = {
           status,
           currentPeriodEnd: data.current_period_end,
           cancelAtPeriodEnd: data.cancel_at_period_end,
-        });
+        };
+        // Subscription is actually gone (period-end cancel finalized, or an
+        // immediate cancel Stripe-side) — drop back to Free and clear any
+        // scheduled downgrade, since there's nothing left to apply it to.
+        if (isDeleted) {
+          patch.planId = 'free';
+          patch.pendingPlanId = null;
+          patch.pendingPlanEffectiveAt = null;
+          await upsertUser(uid, { plan: 'free' });
+        }
+        await setSubscription(uid, patch);
         console.log(`[webhooks] Subscription ${data.id} updated for uid=${uid}: status=${status}`);
       }
       break;

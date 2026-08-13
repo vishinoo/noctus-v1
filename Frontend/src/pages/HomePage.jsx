@@ -356,7 +356,7 @@ export default function HomePage() {
 
         {/* ── KPI row ─────────────────────────────────────────────────────── */}
         {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
             {[0,1,2,3].map(i => (
               <div key={i} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '16px 16px 20px', animation: 'skelPulse 1.4s ease-in-out infinite' }}>
                 <div style={{ width: '45%', height: 8, background: T.dim, borderRadius: 4, marginBottom: 14 }} />
@@ -366,7 +366,7 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
           {[
             {
               label: 'Active Workers', value: activeCount,
@@ -449,7 +449,7 @@ export default function HomePage() {
         <RunningNowModule runningAgents={runningAgents} agents={agents} navigate={navigate} />
 
         {/* ── Main row: insights card + execution chart ─────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, minHeight: 200, flexShrink: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 12, minHeight: 200, flexShrink: 0 }}>
 
           {/* AI Insights card */}
           <div style={{
@@ -554,7 +554,7 @@ export default function HomePage() {
         </div>
 
         {/* ── Bottom row: agent health + activity feed + success gauge ─────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 12, minHeight: 200, flexShrink: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)', gap: 12, minHeight: 200, flexShrink: 0 }}>
 
           {/* Your Workers — spark groups */}
           <SparkWorkersPanel
@@ -599,7 +599,7 @@ export default function HomePage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 1 }}>
                     <div style={{ width: 5, height: 5, borderRadius: '50%', flexShrink: 0,
                       background: a.success ? T.green : T.red }} />
-                    <span style={{ fontSize: 11, fontWeight: 600, flex: 1, color: T.text,
+                    <span style={{ fontSize: 11, fontWeight: 600, flex: 1, minWidth: 0, color: T.text,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {a.agentTitle}
                     </span>
@@ -660,7 +660,7 @@ function SparkWorkerCard({ sparkId, members, meta, navigate }) {
           pointerEvents: 'none',
         }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
-          <span style={{ fontSize: 11.5, fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, marginRight: 8 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, marginRight: 8 }}>
             {title}
           </span>
           <span style={{
@@ -684,7 +684,7 @@ function SparkWorkerCard({ sparkId, members, meta, navigate }) {
         {members.slice(0, 3).map(a => (
           <div key={a.instanceId} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <div style={{ width: 5, height: 5, borderRadius: '50%', flexShrink: 0, background: a.status === 'active' ? T.green : T.sub }} />
-            <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.6)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.6)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {a.title}
             </span>
             <span style={{ fontSize: 9, color: T.sub }}>{a.kpiData?.executions || 0}</span>
@@ -749,7 +749,7 @@ function SparkWorkersPanel({ sparkGroups, ungroupedAgents, sparksCatalog, naviga
                   onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                 >
                   <div style={{ width: 5, height: 5, borderRadius: '50%', flexShrink: 0, background: statusColor(a.status) }} />
-                  <span style={{ fontSize: 11.5, flex: 1, color: T.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title}</span>
+                  <span style={{ fontSize: 11.5, flex: 1, minWidth: 0, color: T.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title}</span>
                   <span style={{ fontSize: 9.5, color: T.sub }}>{a.kpiData?.executions || 0} runs</span>
                 </div>
               ))}

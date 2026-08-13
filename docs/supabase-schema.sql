@@ -102,8 +102,15 @@ create table if not exists public.subscriptions (
   stripe_subscription_id  text unique,
   started_at              timestamptz,
   current_period_end      bigint,          -- Unix timestamp from Stripe
-  cancel_at_period_end    boolean default false
+  cancel_at_period_end    boolean default false,
+  has_payment_method      boolean default false, -- set true once a card is confirmed on file (setup or subscription checkout)
+  pending_plan_id         text,            -- plan a downgrade will switch to at pending_plan_effective_at (null = no scheduled change)
+  pending_plan_effective_at bigint         -- Unix timestamp — usually current_period_end at the time the downgrade was requested
 );
+
+-- Existing databases: run these if the table above already exists without the new columns.
+alter table public.subscriptions add column if not exists pending_plan_id text;
+alter table public.subscriptions add column if not exists pending_plan_effective_at bigint;
 
 alter table public.subscriptions enable row level security;
 drop policy if exists "service_role_subscriptions" on public.subscriptions;

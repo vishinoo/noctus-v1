@@ -231,11 +231,25 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
 
     let { text, actions } = parseActions(rawReply);
 
-    // Block agent/spark creation for free-tier users
-    if (!planLimits.canCreateAgents) {
-      actions = actions.filter(a => !['create_spark', 'install_spark', 'quick_create'].includes(a.type));
-      if (text && !text.includes('upgrade')) {
-        text += '\n\nUpgrade to Starter or higher to deploy workers and create sparks.';
+    // quick_create (full custom-agent builder) stays a Pro+ feature
+    if (!planLimits.canQuickCreate) {
+      actions = actions.filter(a => a.type !== 'quick_create');
+    }
+
+    // Custom sparks (create_spark) are available on every tier, capped by count —
+    // not gated behind a plan feature flag. Count distinct custom sparks already
+    // built (tagged _sparkId starting with spark-custom- on installed agents).
+    if (actions.some(a => a.type === 'create_spark') && planLimits.customSparks !== -1) {
+      const customSparkIds = new Set(
+        agents
+          .map(a => a.bindings?._sparkId)
+          .filter(id => typeof id === 'string' && id.startsWith('spark-custom-'))
+      );
+      if (customSparkIds.size >= planLimits.customSparks) {
+        actions = actions.filter(a => a.type !== 'create_spark');
+        if (text && !text.includes('spark limit')) {
+          text += `\n\nYou've hit your plan's spark limit (${planLimits.customSparks}). Upgrade for more, or remove an existing spark first.`;
+        }
       }
     }
 

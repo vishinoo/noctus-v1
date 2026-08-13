@@ -23,6 +23,7 @@ import CompanyPage from './pages/CompanyPage.jsx';
 import SparkDetailPage from './pages/SparkDetailPage.jsx';
 import QuickCreatePage from './pages/QuickCreatePage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function PrivateRoute({ children }) {
   const { demoMode } = useStore();
@@ -118,6 +119,19 @@ export default function App() {
   }
 
   return (
+    <ErrorBoundary
+      message="Noctus hit an unexpected error and couldn't continue safely."
+      fallback={(error, reset) => (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 14, padding: 24, textAlign: 'center', background: '#050506', color: '#ccc', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>Something went wrong</div>
+          <div style={{ fontSize: 13, color: '#777', maxWidth: 420, lineHeight: 1.5 }}>Noctus hit an unexpected error. Reloading usually fixes it — your data is saved.</div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button onClick={reset} style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid #333', background: '#1a1a1a', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>Try again</button>
+            <button onClick={() => window.location.reload()} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#5B8AFF', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12 }}>Reload page</button>
+          </div>
+        </div>
+      )}
+    >
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/auth" element={<AuthPage />} />
@@ -148,5 +162,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ErrorBoundary>
   );
 }

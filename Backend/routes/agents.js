@@ -32,6 +32,7 @@ import {
   addMarketplaceAgent,
   getExecutionLogs,
   getUser,
+  getSubscription,
 } from '../data/store.js';
 import { getAllCredentials, getConnectedBindings } from '../data/credentials.js';
 import { runAgentWorkflow } from '../engine/executor.js';
@@ -41,18 +42,26 @@ import { PLANS } from './billing.js';
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-// ── Active-agent plan cap helper ────────────────────────────────────────────
+// ── Active-agent plan cap + payment gate ────────────────────────────────────
 // Installing/connecting an agent should never silently exceed the plan's
-// active-agent limit. Returns the plan's cap (-1 = unlimited) and the
-// current active count so callers can gate each activation, including when
+// active-agent limit, and agents can also fire on their own (cron/webhook
+// triggers) once active — so a card on file must be required at the same
+// choke point, not just on the manual "run" button. Returns the plan's cap
+// (-1 = unlimited), the current active count, and whether a payment method
+// is on file, so callers can gate each activation — including when
 // activating several agents in a loop (spark bundle installs).
 async function getActivationBudget(uid) {
-  const user = await getUser(uid);
+  const [user, sub] = await Promise.all([getUser(uid), getSubscription(uid)]);
   const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
-  if (planLimits.agents === -1) return { limit: -1, activeCount: 0, planLimits };
+  const hasPayment = !!sub?.hasPaymentMethod;
+  if (planLimits.agents === -1) return { limit: -1, activeCount: 0, planLimits, hasPayment };
   const allAgents = await getUserAgents(uid);
   const activeCount = allAgents.filter(a => a.status === 'active').length;
-  return { limit: planLimits.agents, activeCount, planLimits };
+  return { limit: planLimits.agents, activeCount, planLimits, hasPayment };
+}
+
+function underActivationCap(limit, activeCount) {
+  return limit === -1 || activeCount < limit;
 }
 
 // ── Built-in catalog ──────────────────────────────────────────────────────────
@@ -165,8 +174,8 @@ agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
     const required = template.requiredBindings || [];
     const credsReady = required.length === 0 || required.every(b => connected.has(b));
     if (credsReady) {
-      const { limit, activeCount } = await getActivationBudget(req.user.uid);
-      if (limit === -1 || activeCount < limit) {
+      const { limit, activeCount, hasPayment } = await getActivationBudget(req.user.uid);
+      if (hasPayment && underActivationCap(limit, activeCount)) {
         await updateAgentInstance(instance.instanceId, { status: 'active' });
         instance.status = 'active';
       }
@@ -188,9 +197,10 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
     const existing = await getUserAgents(req.user.uid);
     const connected = new Set(await getConnectedBindings(req.user.uid));
     const results = [];
-    const { limit, activeCount: startingActiveCount } = await getActivationBudget(req.user.uid);
+    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid);
     let activeCount = startingActiveCount;
     let capHit = false;
+    let paymentMissing = false;
 
     for (const agentId of (spark.agentIds || [])) {
       const template = BUILTIN_AGENTS.find(a => a.id === agentId);
@@ -213,10 +223,12 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
 
       const required = template.requiredBindings || [];
       const credsReady = required.length === 0 || required.every(b => connected.has(b));
-      if (credsReady && (limit === -1 || activeCount < limit)) {
+      if (credsReady && hasPayment && underActivationCap(limit, activeCount)) {
         await updateAgentInstance(instance.instanceId, { status: 'active' });
         instance.status = 'active';
         activeCount++;
+      } else if (credsReady && !hasPayment) {
+        paymentMissing = true;
       } else if (credsReady) {
         capHit = true;
       }
@@ -227,7 +239,12 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
     res.json({
       results, sparkId: spark.id, sparkTitle: spark.title, newInstalls,
       planCapHit: capHit,
-      planCapNote: capHit ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.` : undefined,
+      paymentMissing,
+      planCapNote: paymentMissing
+        ? 'Some agents were installed but left paused — add a payment method to activate them.'
+        : capHit
+        ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.`
+        : undefined,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -241,15 +258,30 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
     if (!agentIds?.length) return res.status(400).json({ error: 'agentIds required' });
     if (agentIds.length > 20) return res.status(400).json({ error: 'Too many agents in a spark (max 20)' });
 
+    const existing = await getUserAgents(req.user.uid);
+
+    const user = await getUser(req.user.uid);
+    const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
+    if (planLimits.customSparks !== -1) {
+      const customSparkCount = new Set(
+        existing.map(a => a.bindings?._sparkId).filter(id => typeof id === 'string' && id.startsWith('spark-custom-'))
+      ).size;
+      if (customSparkCount >= planLimits.customSparks) {
+        return res.status(403).json({
+          error: `Your ${planLimits.name} plan allows ${planLimits.customSparks} custom spark${planLimits.customSparks !== 1 ? 's' : ''}. Upgrade for more, or remove an existing spark first.`,
+        });
+      }
+    }
+
     const slug = (title || 'custom').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28);
     const sparkId = `spark-custom-${slug}-${Date.now().toString(36)}`;
-    const existing = await getUserAgents(req.user.uid);
     const results = [];
 
     const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: category || 'Custom' };
-    const { limit, activeCount: startingActiveCount } = await getActivationBudget(req.user.uid);
+    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid);
     let activeCount = startingActiveCount;
     let capHit = false;
+    let paymentMissing = false;
     for (const agentId of agentIds) {
       const template = BUILTIN_AGENTS.find(a => a.id === agentId);
       if (!template) continue;
@@ -261,9 +293,11 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
       }
       const instance = await installAgent(req.user.uid, template);
       await updateAgentInstance(instance.instanceId, { bindings: { ...(instance.bindings || {}), ...sparkMeta } });
-      if (limit === -1 || activeCount < limit) {
+      if (hasPayment && underActivationCap(limit, activeCount)) {
         await updateAgentInstance(instance.instanceId, { status: 'active' });
         activeCount++;
+      } else if (!hasPayment) {
+        paymentMissing = true;
       } else {
         capHit = true;
       }
@@ -274,7 +308,12 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
     res.json({
       sparkId, title, description, category, agentIds, results, newInstalls,
       planCapHit: capHit,
-      planCapNote: capHit ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.` : undefined,
+      paymentMissing,
+      planCapNote: paymentMissing
+        ? 'Some agents were installed but left paused — add a payment method to activate them.'
+        : capHit
+        ? `Some agents were installed but left paused — your plan allows ${limit} active agent${limit !== 1 ? 's' : ''}.`
+        : undefined,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -298,8 +337,8 @@ agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
     } else if (agent.status === 'paused') {
       status = 'paused';
     } else {
-      const { limit, activeCount } = await getActivationBudget(req.user.uid);
-      status = (limit === -1 || activeCount < limit) ? 'active' : 'paused';
+      const { limit, activeCount, hasPayment } = await getActivationBudget(req.user.uid);
+      status = (hasPayment && underActivationCap(limit, activeCount)) ? 'active' : 'paused';
     }
 
     await updateAgentInstance(agent.instanceId, { bindings: newBindings, status });
@@ -318,21 +357,23 @@ agentRoutes.patch('/my/:instanceId/toggle', verifyToken, async (req, res) => {
 
     const newStatus = agent.status === 'active' ? 'paused' : 'active';
 
-    // Enforce active agent limit when activating
+    // Enforce payment-method gate + active agent limit when activating
     if (newStatus === 'active') {
-      const user = await getUser(req.user.uid);
-      const planId = user?.plan || 'free';
-      const planLimits = PLANS[planId] || PLANS.free;
-      if (planLimits.agents !== -1) {
-        const allAgents = await getUserAgents(req.user.uid);
-        const activeCount = allAgents.filter(a => a.instanceId !== agent.instanceId && a.status === 'active').length;
-        if (activeCount >= planLimits.agents) {
-          return res.status(403).json({
-            error: `Your ${planLimits.name} plan allows ${planLimits.agents} active agent${planLimits.agents !== 1 ? 's' : ''}. Pause another agent first, or upgrade your plan.`,
-            limit: planLimits.agents,
-            activeCount,
-          });
-        }
+      // agent.status !== 'active' here (that's the only way newStatus becomes 'active'),
+      // so it's never counted in activeCount and needs no exclusion.
+      const { limit, activeCount, planLimits, hasPayment } = await getActivationBudget(req.user.uid);
+      if (!hasPayment) {
+        return res.status(402).json({
+          error: 'Add a payment method before activating agents.',
+          requiresPayment: true,
+        });
+      }
+      if (!underActivationCap(limit, activeCount)) {
+        return res.status(403).json({
+          error: `Your ${planLimits.name} plan allows ${planLimits.agents} active agent${planLimits.agents !== 1 ? 's' : ''}. Pause another agent first, or upgrade your plan.`,
+          limit: planLimits.agents,
+          activeCount,
+        });
       }
     }
 

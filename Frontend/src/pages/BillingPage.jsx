@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import { CardBrandMark, formatCardLabel } from '../lib/cardBrand.jsx';
 
 const T = {
   bg: '#050506', card: 'rgba(255,255,255,0.03)', border: 'rgba(255,255,255,0.08)',
@@ -18,12 +19,12 @@ const PLANS = [
     tagline: 'Try it out, no commitment.',
     features: [
       '3 active workers',
-      '50 executions / month',
+      'Unlimited executions — pay per run',
       '2 Indy messages / hour',
       'Basic analytics',
       'Community support',
     ],
-    limits: { agents: 3, executions: '50/mo', indy: '2 msg/hr' },
+    limits: { agents: 3, executions: 'Unlimited', indy: '2 msg/hr' },
     cta: 'Get started free',
   },
   {
@@ -31,13 +32,13 @@ const PLANS = [
     tagline: 'For solo operators getting traction.',
     features: [
       '15 active workers',
-      '2,000 executions / month',
+      'Unlimited executions — pay per run',
       '10 Indy messages / hour',
       'Quick-create agents',
       'All integrations',
       'Email support',
     ],
-    limits: { agents: 15, executions: '2,000/mo', indy: '10 msg/hr' },
+    limits: { agents: 15, executions: 'Unlimited', indy: '10 msg/hr' },
     cta: 'Upgrade to Starter',
   },
   {
@@ -45,14 +46,14 @@ const PLANS = [
     tagline: 'For growing businesses that mean it.',
     features: [
       '40 active workers',
-      '10,000 executions / month',
+      'Unlimited executions — pay per run',
       '40 Indy messages / hour',
       'Priority support',
       'Advanced analytics',
       'Custom workflows',
       'All integrations',
     ],
-    limits: { agents: 40, executions: '10,000/mo', indy: '40 msg/hr' },
+    limits: { agents: 40, executions: 'Unlimited', indy: '40 msg/hr' },
     cta: 'Upgrade to Pro',
   },
   {
@@ -116,7 +117,7 @@ function KpiCard({ label, value, sub, accent }) {
 }
 
 // ─── Plan card ────────────────────────────────────────────────────────────────
-function PlanCard({ plan, isCurrent, checkingOut, onCheckout }) {
+function PlanCard({ plan, isCurrent, isPending, checkingOut, onCheckout }) {
   const isFree = plan.id === 'free';
   return (
     <div style={{ position: 'relative', background: plan.popular ? 'rgba(167,139,250,0.04)' : T.card, border: `1.5px solid ${isCurrent ? T.green : plan.popular ? 'rgba(167,139,250,0.4)' : T.border}`, borderRadius: T.r, padding: 18, display: 'flex', flexDirection: 'column', transition: 'transform 0.15s', boxShadow: plan.popular ? '0 0 32px rgba(167,139,250,0.08)' : 'none' }}
@@ -154,7 +155,7 @@ function PlanCard({ plan, isCurrent, checkingOut, onCheckout }) {
             {f}
           </div>
         ))}
-        {!plan.popular && plan.id !== 'free' && (
+        {!plan.popular && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: T.dim }}>
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke={T.dim} strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}><polyline points="2 6 5 9 10 3" /></svg>
             + usage billed weekly via Stripe
@@ -171,6 +172,11 @@ function PlanCard({ plan, isCurrent, checkingOut, onCheckout }) {
       >
         {isCurrent ? 'Current plan' : checkingOut === plan.id ? 'Loading…' : plan.cta}
       </button>
+      {isPending && (
+        <div style={{ fontSize: 9, color: T.amber, textAlign: 'center', marginTop: 8, lineHeight: 1.4 }}>
+          Switching here at your next billing date
+        </div>
+      )}
     </div>
   );
 }
@@ -178,11 +184,14 @@ function PlanCard({ plan, isCurrent, checkingOut, onCheckout }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function BillingPage() {
   const [subscription, setSubscription] = useState(null);
+  const [card,         setCard]         = useState(null);
   const [planId,       setPlanId]       = useState('free');
   const [usage,        setUsage]        = useState(null);
   const [invoices,     setInvoices]     = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [checkingOut,  setCheckingOut]  = useState(null);
+  const [confirmPlanId, setConfirmPlanId] = useState(null);
+  const [settingUpCard, setSettingUpCard] = useState(false);
   const [activeTab,    setActiveTab]    = useState('overview');
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -190,8 +199,12 @@ export default function BillingPage() {
   useEffect(() => {
     const success = searchParams.get('success');
     const plan = searchParams.get('plan');
+    const cardSetup = searchParams.get('card_setup');
     if (success === '1') {
       toast.success(plan ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan activated! You're all set.` : 'Subscription activated!');
+      setSearchParams({}, { replace: true });
+    } else if (cardSetup === '1') {
+      toast.success('Card connected! Your agents can now activate.');
       setSearchParams({}, { replace: true });
     }
   }, []);
@@ -203,22 +216,50 @@ export default function BillingPage() {
       api.get('/billing/invoices'),
     ]).then(([s, u, inv]) => {
       setSubscription(s.data.subscription);
+      setCard(s.data.card || null);
       setPlanId(s.data.planId || 'free');
       setUsage(u.data.usage);
       setInvoices(inv.data.invoices || []);
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
-  async function handleCheckout(id) {
+  async function refreshStatus() {
+    try {
+      const { data } = await api.get('/billing/status');
+      setSubscription(data.subscription);
+      setCard(data.card || null);
+      setPlanId(data.planId || 'free');
+    } catch {}
+  }
+
+  // Clicking a plan card opens the confirmation modal — it never checks out directly.
+  function openPlanConfirm(id) {
+    setConfirmPlanId(id);
+  }
+
+  async function handleConfirmPlanChange() {
+    const id = confirmPlanId;
+    if (!id) return;
     setCheckingOut(id);
     try {
-      const { data } = await api.post('/billing/checkout', { planId: id });
+      const { data } = await api.post('/billing/change-plan', { planId: id });
+      if (data.url) {
+        window.location.href = data.url;
+        return; // leaving the page — checkingOut stays true until redirect completes
+      }
       if (data.activated) {
         setPlanId('free');
         toast.success('Free plan activated.');
-      } else if (data.url) {
-        window.location.href = data.url;
+      } else if (data.upgraded) {
+        toast.success(`Upgraded to ${PLANS.find(p => p.id === id)?.label || id}.`);
+      } else if (data.scheduled) {
+        const when = data.effectiveAt ? new Date(data.effectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'your next billing date';
+        toast.success(`Switching to ${PLANS.find(p => p.id === id)?.label || id} on ${when}.`);
+      } else if (data.changed === false) {
+        toast('Already on this plan.');
       }
+      await refreshStatus();
+      setConfirmPlanId(null);
     } catch (err) {
       toast.error(err.response?.data?.error || err.message);
     } finally {
@@ -233,8 +274,32 @@ export default function BillingPage() {
     } catch (err) { toast.error(err.response?.data?.error || err.message); }
   }
 
+  async function handleSetupCard() {
+    setSettingUpCard(true);
+    try {
+      const { data } = await api.post('/billing/setup-card');
+      if (data.url) window.location.href = data.url;
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message);
+      setSettingUpCard(false);
+    }
+  }
+
   const weekTotal = usage?.totalCents || 0;
   const weekRuns  = usage?.totalRuns  || 0;
+
+  // ── Plan-switch confirmation modal state ────────────────────────────────────
+  const confirmPlanDef = confirmPlanId ? PLANS.find(p => p.id === confirmPlanId) : null;
+  const currentPlanDef = PLANS.find(p => p.id === planId) || PLANS[0];
+  const currentIdx = PLANS.findIndex(p => p.id === planId);
+  const targetIdx  = confirmPlanId ? PLANS.findIndex(p => p.id === confirmPlanId) : -1;
+  const hasActiveSub = !!(subscription?.stripeSubscriptionId && subscription?.status === 'active' && !subscription?.cancelAtPeriodEnd);
+  const isFirstSubscribe = confirmPlanId ? !hasActiveSub : false;
+  const isUpgrade   = confirmPlanId ? hasActiveSub && targetIdx > currentIdx : false;
+  const isDowngrade = confirmPlanId ? hasActiveSub && targetIdx < currentIdx : false;
+  const periodEndLabel = subscription?.currentPeriodEnd
+    ? new Date(subscription.currentPeriodEnd * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'your next billing date';
 
   return (
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: T.bg }}>
@@ -287,10 +352,66 @@ export default function BillingPage() {
                   </div>
                 ))}
               </div>
-              {subscription?.currentPeriodEnd && (
+              {subscription?.currentPeriodEnd && !subscription?.cancelAtPeriodEnd && (
                 <div style={{ fontSize: 10, color: T.sub, marginLeft: 8 }}>
                   Renews {new Date(subscription.currentPeriodEnd * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </div>
+              )}
+            </div>
+
+            {/* Scheduled downgrade / cancellation notice — read-only here; the
+                cancel action itself lives in Settings → Billing & invoices. */}
+            {subscription?.pendingPlanId && subscription?.pendingPlanEffectiveAt && (
+              <div style={{ ...CARD, display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(251,191,36,0.05)', border: `1px solid rgba(251,191,36,0.2)` }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={T.amber} strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>
+                  {subscription.cancelAtPeriodEnd && subscription.pendingPlanId === 'free'
+                    ? <>Your plan is set to <b>cancel</b> on {new Date(subscription.pendingPlanEffectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — you'll keep full access until then.</>
+                    : <>Switching to <b>{PLANS.find(p => p.id === subscription.pendingPlanId)?.label || subscription.pendingPlanId}</b> on {new Date(subscription.pendingPlanEffectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — you'll keep your current plan's access until then.</>}
+                </div>
+              </div>
+            )}
+
+            {/* Payment method */}
+            <div
+              onClick={() => !subscription?.hasPaymentMethod && handleSetupCard()}
+              style={{
+                ...CARD, display: 'flex', alignItems: 'center', gap: 14, position: 'relative', overflow: 'hidden',
+                cursor: subscription?.hasPaymentMethod ? 'default' : 'pointer',
+                border: `1px solid ${subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.25)' : T.border}`,
+                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.04)' : T.card,
+              }}
+            >
+              <div style={{
+                width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.1)' : 'rgba(255,255,255,0.05)',
+              }}>
+                {card ? <CardBrandMark brand={card.brand} size={18} /> : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={subscription?.hasPaymentMethod ? T.green : T.sub} strokeWidth="1.8" strokeLinecap="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+                  </svg>
+                )}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>
+                  {card ? formatCardLabel(card) : subscription?.hasPaymentMethod ? 'Payment method connected' : 'No payment method on file'}
+                </div>
+                <div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>
+                  {subscription?.hasPaymentMethod
+                    ? card ? `Expires ${String(card.expMonth).padStart(2, '0')}/${card.expYear} · charged automatically every Sunday.` : 'Weekly usage is charged automatically every Sunday.'
+                    : 'Add a card to activate agents — required before any agent can run.'}
+                </div>
+              </div>
+              {subscription?.hasPaymentMethod ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+              ) : (
+                <button
+                  onClick={e => { e.stopPropagation(); handleSetupCard(); }}
+                  disabled={settingUpCard}
+                  style={{ padding: '8px 16px', borderRadius: 9, border: 'none', fontSize: 12, fontWeight: 700, cursor: settingUpCard ? 'default' : 'pointer', fontFamily: 'inherit', background: T.blue, color: '#fff', opacity: settingUpCard ? 0.6 : 1, whiteSpace: 'nowrap' }}
+                >
+                  {settingUpCard ? 'Loading…' : 'Add card'}
+                </button>
               )}
             </div>
 
@@ -346,8 +467,9 @@ export default function BillingPage() {
                     key={plan.id}
                     plan={plan}
                     isCurrent={plan.id === planId}
+                    isPending={subscription?.pendingPlanId === plan.id}
                     checkingOut={checkingOut}
-                    onCheckout={handleCheckout}
+                    onCheckout={openPlanConfirm}
                   />
                 ))}
               </div>
@@ -443,6 +565,43 @@ export default function BillingPage() {
           </div>
         )}
       </div>
+
+      {/* ── Plan change confirmation modal ── */}
+      {confirmPlanDef && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
+          onClick={() => !checkingOut && setConfirmPlanId(null)}>
+          <div style={{ background: '#0a0a0a', border: `1px solid ${T.border}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4 }}>
+              {isFirstSubscribe ? `Start ${confirmPlanDef.label}` : isUpgrade ? `Upgrade to ${confirmPlanDef.label}` : `Switch to ${confirmPlanDef.label}`}
+            </div>
+            <div style={{ fontSize: 12, color: T.sub, marginBottom: 18, lineHeight: 1.6 }}>
+              {isFirstSubscribe && confirmPlanDef.id !== 'free' && (
+                <>You'll be taken to secure checkout to start <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b> at ${confirmPlanDef.price}/mo, billed immediately.</>
+              )}
+              {isFirstSubscribe && confirmPlanDef.id === 'free' && (
+                <>Your plan will switch to <b style={{ color: '#fff' }}>Free</b> right away.</>
+              )}
+              {isUpgrade && (
+                <>You'll be switched to <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b> (${confirmPlanDef.price}/mo) immediately, and charged the prorated difference for the rest of this billing cycle today.</>
+              )}
+              {isDowngrade && (
+                <>You'll keep your current <b style={{ color: '#fff' }}>{currentPlanDef.label}</b> plan and access until <b style={{ color: '#fff' }}>{periodEndLabel}</b>. After that, you'll move to <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b>{confirmPlanDef.id !== 'free' ? ` ($${confirmPlanDef.price}/mo)` : ''} — nothing is charged today.</>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => setConfirmPlanId(null)} disabled={checkingOut === confirmPlanId}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: `1px solid ${T.border}`, background: 'transparent', color: T.sub, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Cancel
+              </button>
+              <button onClick={handleConfirmPlanChange} disabled={checkingOut === confirmPlanId}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: T.blue, color: '#fff', fontSize: 13, fontWeight: 700, cursor: checkingOut === confirmPlanId ? 'default' : 'pointer', fontFamily: 'inherit', opacity: checkingOut === confirmPlanId ? 0.6 : 1 }}>
+                {checkingOut === confirmPlanId ? 'Working…' : isDowngrade ? 'Confirm switch' : isUpgrade ? 'Confirm upgrade' : 'Continue'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>

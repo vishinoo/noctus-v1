@@ -33,7 +33,7 @@ function userToDb(uid, data) {
   row.updated_at = new Date().toISOString();
 
   // Onboarding fields packed into JSONB
-  const onboardingKeys = ['companyName', 'companyDescription', 'industry', 'integrations', 'selectedAgentIds', 'redeemedPromo', 'trialExpiry', 'trialPlan'];
+  const onboardingKeys = ['companyName', 'companyDescription', 'industry', 'integrations', 'selectedAgentIds', 'redeemedPromo', 'trialExpiry', 'trialPlan', 'firstName', 'role'];
   const hasOnboarding = onboardingKeys.some(k => data[k] !== undefined);
   if (hasOnboarding) {
     const existing = data._existingOnboardingData || {};
@@ -153,6 +153,9 @@ function subFromDb(row) {
     startedAt:            row.started_at,
     currentPeriodEnd:     row.current_period_end,
     cancelAtPeriodEnd:    row.cancel_at_period_end,
+    hasPaymentMethod:     row.has_payment_method || false,
+    pendingPlanId:            row.pending_plan_id || null,
+    pendingPlanEffectiveAt:   row.pending_plan_effective_at || null,
   };
 }
 
@@ -165,6 +168,9 @@ function subToDb(uid, obj) {
   if (obj.startedAt            !== undefined) row.started_at            = obj.startedAt;
   if (obj.currentPeriodEnd     !== undefined) row.current_period_end    = obj.currentPeriodEnd;
   if (obj.cancelAtPeriodEnd    !== undefined) row.cancel_at_period_end  = obj.cancelAtPeriodEnd;
+  if (obj.hasPaymentMethod     !== undefined) row.has_payment_method    = obj.hasPaymentMethod;
+  if (obj.pendingPlanId            !== undefined) row.pending_plan_id              = obj.pendingPlanId;
+  if (obj.pendingPlanEffectiveAt   !== undefined) row.pending_plan_effective_at    = obj.pendingPlanEffectiveAt;
   return row;
 }
 
@@ -218,7 +224,11 @@ function marketplaceToDb(obj) {
 export async function getUser(uid) {
   const sb = supabase();
   if (!sb) return fsGetUser(uid);
-  const { data } = await sb.from('users').select('*').eq('uid', uid).single();
+  const { data, error } = await sb.from('users').select('*').eq('uid', uid).single();
+  // PGRST116 = no row found, expected for brand-new users. Anything else
+  // (e.g. a missing column) is a real problem masquerading as "user not found",
+  // which previously caused new-user onboarding to silently reset on every login.
+  if (error && error.code !== 'PGRST116') console.error('[store] getUser failed:', error.message);
   return userFromDb(data);
 }
 
@@ -231,7 +241,8 @@ export async function upsertUser(uid, data) {
   const existing = await getUser(uid);
   const rowData = { ...data, _existingOnboardingData: existing?.onboardingData };
   const row = userToDb(uid, rowData);
-  const { data: upserted } = await sb.from('users').upsert(row, { onConflict: 'uid' }).select().single();
+  const { data: upserted, error } = await sb.from('users').upsert(row, { onConflict: 'uid' }).select().single();
+  if (error) console.error('[store] upsertUser failed — write did NOT persist:', error.message);
   return userFromDb(upserted) || { ...existing, ...data, uid };
 }
 
@@ -385,9 +396,10 @@ export async function setSubscription(uid, data) {
   const sb = supabase();
   if (!sb) {
     fsSetSubscription(uid, data);
-    return;
+    return fsGetSubscription(uid);
   }
   await sb.from('subscriptions').upsert(subToDb(uid, data), { onConflict: 'uid' });
+  return getSubscription(uid);
 }
 
 // ── Marketplace ───────────────────────────────────────────────────────────────

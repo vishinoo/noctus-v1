@@ -131,7 +131,7 @@ export default function DiscoverPage() {
       toast.dismiss('spark-install');
       const n = data.newInstalls || 0;
       toast.success(n > 0 ? `${spark.title} — ${n} workers added` : `${spark.title} already in your team`);
-      if (data.planCapHit) toast(data.planCapNote, { duration: 6000 });
+      if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
       navigate('/my-agents');
     } catch (err) {
       toast.dismiss('spark-install');

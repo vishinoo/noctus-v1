@@ -181,7 +181,8 @@ function pillColor(text) {
 
 
 // ── NodeBox ───────────────────────────────────────────────────────────────────
-function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur }) {
+// Memoized so dragging one node doesn't re-render every other node on the canvas.
+const NodeBox = React.memo(function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur }) {
   const c     = NODE_COLORS[node.type] || NODE_COLORS.action;
   const out   = outputPort(node);
   const inp2  = inputPort(node);
@@ -238,7 +239,7 @@ function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStar
               <input
                 autoFocus
                 defaultValue={node.label}
-                onChange={e => onLabelChange(e.target.value)}
+                onChange={e => onLabelChange(node.id, e.target.value)}
                 onBlur={onLabelBlur}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); }}
                 onClick={e => e.stopPropagation()}
@@ -278,7 +279,7 @@ function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStar
         style={{ pointerEvents: 'none' }} />
     </g>
   );
-}
+});
 
 // ── Panel shared styles ────────────────────────────────────────────────────────
 const S = {
@@ -409,7 +410,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
       ...(template.conditionType  ? { conditionType:  template.conditionType  } : {}),
       ...(template.actionType     ? { actionType:     template.actionType     } : {}),
     };
-    onWorkflowChange?.({ ...workflow, nodes: [...nodes, n] });
+    commitNow({ ...workflow, nodes: [...nodes, n] });
     setSelectedId(n.id);
   }
 
@@ -427,13 +428,94 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const canvasW = Math.max(1000, ...(nodes.map(n => (n.x||0) + NODE_W + PAD * 4)));
   const canvasH = Math.max(600,  ...(nodes.map(n => (n.y||0) + NODE_H + PAD * 4)));
 
+  // ── Undo/redo history ───────────────────────────────────────────────────────
+  // Kept as refs (not state) so pushing history never triggers an extra render,
+  // and so stable (useCallback) handlers below always see the latest values.
+  const ctxRef            = useRef(null);
+  const pastRef           = useRef([]);
+  const futureRef         = useRef([]);
+  const pendingBaseRef    = useRef(null);
+  const debounceTimerRef  = useRef(null);
+  ctxRef.current = { workflow, nodes, edges, connectingFrom, selectedId, onWorkflowChange };
+
+  function pushHistory(snapshot) {
+    pastRef.current.push(snapshot);
+    if (pastRef.current.length > 50) pastRef.current.shift();
+    futureRef.current = [];
+  }
+  function flushPending() {
+    if (debounceTimerRef.current) { clearTimeout(debounceTimerRef.current); debounceTimerRef.current = null; }
+    if (pendingBaseRef.current !== null) {
+      pushHistory(pendingBaseRef.current);
+      pendingBaseRef.current = null;
+    }
+  }
+  // Structural edits (add/delete node or edge, type change, re-layout) — one undo step each.
+  function commitNow(next) {
+    flushPending();
+    pushHistory(workflow);
+    onWorkflowChange?.(next);
+  }
+  // Continuous edits (dragging, typing) — coalesced into a single undo step per burst.
+  function commitDebounced(next) {
+    if (pendingBaseRef.current === null) pendingBaseRef.current = workflow;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(flushPending, 500);
+    onWorkflowChange?.(next);
+  }
+  function undo() {
+    flushPending();
+    if (!pastRef.current.length) return;
+    const prev = pastRef.current.pop();
+    futureRef.current.push(workflow);
+    onWorkflowChange?.(prev);
+  }
+  function redo() {
+    if (!futureRef.current.length) return;
+    const next = futureRef.current.pop();
+    pastRef.current.push(workflow);
+    onWorkflowChange?.(next);
+  }
+  useEffect(() => () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); }, []);
+
   // ── Drag ──────────────────────────────────────────────────────────────────
-  function handleNodeMouseDown(e, node) {
-    if (connectingFrom) return;
+  // Stable identities (empty deps) so memoized NodeBoxes don't all re-render
+  // on every mousemove — only the dragged node's props actually change.
+  const handleNodeMouseDown = useCallback((e, node) => {
+    if (ctxRef.current.connectingFrom) return;
     setSelectedId(node.id);
     setEditingLabelId(null);
     dragRef.current = { nodeId: node.id, startX: e.clientX, startY: e.clientY, origX: node.x||0, origY: node.y||0 };
-  }
+  }, []);
+
+  const startConnect = useCallback((fromNode) => {
+    setConnectingFrom(fromNode.id);
+  }, []);
+
+  const completeConnect = useCallback((toNode) => {
+    const { connectingFrom: cf, edges: eds, workflow: wf, onWorkflowChange: owc } = ctxRef.current;
+    if (!cf || toNode.id === cf) { setConnectingFrom(null); return; }
+    if (eds.some(e => e.from === cf && e.to === toNode.id)) {
+      toast('Already connected'); setConnectingFrom(null); return;
+    }
+    flushPending();
+    pushHistory(wf);
+    owc?.({ ...wf, edges: [...eds, { from: cf, to: toNode.id, label: '' }] });
+    setConnectingFrom(null);
+  }, []);
+
+  const handleLabelChange = useCallback((id, label) => {
+    const { workflow: wf, nodes: nds, onWorkflowChange: owc } = ctxRef.current;
+    if (pendingBaseRef.current === null) pendingBaseRef.current = wf;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(flushPending, 500);
+    owc?.({ ...wf, nodes: nds.map(n => n.id === id ? { ...n, label } : n) });
+  }, []);
+
+  const handleLabelBlur = useCallback(() => {
+    flushPending();
+    setEditingLabelId(null);
+  }, []);
 
   const handleSvgMouseMove = useCallback((e) => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -450,7 +532,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     if (!dragRef.current) return;
     const dx = (e.clientX - dragRef.current.startX) / viewTx.s;
     const dy = (e.clientY - dragRef.current.startY) / viewTx.s;
-    onWorkflowChange?.({ ...workflow, nodes: nodes.map(n =>
+    commitDebounced({ ...workflow, nodes: nodes.map(n =>
       n.id === dragRef.current.nodeId ? { ...n, x: Math.max(0, dragRef.current.origX + dx), y: Math.max(0, dragRef.current.origY + dy) } : n
     )});
   }, [workflow, nodes, onWorkflowChange, panning, viewTx]);
@@ -498,22 +580,6 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     setViewTx({ s: scale, x: (cw - (maxX - minX) * scale) / 2 - minX * scale, y: (ch - (maxY - minY) * scale) / 2 - minY * scale });
   }
 
-  // ── Connect — no dialog, immediate edge creation ───────────────────────────
-  function startConnect(fromNode) {
-    setConnectingFrom(fromNode.id);
-  }
-
-  function completeConnect(toNode) {
-    if (!connectingFrom || toNode.id === connectingFrom) { setConnectingFrom(null); return; }
-    if (edges.some(e => e.from === connectingFrom && e.to === toNode.id)) {
-      toast('Already connected'); setConnectingFrom(null); return;
-    }
-    // Immediately create edge — no label, no dialog
-    // User can click the edge later to add a condition label
-    onWorkflowChange?.({ ...workflow, edges: [...edges, { from: connectingFrom, to: toNode.id, label: '' }] });
-    setConnectingFrom(null);
-  }
-
   // ── Edge condition click ───────────────────────────────────────────────────
   function handleEdgeClick(e, i, mx, my) {
     e.stopPropagation();
@@ -524,24 +590,21 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   function confirmEdgeLabel() {
     if (!editingEdge) return;
     const newEdges = edges.map((e, i) => i === editingEdge.idx ? { ...e, label: editingEdge.label.trim() } : e);
-    onWorkflowChange?.({ ...workflow, edges: newEdges });
+    commitNow({ ...workflow, edges: newEdges });
     setEditingEdge(null);
   }
 
   function deleteEdge(idx) {
-    onWorkflowChange?.({ ...workflow, edges: edges.filter((_, i) => i !== idx) });
+    commitNow({ ...workflow, edges: edges.filter((_, i) => i !== idx) });
   }
 
   // ── Node mutations ─────────────────────────────────────────────────────────
   function updateSelected(patch) {
     if (!selectedNode) return;
-    onWorkflowChange?.({ ...workflow, nodes: nodes.map(n => n.id === selectedNode.id ? { ...n, ...patch } : n) });
+    commitDebounced({ ...workflow, nodes: nodes.map(n => n.id === selectedNode.id ? { ...n, ...patch } : n) });
   }
   function updateConfig(key, val) {
     updateSelected({ config: { ...(selectedNode?.config || {}), [key]: val } });
-  }
-  function updateNodeLabel(id, label) {
-    onWorkflowChange?.({ ...workflow, nodes: nodes.map(n => n.id === id ? { ...n, label } : n) });
   }
 
   function addNode(type) {
@@ -565,14 +628,14 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
       ...(type === 'condition' ? { conditionType: 'generic' } : {}),
       ...(type === 'action'    ? { actionType: 'email' } : {}),
     };
-    onWorkflowChange?.({ ...workflow, nodes: [...nodes, n] });
+    commitNow({ ...workflow, nodes: [...nodes, n] });
     setShowAddMenu(false);
     setSelectedId(n.id);
   }
 
   function deleteSelected() {
     if (!selectedNode) return;
-    onWorkflowChange?.({ ...workflow, nodes: nodes.filter(n => n.id !== selectedId), edges: edges.filter(e => e.from !== selectedId && e.to !== selectedId) });
+    commitNow({ ...workflow, nodes: nodes.filter(n => n.id !== selectedId), edges: edges.filter(e => e.from !== selectedId && e.to !== selectedId) });
     setSelectedId(null);
   }
 
@@ -600,17 +663,26 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     finally { setSaving(false); }
   }
 
+  // Kept fresh via a ref (same pattern as wheelFnRef below) so the listener is
+  // only ever attached once but never sees stale selectedNode/workflow state.
+  function onKey(e) {
+    const inField = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+    if (e.code === 'Space' && !inField) { e.preventDefault(); setSpaceHeld(true); }
+    if (e.key === 'Escape') { setConnectingFrom(null); setEditingEdge(null); setShowAddMenu(false); setEditingLabelId(null); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNode && !inField) { e.preventDefault(); deleteSelected(); }
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && !inField && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    else if (mod && !inField && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  }
+  const onKeyFnRef = useRef(null);
+  onKeyFnRef.current = onKey;
   useEffect(() => {
-    function onKey(e) {
-      if (e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) { e.preventDefault(); setSpaceHeld(true); }
-      if (e.key === 'Escape') { setConnectingFrom(null); setEditingEdge(null); setShowAddMenu(false); setEditingLabelId(null); }
-      if (e.key === 'Delete' && selectedNode && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) deleteSelected();
-    }
     function onKeyUp(e) { if (e.code === 'Space') setSpaceHeld(false); }
-    window.addEventListener('keydown', onKey);
+    const handler = (e) => onKeyFnRef.current(e);
+    window.addEventListener('keydown', handler);
     window.addEventListener('keyup', onKeyUp);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); };
-  }, [selectedNode, selectedId]);
+    return () => { window.removeEventListener('keydown', handler); window.removeEventListener('keyup', onKeyUp); };
+  }, []);
 
   // Non-passive wheel listener so e.preventDefault() actually prevents page scroll
   const wheelFnRef = useRef(null);
@@ -692,7 +764,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
           )}
 
           {!connectingFrom && nodes.length > 1 && (
-            <button onClick={() => onWorkflowChange?.({ ...workflow, nodes: applyAutoLayout(nodes, edges) })}
+            <button onClick={() => commitNow({ ...workflow, nodes: applyAutoLayout(nodes, edges) })}
               style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: '1px solid #1e1e1e', color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}
               onMouseOver={e => { e.currentTarget.style.color = '#aaa'; e.currentTarget.style.borderColor = '#333'; }}
               onMouseOut={e => { e.currentTarget.style.color = '#555'; e.currentTarget.style.borderColor = '#1e1e1e'; }}>
@@ -829,8 +901,8 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               onMouseDown={handleNodeMouseDown}
               onStartConnect={startConnect}
               onCompleteConnect={completeConnect}
-              onLabelChange={label => updateNodeLabel(node.id, label)}
-              onLabelBlur={() => setEditingLabelId(null)}
+              onLabelChange={handleLabelChange}
+              onLabelBlur={handleLabelBlur}
             />
           ))}
 

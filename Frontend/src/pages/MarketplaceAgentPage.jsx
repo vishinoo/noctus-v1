@@ -4,6 +4,7 @@ import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon, IntegrationChip, INTEGRATION_DEFS } from '../lib/integrationIcons.jsx';
+import { CardBrandMark, formatCardLabel } from '../lib/cardBrand.jsx';
 
 // ── Integration badge metadata for confirm modal ──────────────────────────────
 const BINDING_META = {
@@ -203,6 +204,7 @@ function PanZoomViewer({ workflow }) {
 // ── Confirm Transaction modal ─────────────────────────────────────────────────
 function ConfirmModal({ agent, onClose, onConfirm, installing }) {
   const [stripeConnected, setStripeConnected] = useState(null);
+  const [card, setCard] = useState(null);
 
   useEffect(() => {
     const h = e => { if (e.key === 'Escape') onClose(); };
@@ -212,9 +214,17 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
 
   useEffect(() => {
     api.get('/billing/status').then(r => {
-      setStripeConnected(!!(r.data?.subscription?.stripeCustomerId));
+      setStripeConnected(!!(r.data?.subscription?.hasPaymentMethod));
+      setCard(r.data?.card || null);
     }).catch(() => setStripeConnected(false));
   }, []);
+
+  async function connectStripe() {
+    try {
+      const { data } = await api.post('/billing/setup-card');
+      if (data.url) window.location.href = data.url;
+    } catch (err) { toast.error(err.response?.data?.error || 'Failed to start Stripe setup'); }
+  }
 
   const bindings = agent.requiredBindings || [];
 
@@ -272,7 +282,7 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
           <div style={{ padding: '14px 24px' }}>
             <div style={{ fontSize: 11, color: '#555', fontWeight: 600, marginBottom: 12 }}>Payment</div>
             <div
-              onClick={() => !stripeConnected && (window.location.href = '/billing')}
+              onClick={() => stripeConnected === false && connectStripe()}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px',
                 borderRadius: 12, background: stripeConnected ? 'rgba(52,211,153,0.06)' : '#080808',
@@ -281,11 +291,13 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? '#333' : stripeConnected ? '#34d399' : '#555'} strokeWidth="1.8" strokeLinecap="round">
-                  <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
-                </svg>
+                {card ? <CardBrandMark brand={card.brand} size={16} /> : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? '#333' : stripeConnected ? '#34d399' : '#555'} strokeWidth="1.8" strokeLinecap="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+                  </svg>
+                )}
                 <span style={{ fontSize: 12, color: stripeConnected === null ? '#444' : stripeConnected ? '#34d399' : '#666', fontWeight: 500 }}>
-                  {stripeConnected === null ? 'Checking Stripe…' : stripeConnected ? 'Stripe connected' : 'Stripe not connected'}
+                  {card ? formatCardLabel(card) : stripeConnected === null ? 'Checking payment method…' : stripeConnected ? 'Payment method connected' : 'No payment method'}
                 </span>
               </div>
               {stripeConnected === true && (

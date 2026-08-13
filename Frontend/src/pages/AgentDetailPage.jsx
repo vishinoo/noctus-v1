@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import NodeEditor from '../components/NodeEditor.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
@@ -283,6 +284,7 @@ export default function AgentDetailPage() {
     } catch (err) {
       setAgent(a => ({ ...a, status: agent.status }));
       toast.error(err.response?.data?.error || 'Toggle failed');
+      if (err.response?.data?.requiresPayment) navigate('/billing');
     }
   }
 
@@ -824,7 +826,14 @@ export default function AgentDetailPage() {
         {tab === 'Node Editor' && (
           <div style={{ height: '100%' }}>
             {workflow
-              ? <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} />
+              ? (
+                <ErrorBoundary
+                  message="The node editor hit an error. Your last saved workflow is safe — reopening will reload it fresh."
+                  onReset={() => loadAgent()}
+                >
+                  <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} />
+                </ErrorBoundary>
+              )
               : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.sub }}>Loading…</div>}
           </div>
         )}
