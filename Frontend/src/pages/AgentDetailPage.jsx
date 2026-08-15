@@ -787,7 +787,7 @@ export default function AgentDetailPage() {
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 11, fontWeight: 600, color: isConn ? '#ccc' : '#999' }}>{m?.label || b}</div>
                           <div style={{ fontSize: 9, marginTop: 2, color: isConn ? '#2a6a3a' : '#7a3030' }}>
-                            {isConn ? '✓ Connected' : '✗ Not connected'}
+                            {isConn ? '✓ Connected' : ['email', 'calendar', 'sheets'].includes(b) ? '✗ Not connected — different from signing in with Google' : '✗ Not connected'}
                           </div>
                         </div>
                         {!isConn && (

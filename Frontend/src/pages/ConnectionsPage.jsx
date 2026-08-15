@@ -448,6 +448,12 @@ function IntCard({ int, openKey, connected, disconnecting, oauthProviders, setOp
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.4 }}>
             {isConnected && int.sublabel ? int.sublabel : int.desc}
           </div>
+          {int.isGoogle && !isConnected && (
+            <div style={{ fontSize: 10, color: 'rgba(91,138,255,0.75)', lineHeight: 1.5, marginTop: 5, display: 'flex', gap: 5, alignItems: 'flex-start' }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1.5 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>Signed in with Google already? That only logs you in — Google keeps sign-in and app permissions separate, so this is a one-time extra step to let agents actually send email and manage your calendar/sheets.</span>
+            </div>
+          )}
         </div>
 
         {/* Actions */}

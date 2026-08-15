@@ -367,15 +367,25 @@ function F({ label, hint, children }) {
   );
 }
 
-function ConnectBanner({ integ, navigate }) {
+function ConnectBanner({ integ, navigate, instanceId, agentTitle }) {
+  const isEmail = ['email', 'calendar', 'sheets'].includes(integ.bindingKey);
+  function goConnect() {
+    const params = new URLSearchParams();
+    if (instanceId) params.set('returnTo', `/my-agents/${instanceId}`);
+    if (agentTitle) params.set('returnLabel', agentTitle);
+    const qs = params.toString();
+    navigate(`/connections${qs ? `?${qs}` : ''}`);
+  }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', background: '#141414', border: '1px solid #2a2a2a', borderRadius: 8, marginBottom: 10 }}>
       <BrandIcon type={integ.bindingKey} size={28} />
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 10, color: '#ccc', fontWeight: 600 }}>{integ.label}</div>
-        <div style={{ fontSize: 9, color: '#444' }}>Not connected</div>
+        <div style={{ fontSize: 9, color: '#444' }}>
+          {isEmail ? 'Not connected — separate from signing in with Google' : 'Not connected'}
+        </div>
       </div>
-      <button onClick={() => navigate('/connections')}
+      <button onClick={goConnect}
         style={{ fontSize: 10, padding: '5px 11px', borderRadius: 6, border: '1px solid #2a2a2a', background: '#111', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
         Connect →
       </button>
@@ -1233,7 +1243,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                 </F>
 
                 {/* Integration banner */}
-                {selInteg && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} />)}
+                {selInteg && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} />)}
 
                 {/* ── Twilio call/message triggers ── */}
                 {(tt === 'missed_call' || tt === 'inbound_voice' || tt === 'inbound_message') && (
@@ -1710,7 +1720,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               </F>
 
               {/* Connect / connected banner */}
-              {selInteg?.bindingKey && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} />)}
+              {selInteg?.bindingKey && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} />)}
 
               {/* AI auto-fill (Pro) */}
               {AUTOFILL_ACTION_TYPES.has(selectedNode.actionType) && (
@@ -1847,14 +1857,14 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   </F>
                   {selectedNode.config?.destination === 'sheets' && (
                     <>
-                      {!bindings['sheets'] ? <ConnectBanner integ={INTEGRATIONS.sheets} navigate={navigate} /> : <ConnectedBadge integ={INTEGRATIONS.sheets} />}
+                      {!bindings['sheets'] ? <ConnectBanner integ={INTEGRATIONS.sheets} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} /> : <ConnectedBadge integ={INTEGRATIONS.sheets} />}
                       <F label="Spreadsheet URL"><input value={selectedNode.config?.sheetId || ''} onChange={e => updateConfig('sheetId', e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." style={S.inp} /></F>
                       <F label="Sheet tab"><input value={selectedNode.config?.sheetTab || ''} onChange={e => updateConfig('sheetTab', e.target.value)} placeholder="Sheet1" style={S.inp} /></F>
                     </>
                   )}
                   {selectedNode.config?.destination === 'hubspot' && (
                     <>
-                      {!bindings['crm'] ? <ConnectBanner integ={INTEGRATIONS.crm} navigate={navigate} /> : <ConnectedBadge integ={INTEGRATIONS.crm} />}
+                      {!bindings['crm'] ? <ConnectBanner integ={INTEGRATIONS.crm} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} /> : <ConnectedBadge integ={INTEGRATIONS.crm} />}
                       <F label="Pipeline stage"><input value={selectedNode.config?.hubspotStage || ''} onChange={e => updateConfig('hubspotStage', e.target.value)} placeholder="New Lead" style={S.inp} /></F>
                       <F label="Owner (email)"><input value={selectedNode.config?.hubspotOwner || ''} onChange={e => updateConfig('hubspotOwner', e.target.value)} placeholder="sales@yourcompany.com" style={S.inp} /></F>
                     </>
@@ -1915,7 +1925,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               {/* ── Google Sheets ── */}
               {selectedNode.actionType === 'sheets' && (
                 <>
-                  {!bindings['sheets'] ? <ConnectBanner integ={INTEGRATIONS.sheets} navigate={navigate} /> : <ConnectedBadge integ={INTEGRATIONS.sheets} />}
+                  {!bindings['sheets'] ? <ConnectBanner integ={INTEGRATIONS.sheets} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} /> : <ConnectedBadge integ={INTEGRATIONS.sheets} />}
                   <F label="Spreadsheet URL"><input value={selectedNode.config?.sheetId || ''} onChange={e => updateConfig('sheetId', e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." style={S.inp} /></F>
                   <F label="Sheet tab"><input value={selectedNode.config?.sheetTab || ''} onChange={e => updateConfig('sheetTab', e.target.value)} placeholder="Sheet1" style={S.inp} /></F>
                   <F label="Row data" hint="Comma-separated column values. Use variables like {{name}}, {{email}}, {{timestamp}}.">
