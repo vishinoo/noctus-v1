@@ -663,7 +663,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
       });
     }
     if (panning && panStart.current) {
-      setViewTx(v => ({ ...v, x: panStart.current.ox + e.clientX - panStart.current.mx, y: panStart.current.oy + e.clientY - panStart.current.my }));
+      // Read the ref synchronously, now, while we know it's non-null — the
+      // updater below can run after React defers it, by which point a
+      // mouseup may have already nulled panStart.current out from under it.
+      const { ox, oy, mx, my } = panStart.current;
+      const nextX = ox + e.clientX - mx;
+      const nextY = oy + e.clientY - my;
+      setViewTx(v => ({ ...v, x: nextX, y: nextY }));
       return;
     }
     if (!dragRef.current) return;
@@ -695,7 +701,10 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   function handleCanvasMouseDown(e) {
     if (connectingFrom) return;
-    if (e.button === 1 || e.button === 0) {
+    // Middle-click always pans; left-click only pans while Space is held
+    // (matches the "Hold Space + drag to pan" hint) — a plain click on empty
+    // canvas should just deselect, not start a pan.
+    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
       e.preventDefault();
       panStart.current = { ox: viewTx.x, oy: viewTx.y, mx: e.clientX, my: e.clientY };
       setPanning(true);
