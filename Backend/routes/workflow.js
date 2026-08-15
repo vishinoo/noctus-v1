@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
-import { getAgentInstance, getExecutionLogs, getRecentActivity } from '../data/store.js';
+import { getAgentInstance, getExecutionLogs, getRecentActivity, getUser } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
+import { getCompany } from '../data/company.js';
 import { readMemory, writeMemory, listMemory, deleteMemory, clearAllMemory } from '../data/memory.js';
 import { listMcpTools, BUILTIN_MCP_TOOLS } from '../engine/mcp.js';
+import { PLANS } from './billing.js';
 import {
   runAiNode,
   runSmsNode,
@@ -17,6 +20,7 @@ import {
   runMemoryReadNode,
   runMemoryWriteNode,
   runMcpActionNode,
+  getSheetStructure,
 } from '../engine/integrations.js';
 
 export const workflowRoutes = Router();
@@ -201,6 +205,99 @@ Write ONLY the system prompt — no preamble, no explanation, no quotes. Write i
     });
     const prompt = msg.content[0]?.text?.trim() || '';
     res.json({ prompt });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- AI AUTO-FILL A NODE'S CONFIG (Pro+) ----
+// POST /api/workflow/autofill-node
+// Body: { actionType, nodeLabel, agentTitle, config }
+// For "sheets", if config.sheetId points at a spreadsheet the user has
+// already connected, this reads its REAL tabs/header row first so the AI is
+// filling in what's actually there instead of guessing column names.
+const AUTOFILL_FIELD_GUIDE = {
+  sheets:         '{"sheetTab": "...", "rowData": "comma-separated {{variable}} placeholders matching the real columns, e.g. {{name}}, {{email}}, {{timestamp}}"}',
+  email:          '{"subject": "...", "body": "...use {{variables}} for personalization, sign off appropriately"}',
+  sms:            '{"body": "under 160 characters, use {{variables}}"}',
+  slack:          '{"channel": "#...", "message": "...use {{variables}}"}',
+  calendar:       '{"title": "...", "duration": "30"}',
+  create_invoice: '{"memo": "..."}',
+  send_report:    '{"reportSubject": "...", "reportBody": "..."}',
+  tag_contact:    '{"tags": "comma-separated tag names"}',
+};
+
+workflowRoutes.post('/autofill-node', verifyToken, async (req, res) => {
+  const { actionType, nodeLabel, agentTitle, config } = req.body;
+  if (!actionType) return res.status(400).json({ error: 'actionType is required' });
+
+  const fieldGuide = AUTOFILL_FIELD_GUIDE[actionType];
+  if (!fieldGuide) return res.json({ config: {} });
+
+  try {
+    const user = await getUser(req.user.uid).catch(() => null);
+    const planId = user?.plan || 'free';
+    if (!PLANS[planId]?.canAutoFillNodes) {
+      return res.status(403).json({ error: 'AI auto-fill is a Pro feature.', upgradeRequired: true });
+    }
+
+    const [company, credentials] = await Promise.all([
+      getCompany(req.user.uid).catch(() => null),
+      getAllCredentials(req.user.uid).catch(() => ({})),
+    ]);
+
+    let sheetContext = '';
+    let groundedInRealSheet = false;
+    if (actionType === 'sheets' && config?.sheetId) {
+      const structure = await getSheetStructure(config.sheetId, credentials);
+      groundedInRealSheet = !!structure?.tabs?.length;
+      sheetContext = groundedInRealSheet
+        ? `\n\nThe connected spreadsheet actually has these tabs and header rows — use these REAL names, never invent new ones:\n` +
+          structure.tabs.map(t => `- "${t}": columns [${(structure.headerRows[t] || []).join(', ') || 'empty'}]`).join('\n')
+        : `\n\n(Could not read the connected spreadsheet's real tabs — either it isn't connected yet or the URL is wrong. Suggest a sensible generic default instead.)`;
+    }
+
+    const companyLine = company?.name || company?.industry
+      ? `Business: ${company.name || 'Unnamed'}${company.industry ? `, ${company.industry}` : ''}${company.serviceArea ? `, serving ${company.serviceArea}` : ''}.`
+      : 'No business profile on file yet — use sensible generic defaults, no placeholder brackets like "[Your Company]".';
+
+    const prompt = `You are auto-configuring one step of an automated workflow for a small business.
+
+${companyLine}
+Workflow step: "${nodeLabel || actionType}" (action type: ${actionType})${sheetContext}
+
+Reply with ONLY a JSON object (no markdown, no explanation) matching this exact shape: ${fieldGuide}`;
+
+    let raw = '';
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
+        const resp = await client.chat.completions.create({
+          model: 'llama-3.3-70b-versatile', max_tokens: 400,
+          messages: [{ role: 'user', content: prompt }],
+          response_format: { type: 'json_object' },
+        });
+        raw = resp.choices[0]?.message?.content || '';
+      } catch (e) { console.warn('[workflow] autofill Groq error:', e.message); }
+    }
+    if (!raw && process.env.ANTHROPIC_API_KEY) {
+      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+      const msg = await client.messages.create({
+        model: 'claude-haiku-4-5-20251001', max_tokens: 400,
+        messages: [{ role: 'user', content: prompt }],
+      });
+      raw = msg.content[0]?.text || '';
+    }
+    if (!raw) return res.status(503).json({ error: 'No AI provider configured.' });
+
+    let patch;
+    try {
+      patch = JSON.parse(raw.replace(/^```(?:json)?\n?|\n?```$/g, ''));
+    } catch {
+      return res.status(500).json({ error: 'AI returned invalid JSON — try again.' });
+    }
+
+    res.json({ config: patch, groundedInRealSheet });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import NodeEditor from '../components/NodeEditor.jsx';
@@ -211,7 +211,8 @@ function fmtDur(ms) {
 export default function AgentDetailPage() {
   const { instanceId } = useParams();
   const navigate = useNavigate();
-  const { markRunning, markDone } = useStore();
+  const location = useLocation();
+  const { markRunning, markDone, setNodeEditorCtx } = useStore();
 
   const [agent,          setAgent]          = useState(null);
   const [template,       setTemplate]       = useState(null);
@@ -219,11 +220,37 @@ export default function AgentDetailPage() {
   const [tab,            setTab]            = useState('Overview');
   const [running,        setRunning]        = useState(false);
   const [workflow,       setWorkflow]       = useState(null);
+  const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [knowledgeFiles, setKnowledgeFiles] = useState([]);
   const [uploading,      setUploading]      = useState(false);
   const [deletingFile,   setDeletingFile]   = useState(null);
 
   useEffect(() => { loadAgent(); loadLogs(); loadFiles(); }, [instanceId]);
+
+  // Let Indy see (and edit) the workflow currently open in the Node Editor —
+  // only while that tab is actually showing, and only this agent's.
+  useEffect(() => {
+    if (tab === 'Node Editor' && workflow) {
+      setNodeEditorCtx({ instanceId, agentTitle: agent?.title || '', workflow, selectedNodeId, setWorkflow });
+    } else {
+      setNodeEditorCtx(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, workflow, selectedNodeId, instanceId, agent?.title]);
+  useEffect(() => () => setNodeEditorCtx(null), []);
+
+  // Land here after being sent to Connections mid-setup — surface the result
+  // and refresh so the newly-connected binding shows up right away.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const success = params.get('success');
+    const error   = params.get('error');
+    if (!success && !error) return;
+    if (success) { toast.success('Connected! Your agent is ready.'); loadAgent(); }
+    if (error)   toast.error('Connection was cancelled or failed — try again from the Connections page.');
+    navigate(location.pathname, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
 
   async function loadAgent() {
     try {
@@ -346,6 +373,17 @@ export default function AgentDetailPage() {
   const th        = CAT_THEME[cat] || DEFAULT_THEME;
   const reqB      = template?.requiredBindings || [];
   const missB     = reqB.filter(b => !agent.bindings?.[b]);
+
+  // Sends the user to Connections and back here automatically once they're
+  // done — instead of stranding them on a generic page they have to navigate
+  // away from manually.
+  function goToConnections() {
+    const params = new URLSearchParams({
+      returnTo: `/my-agents/${instanceId}`,
+      returnLabel: agent.title || 'this agent',
+    });
+    navigate(`/connections?${params.toString()}`);
+  }
   const totalRuns = agent.kpiData?.executions || 0;
   const succCount = logs.filter(l => l.success).length;
   const failCount = logs.filter(l => !l.success).length;
@@ -421,7 +459,7 @@ export default function AgentDetailPage() {
           <span style={{ fontSize: 11, color: '#fbbf24', flex: 1 }}>
             Connect {missB.map(b => BINDING_META[b]?.label || b).join(' and ')} to enable runs
           </span>
-          <button onClick={() => navigate('/connections')}
+          <button onClick={goToConnections}
             style={{ fontSize: 10, padding: '4px 11px', borderRadius: 6, background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.22)', color: '#fbbf24', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0 }}>
             Set up →
           </button>
@@ -526,7 +564,7 @@ export default function AgentDetailPage() {
               {/* Total Runs */}
               <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.blue, opacity: .06, filter: 'blur(22px)' }} />
-                <div style={{ fontSize: 10, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase', fontSize: 9 }}>Total Runs</div>
+                <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Total Runs</div>
                 <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, marginBottom: 10 }}>{totalRuns.toLocaleString()}</div>
                 <Spark data={totCounts.slice(-7)} color={T.blue} height={26} />
                 <div style={{ fontSize: 10, color: T.sub, marginTop: 8 }}>{thisWeek} this week</div>
@@ -753,7 +791,7 @@ export default function AgentDetailPage() {
                           </div>
                         </div>
                         {!isConn && (
-                          <button onClick={() => navigate('/connections')}
+                          <button onClick={goToConnections}
                             style={{ fontSize: 9, padding: '4px 10px', borderRadius: 8, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: T.red, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, transition: 'background .15s' }}
                             onMouseOver={e => e.currentTarget.style.background='rgba(248,113,113,0.16)'}
                             onMouseOut={e => e.currentTarget.style.background='rgba(248,113,113,0.08)'}>
@@ -836,7 +874,7 @@ export default function AgentDetailPage() {
                   message="The node editor hit an error. Your last saved workflow is safe — reopening will reload it fresh."
                   onReset={() => loadAgent()}
                 >
-                  <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} />
+                  <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} agentTitle={agent?.title || ''} onSelectionChange={setSelectedNodeId} />
                 </ErrorBoundary>
               )
               : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.sub }}>Loading…</div>}

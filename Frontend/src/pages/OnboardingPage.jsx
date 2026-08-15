@@ -187,6 +187,30 @@ function SparkStyleCard({ spark, selected, onClick }) {
         )}
       </div>
 
+      {/* Outcome — the result this spark actually sells, front and center */}
+      {spark.outcome && (
+        <div style={{ margin: '8px 10px 0', padding: '8px 9px', borderRadius: 8, background: `linear-gradient(${th.g})` }}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1.5, opacity: 0.9 }}>
+              <path d="M13 2L3 14h9l-2 8L21 10h-9z" />
+            </svg>
+            <p style={{ margin: 0, fontSize: 10.5, fontWeight: 600, color: '#fff', lineHeight: 1.4 }}>{spark.outcome}</p>
+          </div>
+        </div>
+      )}
+
+      {/* KPIs this spark moves */}
+      {(spark.kpiLabels || []).length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '7px 10px 0' }}>
+          {spark.kpiLabels.map((kpi, i) => (
+            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 8.5, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.18)', color: '#4cd97a' }}>
+              <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round"><path d="M23 6l-9.5 9.5-5-5L1 18" /><path d="M17 6h6v6" /></svg>
+              {kpi}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Description */}
       <div style={{ padding: '8px 10px 6px' }}>
         <p style={{ margin: '0 0 6px', fontSize: 9.5, color: 'rgba(255,255,255,0.3)', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -216,7 +240,10 @@ function SparkStyleCard({ spark, selected, onClick }) {
                 <div style={{ width: 16, height: 16, borderRadius: 4, background: agTh.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <AgentSvgIcon category={agent.category} size={8} color="#fff" />
                 </div>
-                <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
+                <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{agent.title}</span>
+                {agent.timeSaved && (
+                  <span style={{ fontSize: 8, color: 'rgba(76,217,122,0.6)', flexShrink: 0, whiteSpace: 'nowrap' }}>saves {agent.timeSaved}</span>
+                )}
               </div>
             );
           })}
@@ -501,9 +528,9 @@ export default function OnboardingPage() {
             {/* ── STEP 1: Meet your sparks ── */}
             {step === 1 && (
               <div className="step-enter">
-                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 6, color: '#fff' }}>Meet your team</h1>
+                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 6, color: '#fff' }}>Here's what changes</h1>
                 <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 20 }}>
-                  {sparks.length} spark bundles selected for your business. Each bundle deploys a group of pre-configured agents.
+                  {sparks.length} bundle{sparks.length !== 1 ? 's' : ''} picked for your business — each one is a concrete result, not just a list of agents. Deselect anything that doesn't fit.
                 </p>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10, marginBottom: 20 }}>

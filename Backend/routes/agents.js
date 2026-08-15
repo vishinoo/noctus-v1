@@ -90,7 +90,16 @@ agentRoutes.get('/builtin', (req, res) => {
 
 agentRoutes.get('/sparks', (req, res) => {
   res.set('Cache-Control', 'public, max-age=3600');
-  res.json({ sparks: SPARKS });
+  // Minor KPI chips for Discover — aggregated from the real kpis[] on each
+  // spark's constituent agents, the same way onboarding's spark cards do it.
+  const enriched = SPARKS.map(spark => {
+    const agents = (spark.agentIds || []).map(id => BUILTIN_AGENTS.find(a => a.id === id)).filter(Boolean);
+    const kpiLabels = [...new Set(agents.flatMap(a => a.kpis || []))]
+      .map(k => k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
+      .slice(0, 3);
+    return { ...spark, kpiLabels };
+  });
+  res.json({ sparks: enriched });
 });
 
 // ── Marketplace ───────────────────────────────────────────────────────────────
@@ -100,9 +109,10 @@ agentRoutes.get('/marketplace', async (req, res) => {
     const userPublished = await getMarketplaceAgents();
     const all = [...BUILTIN_AGENTS.map(a => ({ ...a, isBuiltin: true })), ...userPublished];
 
-    const { category, search } = req.query;
+    const { category, search, tag } = req.query;
     let results = all;
     if (category && category !== 'All') results = results.filter(a => a.category === category);
+    if (tag) results = results.filter(a => (a.tags || []).some(t => t.toLowerCase() === tag.toLowerCase()));
     if (search) {
       const q = search.toLowerCase();
       results = results.filter(a =>

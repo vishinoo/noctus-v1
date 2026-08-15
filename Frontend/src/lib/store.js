@@ -41,6 +41,13 @@ export const useStore = create(
         delete next[instanceId];
         return { runningAgents: next };
       }),
+
+      // Whichever agent's Node Editor is currently open (ephemeral — never
+      // persisted). Lets Indy see and edit the workflow the user is looking
+      // at right now instead of only being able to talk about it.
+      // Shape: { instanceId, agentTitle, workflow, selectedNodeId, setWorkflow } | null
+      nodeEditorCtx: null,
+      setNodeEditorCtx: (ctx) => set({ nodeEditorCtx: ctx }),
     }),
     {
       name: 'noctus-store',

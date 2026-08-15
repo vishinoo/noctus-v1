@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import NodeEditor from '../components/NodeEditor.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 
 const CATEGORIES = ['Sales', 'Communication', 'Finance', 'Marketing', 'Support', 'E-Commerce', 'Reputation', 'HR', 'Analytics', 'Strategy', 'Scheduling', 'Content', 'Operations', 'CX'];
 
@@ -238,7 +239,12 @@ export default function PublishPage() {
           </div>
         </div>
         <div style={{ flex: 1, overflow: 'hidden' }}>
-          <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} />
+          <ErrorBoundary
+            message="The node editor hit an error. Your work isn't lost — go back and re-enter the editor to reload it fresh."
+            onReset={() => setStep(0)}
+          >
+            <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} />
+          </ErrorBoundary>
         </div>
       </div>
     );

@@ -57,7 +57,17 @@ export const indyRoutes = Router();
 // Static catalog string — built once at startup, not per-request
 const AGENT_CATALOG_STRING = BUILTIN_AGENTS.slice(0, 60).map(a => `${a.id} | ${a.title} | ${a.category}`).join('\n');
 
-function buildSystemPrompt(company, agents, sparks, goals) {
+// Compact, token-frugal summary of one node — full text fields get truncated
+// since the model only needs enough to recognize which node the user means
+// and what it currently says, not the whole prompt verbatim.
+function summarizeNode(n) {
+  const kind = n.promptType || n.actionType || n.conditionType || n.triggerType || '';
+  const text = n.config?.simpleDesc || n.config?.script || n.config?.style || '';
+  const snippet = text ? ` — "${text.slice(0, 120)}${text.length > 120 ? '…' : ''}"` : '';
+  return `  ${n.id} (${n.type}${kind ? `/${kind}` : ''}) "${n.label}"${snippet}`;
+}
+
+function buildSystemPrompt(company, agents, sparks, goals, openAgent) {
   const agentCatalog = AGENT_CATALOG_STRING;
 
   const lines = [
@@ -80,6 +90,7 @@ function buildSystemPrompt(company, agents, sparks, goals) {
     '- create_goal: { type, objective: string }',
     '- navigate: { type, to: string } — e.g. "/my-agents", "/discover", "/connections"',
     '- run_agent: { type, instanceId: string }',
+    '- edit_node: { type, instanceId, nodeId, label?: string, config?: object } — ONLY valid when a CURRENTLY OPEN IN NODE EDITOR section appears below, and instanceId/nodeId must match exactly what\'s shown there. Directly rewrites that node. For an AI node, set config: {"simpleDesc": "...", "script": "..."} — simpleDesc is the plain-language description, script is the actual instructions the AI reads (write both, in the same voice as the user\'s request). For other node types, set whatever config fields fit (e.g. {"body": "..."} for an email/sms action). Never invent a nodeId that isn\'t listed.',
     '',
     '=== WHEN TO USE EACH CREATION TYPE ===',
     'quick_create: User says "make me an agent", "create an agent", "build an agent for X" — they want a brand-new custom AI workflow. Include the full description as prompt.',
@@ -123,6 +134,16 @@ function buildSystemPrompt(company, agents, sparks, goals) {
     for (const s of sparks) {
       lines.push(`${s.id}: ${s.title} — ${s.description?.slice(0, 80)}`);
     }
+    lines.push('');
+  }
+
+  if (openAgent?.instanceId && Array.isArray(openAgent.nodes)) {
+    lines.push('=== CURRENTLY OPEN IN NODE EDITOR ===');
+    lines.push(`Agent: "${openAgent.agentTitle}" (instanceId: ${openAgent.instanceId})`);
+    if (openAgent.selectedNodeId) lines.push(`User currently has this node selected: ${openAgent.selectedNodeId}`);
+    lines.push('Nodes:');
+    for (const n of openAgent.nodes) lines.push(summarizeNode(n));
+    lines.push('The user can see this canvas right now — when they say "this node" or "the one I have open", they mean the selected node above. You can rewrite any node here with edit_node.');
   }
 
   return lines.join('\n');
@@ -147,10 +168,17 @@ function parseActions(reply) {
 }
 
 indyRoutes.post('/chat', verifyToken, async (req, res) => {
-  const { messages } = req.body;
+  const { messages, context } = req.body;
   if (!Array.isArray(messages) || !messages.length) {
     return res.status(400).json({ error: 'messages array required' });
   }
+  // Cap the open-node-editor payload so a huge workflow can't blow the prompt budget
+  const openAgent = context?.openAgent?.instanceId ? {
+    instanceId:     String(context.openAgent.instanceId).slice(0, 100),
+    agentTitle:     String(context.openAgent.agentTitle || '').slice(0, 200),
+    selectedNodeId: context.openAgent.selectedNodeId ? String(context.openAgent.selectedNodeId).slice(0, 100) : null,
+    nodes: Array.isArray(context.openAgent.nodes) ? context.openAgent.nodes.slice(0, 40) : [],
+  } : null;
   for (const m of messages) {
     if (!['user', 'assistant'].includes(m?.role)) return res.status(400).json({ error: 'Invalid message role' });
     if (typeof m.content !== 'string') return res.status(400).json({ error: 'Message content must be a string' });
@@ -173,7 +201,7 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
 
     const planLimits = PLANS[planId] || PLANS.free;
 
-    const systemPrompt = buildSystemPrompt(company, agents, SPARKS, goals);
+    const systemPrompt = buildSystemPrompt(company, agents, SPARKS, goals, openAgent);
 
     // Trim to last 12 messages to keep context manageable
     const trimmed = messages.slice(-12);
@@ -230,6 +258,18 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
     }
 
     let { text, actions } = parseActions(rawReply);
+
+    // edit_node only makes sense against the workflow that was actually sent
+    // as context — reject anything targeting a different agent or a nodeId
+    // that doesn't exist, in case the model hallucinates one.
+    if (openAgent) {
+      const validNodeIds = new Set(openAgent.nodes.map(n => n.id));
+      actions = actions.filter(a =>
+        a.type !== 'edit_node' || (a.instanceId === openAgent.instanceId && validNodeIds.has(a.nodeId))
+      );
+    } else {
+      actions = actions.filter(a => a.type !== 'edit_node');
+    }
 
     // quick_create (full custom-agent builder) stays a Pro+ feature
     if (!planLimits.canQuickCreate) {

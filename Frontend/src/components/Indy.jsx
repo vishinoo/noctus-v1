@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import api from '../lib/api.js';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useStore } from '../lib/store.js';
 
 const GREETINGS = [
   "Your team is working. What's the priority?",
@@ -307,6 +308,7 @@ export default function Indy() {
   const inputRef = useRef(null);
   const navigate = useNavigate();
   const { step: thinkStep, elapsed: thinkElapsed } = useThinkingProgress(loading);
+  const nodeEditorCtx = useStore(s => s.nodeEditorCtx);
 
   useAutoScroll(scrollRef, [messages, loading]);
 
@@ -327,7 +329,19 @@ export default function Indy() {
 
     const startTime = Date.now();
     try {
-      const { data } = await api.post('/indy/chat', { messages: newMessages });
+      const context = nodeEditorCtx ? {
+        openAgent: {
+          instanceId: nodeEditorCtx.instanceId,
+          agentTitle: nodeEditorCtx.agentTitle,
+          selectedNodeId: nodeEditorCtx.selectedNodeId,
+          nodes: (nodeEditorCtx.workflow?.nodes || []).map(n => ({
+            id: n.id, type: n.type, label: n.label,
+            promptType: n.promptType, actionType: n.actionType, conditionType: n.conditionType, triggerType: n.triggerType,
+            config: n.config,
+          })),
+        },
+      } : undefined;
+      const { data } = await api.post('/indy/chat', { messages: newMessages, context });
       const elapsed = Date.now() - startTime;
       if (elapsed < TOTAL_THINK_MS) await new Promise(r => setTimeout(r, TOTAL_THINK_MS - elapsed));
       setMessages(prev => [...prev, { role: 'assistant', content: data.reply, rateLimited: data.rateLimited }]);
@@ -337,7 +351,7 @@ export default function Indy() {
     } finally {
       setLoading(false);
     }
-  }, [messages, input]);
+  }, [messages, input, nodeEditorCtx]);
 
   async function executeAction(action) {
     setPendingActions([]);
@@ -385,6 +399,23 @@ export default function Indy() {
         } catch (err) { toast.error(err.response?.data?.error || 'Failed to deploy workers'); }
         finally { setDeploying(false); }
         break;
+      case 'edit_node': {
+        const ctx = useStore.getState().nodeEditorCtx;
+        if (!ctx || ctx.instanceId !== action.instanceId) {
+          toast.error('Open that agent\'s Node Editor first, then ask again');
+          break;
+        }
+        ctx.setWorkflow(wf => ({
+          ...wf,
+          nodes: (wf.nodes || []).map(n => n.id !== action.nodeId ? n : {
+            ...n,
+            ...(action.label !== undefined ? { label: action.label } : {}),
+            config: { ...n.config, ...(action.config || {}) },
+          }),
+        }));
+        toast.success('Node updated — hit Save when you\'re happy with it');
+        break;
+      }
       case 'quick_create':
         try {
           setDeploying(true);

@@ -133,7 +133,7 @@ function GradBarChart({ data, labels, color = T.blue, accentLast = true }) {
       </svg>
       <div style={{ display: 'flex', marginTop: 4 }}>
         {labels.map((l, i) => (
-          <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 9, color: T.sub,
+          <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 9,
             fontWeight: i === labels.length - 1 ? 600 : 400, color: i === labels.length - 1 ? T.blue : T.sub }}>
             {l}
           </div>

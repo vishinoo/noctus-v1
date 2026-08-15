@@ -234,16 +234,20 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
     // Fallback: use first 3 sparks if AI returned nothing valid
     const baseSparks = resolvedSparks.length > 0 ? resolvedSparks.slice(0, 5) : SPARKS.slice(0, 3);
 
-    // Enrich each spark with preview of the agents inside it
+    // Enrich each spark with preview of the agents inside it, plus the concrete
+    // business outcome and the KPIs it moves — this is what actually gets shown
+    // to the owner when picking sparks, so it needs to sell the result, not just
+    // list agent names.
     const sparks = baseSparks.map(spark => {
-      const agentPreviews = (spark.agentIds || [])
-        .slice(0, 5)
-        .map(id => {
-          const a = BUILTIN_AGENTS.find(ag => ag.id === id);
-          return a ? { id: a.id, title: a.title, category: a.category } : null;
-        })
-        .filter(Boolean);
-      return { ...spark, agentPreviews };
+      const agents = (spark.agentIds || []).map(id => BUILTIN_AGENTS.find(ag => ag.id === id)).filter(Boolean);
+      const agentPreviews = agents.slice(0, 5).map(a => ({
+        id: a.id, title: a.title, category: a.category,
+        timeSaved: a.timeSaved || null, revenueImpact: a.revenueImpact || null,
+      }));
+      const kpiLabels = [...new Set(agents.flatMap(a => a.kpis || []))]
+        .map(k => k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
+        .slice(0, 4);
+      return { ...spark, agentPreviews, kpiLabels };
     });
 
     res.json({ brain: { ...result, sparks } });

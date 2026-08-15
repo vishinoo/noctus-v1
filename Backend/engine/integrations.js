@@ -804,37 +804,95 @@ function buildEmailBody(node, context) {
 
 // ---- GOOGLE SHEETS ----
 
+// Accepts either a bare spreadsheet ID or a full Google Sheets URL (the node
+// editor's "Spreadsheet URL" field expects a pasted URL) and returns the ID.
+function extractSpreadsheetId(raw) {
+  if (!raw) return null;
+  const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return match ? match[1] : raw.trim();
+}
+
+function buildSheetsAuth(creds) {
+  if (creds.serviceAccountKey) {
+    return new google.auth.GoogleAuth({
+      credentials: JSON.parse(creds.serviceAccountKey),
+      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+    });
+  }
+  const auth = new google.auth.OAuth2();
+  auth.setCredentials({ access_token: creds.accessToken, refresh_token: creds.refreshToken });
+  return auth;
+}
+
+// Reads the real tab names and header row of a spreadsheet the user already
+// connected — used to ground AI auto-fill in what's actually there instead of
+// guessing column names blind. Returns null if not connected / not reachable.
+export async function getSheetStructure(spreadsheetIdOrUrl, credentials) {
+  const creds = credentials.sheets || credentials.crm || credentials.data_sources;
+  if (!creds?.serviceAccountKey && !creds?.accessToken) return null;
+  const spreadsheetId = extractSpreadsheetId(spreadsheetIdOrUrl);
+  if (!spreadsheetId) return null;
+
+  try {
+    const sheets = google.sheets({ version: 'v4', auth: buildSheetsAuth(creds) });
+    const meta = await sheets.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties.title' });
+    const tabs = (meta.data.sheets || []).map(s => s.properties.title);
+    const headerRows = {};
+    for (const tab of tabs.slice(0, 5)) {
+      try {
+        const r = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A1:J1` });
+        headerRows[tab] = r.data.values?.[0] || [];
+      } catch { headerRows[tab] = []; }
+    }
+    return { tabs, headerRows };
+  } catch {
+    return null;
+  }
+}
+
 export async function runSheetsNode(node, context, credentials) {
   const creds = credentials.sheets || credentials.crm || credentials.data_sources;
   if (!creds?.serviceAccountKey && !creds?.accessToken) {
     throw new Error('Google Sheets credentials not configured.');
   }
 
-  let auth;
-  if (creds.serviceAccountKey) {
-    auth = new google.auth.GoogleAuth({
-      credentials: JSON.parse(creds.serviceAccountKey),
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-  } else {
-    auth = new google.auth.OAuth2();
-    auth.setCredentials({ access_token: creds.accessToken, refresh_token: creds.refreshToken });
-  }
-
-  const sheets = google.sheets({ version: 'v4', auth });
-  const spreadsheetId = creds.spreadsheetId || node.config?.spreadsheetId;
+  const sheets = google.sheets({ version: 'v4', auth: buildSheetsAuth(creds) });
+  const spreadsheetId = extractSpreadsheetId(creds.spreadsheetId || node.config?.sheetId || node.config?.spreadsheetId);
   if (!spreadsheetId) throw new Error('No spreadsheetId configured. Add it to your Sheets credentials or node config.');
 
-  const sheetName = node.config?.sheetName || 'Sheet1';
+  const sheetName = node.config?.sheetTab || node.config?.sheetName || 'Sheet1';
   const trigger = context.triggerPayload || {};
 
-  // Build a row from context data
-  const row = [
-    new Date().toISOString(),
-    trigger.callerNumber || trigger.email || trigger.name || '',
-    trigger.body || trigger.text || '',
-    JSON.stringify(trigger),
-  ];
+  // A user-defined row template (comma-separated {{variable}} placeholders)
+  // takes priority; fall back to the generic shape for agents installed
+  // before this field existed.
+  const row = node.config?.rowData
+    ? resolveVars(node.config.rowData, context).split(',').map(s => s.trim())
+    : [
+        new Date().toISOString(),
+        trigger.callerNumber || trigger.email || trigger.name || '',
+        trigger.body || trigger.text || '',
+        JSON.stringify(trigger),
+      ];
+
+  // "Update existing row" looks up the first row whose column A matches the
+  // trigger's email/identifier and overwrites it; anything else (or no match
+  // found) appends a new row.
+  if (node.config?.sheetsAction === 'update') {
+    const lookupValue = trigger.email || trigger.callerNumber || trigger.name || '';
+    if (lookupValue) {
+      const existing = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${sheetName}!A:A` });
+      const colA = existing.data.values || [];
+      const rowIdx = colA.findIndex(r => r[0] === lookupValue);
+      if (rowIdx !== -1) {
+        const range = `${sheetName}!A${rowIdx + 1}:${String.fromCharCode(65 + row.length - 1)}${rowIdx + 1}`;
+        await sheets.spreadsheets.values.update({
+          spreadsheetId, range, valueInputOption: 'USER_ENTERED', requestBody: { values: [row] },
+        });
+        return { updatedRange: range, rowsUpdated: 1 };
+      }
+    }
+  }
 
   const response = await sheets.spreadsheets.values.append({
     spreadsheetId,

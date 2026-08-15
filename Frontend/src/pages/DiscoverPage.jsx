@@ -56,15 +56,6 @@ function getChips(agent) {
   return chips.slice(0, 3);
 }
 
-function extractKpis(outcome) {
-  if (!outcome) return [];
-  return outcome
-    .split(/\.\s+/)
-    .map(s => s.trim().replace(/\.$/, ''))
-    .filter(s => s.length > 8 && s.length < 72)
-    .slice(0, 3);
-}
-
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DiscoverPage() {
   const [agents,    setAgents]    = useState([]);
@@ -72,6 +63,7 @@ export default function DiscoverPage() {
   const [loading,   setLoading]   = useState(true);
   const [search,    setSearch]    = useState('');
   const [category,  setCategory]  = useState('All');
+  const [soloOnly,  setSoloOnly]  = useState(false);
   const [activeTab, setActiveTab] = useState('agents');
   const [canScrollLeft,  setCanScrollLeft]  = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -79,7 +71,7 @@ export default function DiscoverPage() {
   const catRefs = useRef({});
   const catScrollRef = useRef(null);
 
-  useEffect(() => { load(); }, [search, category]);
+  useEffect(() => { load(); }, [search, category, soloOnly]);
 
   function updateCatScrollState() {
     const el = catScrollRef.current;
@@ -104,6 +96,7 @@ export default function DiscoverPage() {
       const params = {};
       if (search)              params.search   = search;
       if (category !== 'All') params.category = category;
+      if (soloOnly)            params.tag      = 'solo';
       const [agentRes, sparkRes] = await Promise.allSettled([
         api.get('/agents/marketplace', { params }),
         api.get('/agents/sparks'),
@@ -115,6 +108,7 @@ export default function DiscoverPage() {
   }
 
   const visibleSparks = sparks.filter(s => {
+    if (soloOnly && !(s.tags || []).some(t => t.toLowerCase() === 'solo')) return false;
     if (search) return (
       s.title.toLowerCase().includes(search.toLowerCase()) ||
       s.description.toLowerCase().includes(search.toLowerCase()) ||
@@ -220,6 +214,20 @@ export default function DiscoverPage() {
               color: category === 'All' ? '#000' : 'rgba(255,255,255,0.45)',
             }}
           >All</button>
+
+          <button
+            onClick={() => setSoloOnly(v => !v)}
+            className="cat-pill"
+            title="Built specifically for one-person businesses and freelancers"
+            style={{
+              flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20,
+              fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
+              fontWeight: soloOnly ? 600 : 500,
+              border: `1px solid ${soloOnly ? 'rgba(76,217,122,0.4)' : '#1a1a1a'}`,
+              background: soloOnly ? 'rgba(76,217,122,0.12)' : 'transparent',
+              color: soloOnly ? '#4cd97a' : 'rgba(255,255,255,0.45)',
+            }}
+          >🌱 Solopreneur</button>
 
           <div style={{ width: 1, height: 16, background: '#1a1a1a', flexShrink: 0 }} />
 
@@ -451,8 +459,19 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
           fontSize: 10, color: '#555', lineHeight: 1.5,
           overflow: 'hidden', display: '-webkit-box',
           WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-          flex: 1, marginBottom: 10,
+          flex: 1, marginBottom: 8,
         }}>{spark.description}</div>
+
+        {spark.kpiLabels?.length > 0 && (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 10 }}>
+            {spark.kpiLabels.slice(0, 2).map(kpi => (
+              <span key={kpi} style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 8.5, fontWeight: 700, color: '#4cd97a' }}>
+                <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+                {kpi}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 }}>

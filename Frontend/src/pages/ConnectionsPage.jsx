@@ -383,7 +383,7 @@ function PlatformCard({ feature }) {
 }
 
 // ── Integration card ──────────────────────────────────────────────────────────
-function IntCard({ int, openKey, connected, disconnecting, oauthProviders, setOpenKey, setConnected, setRequiredKeys, onDisconnect, isRequired }) {
+function IntCard({ int, openKey, connected, disconnecting, oauthProviders, setOpenKey, setConnected, setRequiredKeys, onDisconnect, isRequired, returnTo }) {
   const [shopDomain, setShopDomain] = useState('');
   const isOpen = openKey === int.key;
   const isConnected = int.subKeys
@@ -399,9 +399,11 @@ function IntCard({ int, openKey, connected, disconnecting, oauthProviders, setOp
 
   async function handleOAuth() {
     try {
-      const params = int.shopifyOAuth && shopDomain
-        ? `?shopDomain=${encodeURIComponent(shopDomain.trim())}` : '';
-      const { data } = await api.get(`/oauth/${oauthKey}/url${params}`);
+      const params = new URLSearchParams();
+      if (int.shopifyOAuth && shopDomain) params.set('shopDomain', shopDomain.trim());
+      if (returnTo) params.set('returnTo', returnTo);
+      const qs = params.toString();
+      const { data } = await api.get(`/oauth/${oauthKey}/url${qs ? `?${qs}` : ''}`);
       window.location.href = data.url;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not start login flow');
@@ -549,6 +551,8 @@ export default function ConnectionsPage() {
   const navigate  = useNavigate();
   const location  = useLocation();
   const isSetupMode = new URLSearchParams(location.search).get('setup') === 'true';
+  const returnTo    = new URLSearchParams(location.search).get('returnTo');
+  const returnLabel = new URLSearchParams(location.search).get('returnLabel');
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -639,16 +643,25 @@ export default function ConnectionsPage() {
   const cardProps = {
     openKey, connected, disconnecting, oauthProviders,
     setOpenKey, setConnected, setRequiredKeys,
-    onDisconnect: handleDisconnect,
+    onDisconnect: handleDisconnect, returnTo,
   };
 
   return (
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#050506' }}>
       {/* Header */}
       <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+        {returnTo && (
+          <button onClick={() => navigate(returnTo)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, marginBottom: 8 }}
+            onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
+            <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
+            Back to {returnLabel || 'agent'}
+          </button>
+        )}
         <h1 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 3px' }}>Connections</h1>
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>
-          Connect your tools — agents activate automatically once you link what they need.
+          {returnTo
+            ? `Connect what ${returnLabel || 'this agent'} needs — you'll come right back here once it's linked.`
+            : 'Connect your tools — agents activate automatically once you link what they need.'}
         </div>
       </div>
 

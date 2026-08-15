@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import { IntegrationIcon as BrandIcon } from '../lib/integrationIcons.jsx';
+import { useStore } from '../lib/store.js';
+
+// Action types the Pro "Auto-fill with AI" button knows how to fill —
+// mirrors AUTOFILL_FIELD_GUIDE on the backend.
+const AUTOFILL_ACTION_TYPES = new Set(['sheets', 'email', 'sms', 'slack', 'calendar', 'create_invoice', 'send_report', 'tag_contact']);
 
 // ── Layout constants ───────────────────────────────────────────────────────────
 const NODE_W = 190;
@@ -21,6 +26,8 @@ const NODE_COSTS = {
   escalate: 0, wait: 0, memory_write: 0, memory_read: 0, rss_fetch: 0, generic: 0,
   cron_hourly: 0, sheets_row_added: 0, stripe_payment: 0, hubspot_deal_changed: 0, new_contact_added: 0,
   voice_call: 0.02, hubspot_deal: 0, create_invoice: 0, tag_contact: 0, send_report: 0,
+  cron_monthly: 0, cron_daily_check: 0, cron_daily_schedule: 0, cron_midweek: 0,
+  accounting: 0, phone: 0.0075, mcp: 0.001, agent: 0.005, assign: 0, social_post: 0,
 };
 function nodeRunCost(n) {
   if (n.type === 'trigger') return NODE_COSTS[n.triggerType] || 0;
@@ -57,6 +64,17 @@ const INTEGRATIONS = {
   create_invoice:{ label: 'QuickBooks',    color: '#2CA01C', icon: null,                  bindingKey: 'accounting', svgPaths: ['M12 1v22M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6'] },
   tag_contact:  { label: 'Tag Contact',    color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z','M7 7h.01'] },
   send_report:  { label: 'Report',         color: '#3B82F6', icon: null,                  bindingKey: null,      svgPaths: ['M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z','M14 2v6h6','M16 13H8'] },
+  accounting:   { label: 'QuickBooks',     color: '#2CA01C', icon: null,                  bindingKey: 'accounting', svgPaths: ['M12 1v22M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6'] },
+  phone:        { label: 'Twilio',         color: '#F22F46', icon: null,                  bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
+  mcp:          { label: 'MCP Tool',       color: '#FF8C42', icon: null,                  bindingKey: null,      svgPaths: ['M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z'] },
+  agent:        { label: 'Sub-Agent',      color: '#A070E0', icon: null,                  bindingKey: null,      svgPaths: ['M12 8V4H8','M4 8h16v10a2 2 0 01-2 2H6a2 2 0 01-2-2z','M2 14h2m16 0h2','M9 18v-2m6 2v-2'] },
+  memory_write: { label: 'Memory',         color: '#F5B942', icon: null,                  bindingKey: null,      svgPaths: ['M6 2h9l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z','M14 2v5h5','M9 15h6','M9 11h6'] },
+  memory_read:  { label: 'Memory',         color: '#F5B942', icon: null,                  bindingKey: null,      svgPaths: ['M4 19.5A2.5 2.5 0 016.5 17H20','M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z'] },
+  web_search:   { label: 'Web Search',     color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M11 20A7 7 0 1111 6a7 7 0 000 14z','M21 21l-4.35-4.35'] },
+  web_fetch:    { label: 'HTTP Request',   color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M12 2a10 10 0 100 20 10 10 0 000-20z','M2 12h20','M12 2a15 15 0 010 20','M12 2a15 15 0 000 20'] },
+  rss_fetch:    { label: 'RSS Feed',       color: '#F97316', icon: null,                  bindingKey: null,      svgPaths: ['M4 11a9 9 0 019 9','M4 4a16 16 0 0116 16','M5 19a1 1 0 100-2 1 1 0 000 2z'] },
+  assign:       { label: 'Team Assign',    color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2','M9 11a4 4 0 100-8 4 4 0 000 8z','M23 21v-2a4 4 0 00-3-3.87','M16 3.13a4 4 0 010 7.75'] },
+  social_post:  { label: 'Social Post',    color: '#9B59B6', icon: null,                  bindingKey: 'social_accounts', svgPaths: ['M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z'] },
 };
 
 // What integration does each trigger type need?
@@ -79,8 +97,12 @@ const PALETTE_GROUPS = [
     group: 'Triggers', color: '#2d6ab8', open: true,
     items: [
       { triggerType: 'cron_hourly',            label: 'Hourly Schedule',    emoji: '⏱' },
-      { triggerType: 'cron_daily',             label: 'Daily Schedule',     emoji: '⏰' },
-      { triggerType: 'cron_weekly',            label: 'Weekly Schedule',    emoji: '📅' },
+      { triggerType: 'cron_daily',              label: 'Daily Schedule',     emoji: '⏰' },
+      { triggerType: 'cron_daily_check',        label: 'Daily Check (9am)',  emoji: '🌅' },
+      { triggerType: 'cron_daily_schedule',     label: 'Daily (10am)',       emoji: '🗓' },
+      { triggerType: 'cron_weekly',             label: 'Weekly Schedule',    emoji: '📅' },
+      { triggerType: 'cron_midweek',            label: 'Midweek (Wed 8am)',  emoji: '📆' },
+      { triggerType: 'cron_monthly',            label: 'Monthly Schedule',   emoji: '🗓️' },
       { triggerType: 'email_received',         label: 'Email Received',     emoji: '📧' },
       { triggerType: 'missed_call',            label: 'Missed Call',        emoji: '📞' },
       { triggerType: 'inbound_message',        label: 'SMS / Chat',         emoji: '💬' },
@@ -138,6 +160,11 @@ const PALETTE_GROUPS = [
       { actionType: 'memory_write',  label: 'Save Memory',     emoji: '💾' },
       { actionType: 'memory_read',   label: 'Read Memory',     emoji: '📚' },
       { actionType: 'rss_fetch',     label: 'RSS Feed',        emoji: '📰' },
+      { actionType: 'mcp',           label: 'MCP Tool',        emoji: '🔌' },
+      { actionType: 'accounting',    label: 'Accounting',      emoji: '📒' },
+      { actionType: 'agent',         label: 'Call Sub-Agent',  emoji: '🤖' },
+      { actionType: 'assign',        label: 'Assign to Team',  emoji: '🧑‍💼' },
+      { actionType: 'social_post',   label: 'Social Post',     emoji: '📣' },
     ],
   },
 ];
@@ -182,7 +209,10 @@ function pillColor(text) {
 
 // ── NodeBox ───────────────────────────────────────────────────────────────────
 // Memoized so dragging one node doesn't re-render every other node on the canvas.
-const NodeBox = React.memo(function NodeBox({ node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur }) {
+const NodeBox = React.memo(function NodeBox({
+  node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur,
+  editingDesc, onStartDescEdit, onDescChange, onDescCommit, onDescBlur, descBusy, onDelete,
+}) {
   const c     = NODE_COLORS[node.type] || NODE_COLORS.action;
   const out   = outputPort(node);
   const inp2  = inputPort(node);
@@ -192,7 +222,10 @@ const NodeBox = React.memo(function NodeBox({ node, selected, connecting, editin
                : node.type === 'trigger' ? TRIGGER_INTEGRATION[node.triggerType]
                : null;
 
-  const preview = (node.config?.script || node.config?.style || '').split('\n').find(l => l.trim()) || '';
+  // AI nodes show — and let you retype — the plain-language description; every
+  // other node type shows its script/style config as before.
+  const rawPreview = node.type === 'ai' ? (node.config?.simpleDesc || node.config?.script) : (node.config?.script || node.config?.style);
+  const preview = (rawPreview || '').split('\n').find(l => l.trim()) || '';
 
   return (
     <g>
@@ -252,21 +285,54 @@ const NodeBox = React.memo(function NodeBox({ node, selected, connecting, editin
               </div>
             )}
 
-            {preview && (
+            {node.type === 'ai' && editingDesc ? (
+              <textarea
+                autoFocus
+                defaultValue={node.config?.simpleDesc || ''}
+                onFocus={e => e.target.select()}
+                onClick={e => e.stopPropagation()}
+                onMouseDown={e => e.stopPropagation()}
+                onChange={e => onDescChange(node.id, e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onDescCommit(node.id, e.target.value); }
+                  if (e.key === 'Escape') e.target.blur();
+                }}
+                onBlur={onDescBlur}
+                placeholder="Say what this step should do, then press Enter…"
+                rows={2}
+                style={{ width: '100%', fontSize: 9, color: '#ddd', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '3px 5px', fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.35, boxSizing: 'border-box' }}
+              />
+            ) : node.type === 'ai' ? (
+              <div
+                onMouseDown={e => { e.stopPropagation(); onStartDescEdit(node); }}
+                title="Click to retype what this step does"
+                style={{ fontSize: 9, color: descBusy ? '#6a6a6a' : preview ? '#484848' : '#3a3a3a', fontStyle: preview ? 'normal' : 'italic', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', cursor: 'text' }}>
+                {descBusy ? 'Rewriting instructions…' : preview ? preview.slice(0, 90) : 'Click to describe what this step does…'}
+              </div>
+            ) : preview ? (
               <div style={{ fontSize: 9, color: '#484848', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                 {preview.slice(0, 90)}
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* Bottom status bar */}
-          <div style={{ borderTop: `1px solid ${c.border}18`, padding: '3px 10px 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ borderTop: `1px solid ${c.border}18`, padding: '3px 8px 4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
             {integ && (
               <span style={{ fontSize: 8, color: integ.color + '80' }}>{integ.label}</span>
             )}
             <span style={{ fontSize: 8, color: '#3a3a3a', marginLeft: 'auto' }}>
               {selected ? '● editing' : 'click to edit'}
             </span>
+            {selected && (
+              <button
+                title="Delete node"
+                onMouseDown={e => { e.stopPropagation(); onDelete(node); }}
+                style={{ background: 'none', border: 'none', color: '#4a2a2a', cursor: 'pointer', padding: '0 0 0 4px', display: 'flex', flexShrink: 0 }}
+                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#4a2a2a'}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+              </button>
+            )}
           </div>
         </div>
       </foreignObject>
@@ -362,17 +428,25 @@ function applyAutoLayout(nodes, edges) {
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
-export default function NodeEditor({ workflow, onWorkflowChange, instanceId, knowledgeFiles = [], bindings = {}, agentTitle = '' }) {
+export default function NodeEditor({ workflow, onWorkflowChange, instanceId, knowledgeFiles = [], bindings = {}, agentTitle = '', onSelectionChange }) {
   const navigate = useNavigate();
+  const user = useStore(s => s.user);
+  const isPro = ['pro', 'business'].includes(user?.plan);
 
   const [selectedId,     setSelectedId]     = useState(null);
   const [editingLabelId, setEditingLabelId] = useState(null);
+  const [editingDescId,  setEditingDescId]  = useState(null);
+  const [generatingId,   setGeneratingId]   = useState(null);
   const [showAddMenu,    setShowAddMenu]    = useState(false);
   const [saving,         setSaving]         = useState(false);
-  const [generatingPrompt, setGeneratingPrompt] = useState(false);
   const [connectingFrom, setConnectingFrom] = useState(null);
   const [mousePos,       setMousePos]       = useState({ x: 0, y: 0 });
   const [editingEdge,    setEditingEdge]    = useState(null);
+  const [mcpTools,   setMcpTools]   = useState([]);
+  const [mcpLoading, setMcpLoading] = useState(false);
+  const [mcpError,   setMcpError]   = useState('');
+  const [autofillLoading, setAutofillLoading] = useState(false);
+  const [subAgents,  setSubAgents]  = useState([]);
   const svgRef    = useRef(null);
   const dragRef   = useRef(null);
   const panStart  = useRef(null);
@@ -427,6 +501,8 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const selectedNode = nodes.find(n => n.id === selectedId) || null;
   const canvasW = Math.max(1000, ...(nodes.map(n => (n.x||0) + NODE_W + PAD * 4)));
   const canvasH = Math.max(600,  ...(nodes.map(n => (n.y||0) + NODE_H + PAD * 4)));
+
+  useEffect(() => { onSelectionChange?.(selectedId); }, [selectedId]);
 
   // ── Undo/redo history ───────────────────────────────────────────────────────
   // Kept as refs (not state) so pushing history never triggers an extra render,
@@ -504,6 +580,15 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     setConnectingFrom(null);
   }, []);
 
+  const handleDeleteNode = useCallback((node) => {
+    const { workflow: wf, nodes: nds, edges: eds, onWorkflowChange: owc } = ctxRef.current;
+    flushPending();
+    pushHistory(wf);
+    owc?.({ ...wf, nodes: nds.filter(n => n.id !== node.id), edges: eds.filter(e => e.from !== node.id && e.to !== node.id) });
+    setSelectedId(null);
+    toast('Node deleted — Cmd/Ctrl+Z to undo', { icon: '🗑️' });
+  }, []);
+
   const handleLabelChange = useCallback((id, label) => {
     const { workflow: wf, nodes: nds, onWorkflowChange: owc } = ctxRef.current;
     if (pendingBaseRef.current === null) pendingBaseRef.current = wf;
@@ -516,6 +601,55 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     flushPending();
     setEditingLabelId(null);
   }, []);
+
+  const startDescEdit = useCallback((node) => {
+    if (ctxRef.current.connectingFrom) return;
+    setSelectedId(node.id);
+    setEditingLabelId(null);
+    setEditingDescId(node.id);
+  }, []);
+
+  const handleDescChange = useCallback((id, value) => {
+    const { workflow: wf, nodes: nds, onWorkflowChange: owc } = ctxRef.current;
+    if (pendingBaseRef.current === null) pendingBaseRef.current = wf;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(flushPending, 500);
+    owc?.({ ...wf, nodes: nds.map(n => n.id === id ? { ...n, config: { ...n.config, simpleDesc: value } } : n) });
+  }, []);
+
+  const handleDescBlur = useCallback(() => {
+    flushPending();
+    setEditingDescId(null);
+  }, []);
+
+  // Enter, typed straight into the node on the canvas, turns the plain
+  // description into the actual AI instructions — the same action the old
+  // side-panel "Generate AI instructions" button used to do.
+  const handleDescCommit = useCallback(async (id, rawValue) => {
+    const { workflow: wf, nodes: nds } = ctxRef.current;
+    const desc = (rawValue ?? '').trim();
+    const node = nds.find(n => n.id === id);
+    if (!node) return;
+    if (!desc) { toast.error('Type a description first'); return; }
+    flushPending();
+    setEditingDescId(null);
+    setGeneratingId(id);
+    try {
+      const { data } = await api.post('/workflow/generate-prompt', { simpleDescription: desc, nodeLabel: node.label, agentTitle });
+      if (data.prompt) {
+        pushHistory(wf);
+        ctxRef.current.onWorkflowChange?.({
+          ...wf,
+          nodes: nds.map(n => n.id === id ? { ...n, config: { ...n.config, simpleDesc: desc, script: data.prompt } } : n),
+        });
+        toast.success('Instructions updated');
+      }
+    } catch {
+      toast.error('Generate failed');
+    } finally {
+      setGeneratingId(null);
+    }
+  }, [agentTitle]);
 
   const handleSvgMouseMove = useCallback((e) => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -639,18 +773,54 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     setSelectedId(null);
   }
 
-  // ── Generate AI prompt from simple description ─────────────────────────────
-  async function handleGeneratePrompt() {
-    const simple = selectedNode?.config?.simpleDesc?.trim();
-    if (!simple) { toast.error('Type a simple description first'); return; }
-    setGeneratingPrompt(true);
+  // ── AI auto-fill (Pro) ───────────────────────────────────────────────────────
+  async function handleAutoFillNode() {
+    if (!selectedNode) return;
+    if (!isPro) { toast.error('Auto-fill with AI is a Pro feature'); navigate('/billing'); return; }
+    setAutofillLoading(true);
     try {
-      const { data } = await api.post('/workflow/generate-prompt', { simpleDescription: simple, nodeLabel: selectedNode.label, agentTitle });
-      if (data.prompt) updateConfig('script', data.prompt);
-      toast.success('Instructions generated');
-    } catch { toast.error('Generate failed'); }
-    finally { setGeneratingPrompt(false); }
+      const { data } = await api.post('/workflow/autofill-node', {
+        actionType: selectedNode.actionType,
+        nodeLabel: selectedNode.label,
+        agentTitle,
+        config: selectedNode.config,
+      });
+      if (data.config && Object.keys(data.config).length) {
+        updateSelected({ config: { ...selectedNode.config, ...data.config } });
+        toast.success(
+          selectedNode.actionType === 'sheets'
+            ? (data.groundedInRealSheet ? 'Filled in from your actual spreadsheet' : 'Filled in with a generic guess — connect the sheet for a precise match')
+            : 'Filled in with AI'
+        );
+      }
+    } catch (err) {
+      if (err.response?.status === 403) { toast.error('Auto-fill with AI is a Pro feature'); navigate('/billing'); }
+      else toast.error(err.response?.data?.error || 'Auto-fill failed');
+    } finally {
+      setAutofillLoading(false);
+    }
   }
+
+  // ── MCP tool discovery ───────────────────────────────────────────────────────
+  async function discoverMcpTools(serverUrl) {
+    setMcpLoading(true); setMcpError('');
+    try {
+      const { data } = await api.get('/workflow/mcp/tools', { params: serverUrl ? { serverUrl } : {} });
+      setMcpTools(data.tools || []);
+      toast.success(`Found ${(data.tools || []).length} tool${(data.tools || []).length === 1 ? '' : 's'}`);
+    } catch (err) {
+      setMcpError(err.response?.data?.error || 'Could not reach that server');
+    } finally {
+      setMcpLoading(false);
+    }
+  }
+
+  // ── Sub-agent list (for the "Call another agent" action) ───────────────────
+  useEffect(() => {
+    api.get('/agents/my').then(({ data }) => {
+      setSubAgents((data.agents || []).filter(a => a.instanceId !== instanceId));
+    }).catch(() => {});
+  }, [instanceId]);
 
   // ── Save ──────────────────────────────────────────────────────────────────
   async function handleSave() {
@@ -903,6 +1073,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               onCompleteConnect={completeConnect}
               onLabelChange={handleLabelChange}
               onLabelBlur={handleLabelBlur}
+              editingDesc={editingDescId === node.id}
+              onStartDescEdit={startDescEdit}
+              onDescChange={handleDescChange}
+              onDescCommit={handleDescCommit}
+              onDescBlur={handleDescBlur}
+              descBusy={generatingId === node.id}
+              onDelete={handleDeleteNode}
             />
           ))}
 
@@ -946,8 +1123,14 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               />
               <button title="Edit label on canvas"
                 onClick={() => setEditingLabelId(editingLabelId === selectedNode.id ? null : selectedNode.id)}
-                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, padding: 0 }}>
+                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, padding: 0, flexShrink: 0 }}>
                 ✎
+              </button>
+              <button title="Delete this node (Cmd/Ctrl+Z to undo)"
+                onClick={() => { deleteSelected(); toast('Node deleted — Cmd/Ctrl+Z to undo', { icon: '🗑️' }); }}
+                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', padding: 0, flexShrink: 0, display: 'flex' }}
+                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
               </button>
             </div>
           </div>
@@ -980,7 +1163,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <optgroup label="Scheduled">
                       <option value="cron_hourly">Every hour</option>
                       <option value="cron_daily">Daily at a set time</option>
+                      <option value="cron_daily_check">Daily check (fixed 9am)</option>
+                      <option value="cron_daily_schedule">Daily (fixed 10am)</option>
                       <option value="cron_weekly">Weekly on set days</option>
+                      <option value="cron_midweek">Midweek (fixed Wed 8am)</option>
+                      <option value="cron_monthly">Monthly (fixed 1st, 9am)</option>
                     </optgroup>
                     <optgroup label="E-Commerce (Shopify)">
                       <option value="shopify_cart_abandoned">Cart abandoned</option>
@@ -1112,6 +1299,28 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                       </select>
                     </F>
                   </>
+                )}
+
+                {/* ── Fixed-schedule crons (server-side timing, not per-agent configurable) ── */}
+                {tt === 'cron_daily_check' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                    Runs every day at a fixed 9:00 AM server time, alongside every other agent using this trigger. Not individually configurable.
+                  </div>
+                )}
+                {tt === 'cron_daily_schedule' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                    Runs every day at a fixed 10:00 AM server time, alongside every other agent using this trigger. Not individually configurable.
+                  </div>
+                )}
+                {tt === 'cron_midweek' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                    Runs every Wednesday at a fixed 8:00 AM server time. Not individually configurable.
+                  </div>
+                )}
+                {tt === 'cron_monthly' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                    Runs on the 1st of every month at a fixed 9:00 AM server time. Not individually configurable.
+                  </div>
                 )}
 
                 {/* ── Shopify cart abandoned ── */}
@@ -1262,26 +1471,15 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
           {/* ─ AI ─ */}
           {selectedNode.type === 'ai' && (
             <div style={{ padding: 14 }}>
-              {/* Simple description → generate */}
-              <F label="What should this AI step do?"
-                hint="Write in plain words — the AI will turn this into proper instructions.">
-                <textarea
-                  value={selectedNode.config?.simpleDesc || ''}
-                  onChange={e => updateConfig('simpleDesc', e.target.value)}
-                  placeholder="e.g. Greet the caller warmly, ask how you can help, and use the FAQ to answer their questions. Keep it short and friendly."
-                  rows={3}
-                  style={{ ...S.inp, resize: 'none', lineHeight: 1.6 }}
-                />
-              </F>
-              <button onClick={handleGeneratePrompt} disabled={generatingPrompt}
-                style={{ width: '100%', padding: '7px', borderRadius: 7, border: '1px solid #2e2e2e', background: '#181818', color: generatingPrompt ? '#444' : '#bbb', fontSize: 11, fontWeight: 600, cursor: generatingPrompt ? 'default' : 'pointer', fontFamily: 'inherit', marginBottom: 12 }}>
-                {generatingPrompt ? '⟳ Generating…' : '⟳ Generate AI instructions'}
-              </button>
-
-              <div style={{ height: 1, background: '#1c1c1c', margin: '0 0 12px' }} />
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 10px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 8, marginBottom: 14 }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <div style={{ fontSize: 10, color: '#888', lineHeight: 1.6 }}>
+                  Click the text on this node on the canvas and retype what it should do, then press <strong style={{ color: '#bbb' }}>Enter</strong> — that turns it into the instructions below.
+                </div>
+              </div>
 
               <F label="AI instructions (editable)"
-                hint="This is what the AI actually reads. Edit directly or generate from the description above.">
+                hint="This is what the AI actually reads. Edit directly, or retype the node on the canvas and press Enter to regenerate it.">
                 <textarea
                   value={selectedNode.config?.script || ''}
                   onChange={e => updateConfig('script', e.target.value)}
@@ -1368,6 +1566,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   <select value={selectedNode.actionType || 'email'} onChange={e => updateSelected({ actionType: e.target.value, config: {} })} style={{ ...S.sel, paddingLeft: selInteg?.bindingKey ? 30 : undefined }}>
                     <optgroup label="Messaging">
                       <option value="sms">Send SMS (Twilio)</option>
+                      <option value="phone">Send SMS (legacy phone action)</option>
                       <option value="email">Send email (Gmail)</option>
                       <option value="voice_call">Make voice call (Telnyx)</option>
                       <option value="slack">Post to Slack</option>
@@ -1391,12 +1590,14 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     </optgroup>
                     <optgroup label="Finance">
                       <option value="create_invoice">Create invoice (QuickBooks)</option>
+                      <option value="accounting">Post to accounting (QuickBooks/Xero)</option>
                     </optgroup>
                     <optgroup label="Web & Research">
                       <option value="web_search">Web search</option>
                       <option value="web_fetch">Fetch a URL</option>
                       <option value="scrape">Scrape webpage</option>
                       <option value="rss_fetch">Fetch RSS feed</option>
+                      <option value="mcp">MCP tool call</option>
                     </optgroup>
                     <optgroup label="E-Commerce">
                       <option value="shopify">Shopify action</option>
@@ -1404,6 +1605,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <optgroup label="Other">
                       <option value="escalate">Escalate to human</option>
                       <option value="social_post">Post to social media</option>
+                      <option value="agent">Call another agent</option>
                       <option value="generic">Log / internal note</option>
                     </optgroup>
                   </select>
@@ -1417,6 +1619,26 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
               {/* Connect / connected banner */}
               {selInteg?.bindingKey && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} />)}
+
+              {/* AI auto-fill (Pro) */}
+              {AUTOFILL_ACTION_TYPES.has(selectedNode.actionType) && (
+                <button onClick={handleAutoFillNode} disabled={autofillLoading}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    padding: '8px', borderRadius: 8, marginBottom: 14, fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
+                    border: `1px solid ${isPro ? 'rgba(160,112,224,0.3)' : '#2a2a2a'}`,
+                    background: isPro ? 'rgba(160,112,224,0.08)' : '#161616',
+                    color: autofillLoading ? '#555' : isPro ? '#c0a0f0' : '#777',
+                    cursor: autofillLoading ? 'default' : 'pointer',
+                  }}>
+                  {autofillLoading ? (
+                    <div style={{ width: 11, height: 11, border: '1.5px solid #444', borderTopColor: '#c0a0f0', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M19 15l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7z"/></svg>
+                  )}
+                  {autofillLoading ? 'Filling in…' : isPro ? 'Auto-fill with AI' : 'Auto-fill with AI — Pro'}
+                </button>
+              )}
 
               {/* ── SMS ── */}
               {selectedNode.actionType === 'sms' && (
@@ -1964,28 +2186,132 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Requires Gmail connection to send from your address.</div>
                 </>
               )}
+
+              {/* ── MCP tool call ── */}
+              {selectedNode.actionType === 'mcp' && (
+                <>
+                  <F label="Tool" hint="Choose a built-in tool (no setup needed), or discover tools from a custom MCP server below.">
+                    <select value={selectedNode.config?.tool || ''} onChange={e => updateConfig('tool', e.target.value)} style={S.sel}>
+                      <option value="">Select a tool…</option>
+                      <optgroup label="Built-in (no server needed)">
+                        <option value="web_search">web_search</option>
+                        <option value="web_fetch">web_fetch</option>
+                        <option value="extract_content">extract_content</option>
+                        <option value="rss_fetch">rss_fetch</option>
+                      </optgroup>
+                      {mcpTools.filter(t => !t.builtin && !t.error).length > 0 && (
+                        <optgroup label="From server">
+                          {mcpTools.filter(t => !t.builtin && !t.error).map(t => (
+                            <option key={t.name} value={t.name}>{t.name}</option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                  </F>
+                  <F label="MCP server URL (optional)" hint="Leave blank to use only built-in tools. Point at any MCP server exposing tools over JSON-RPC 2.0.">
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input value={selectedNode.config?.serverUrl || ''} onChange={e => updateConfig('serverUrl', e.target.value)}
+                        placeholder="https://mcp.example.com" style={{ ...S.inp, flex: 1 }} />
+                      <button onClick={() => discoverMcpTools(selectedNode.config?.serverUrl)} disabled={mcpLoading}
+                        style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: '#111', color: mcpLoading ? '#444' : '#888', cursor: mcpLoading ? 'default' : 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                        {mcpLoading ? '…' : 'Discover'}
+                      </button>
+                    </div>
+                  </F>
+                  {mcpError && <div style={{ fontSize: 9, color: '#f06060', marginTop: -6, marginBottom: 10 }}>{mcpError}</div>}
+                  <F label="Arguments (JSON)" hint={'Passed to the tool. Use {{variable}} for values from upstream nodes, e.g. {"query": "{{topic}}"}.'}>
+                    <textarea
+                      key={selectedNode.id}
+                      defaultValue={JSON.stringify(selectedNode.config?.args || {}, null, 2)}
+                      onBlur={e => {
+                        try { updateConfig('args', JSON.parse(e.target.value || '{}')); }
+                        catch { toast.error('Arguments must be valid JSON'); }
+                      }}
+                      rows={5} spellCheck={false}
+                      style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6, fontFamily: 'monospace', fontSize: 10 }}
+                    />
+                  </F>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>
+                    Built-in tools need zero setup. A server URL calls any external MCP server (Notion, GitHub, Slack, etc. all ship official ones) via JSON-RPC instead.
+                  </div>
+                </>
+              )}
+
+              {/* ── Accounting ── */}
+              {selectedNode.actionType === 'accounting' && (
+                <>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
+                    Posts to your connected accounting platform (QuickBooks or Xero). Requires an Accounting connection in Settings → Integrations — until then this step logs a note instead of posting.
+                  </div>
+                  <F label="Memo / description" hint="Optional note attached to the accounting entry.">
+                    <input value={selectedNode.config?.memo || ''} onChange={e => updateConfig('memo', e.target.value)} placeholder="e.g. Auto-logged from invoice automation" style={S.inp} />
+                  </F>
+                </>
+              )}
+
+              {/* ── Phone (legacy SMS alias) ── */}
+              {selectedNode.actionType === 'phone' && (
+                <>
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
+                    Legacy action — sends an SMS the same way "Send SMS" does. Prefer Send SMS for new workflows.
+                  </div>
+                  <F label="Recipients" hint="One number per line. Use {{callerNumber}} to reply to the caller.">
+                    <textarea value={selectedNode.config?.to || ''} onChange={e => updateConfig('to', e.target.value)}
+                      placeholder={"{{callerNumber}}\n+15551234567"} rows={3} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.8 }} />
+                  </F>
+                  <F label="Message">
+                    <textarea value={selectedNode.config?.body || ''} onChange={e => updateConfig('body', e.target.value)}
+                      placeholder="Hi {{name}}, thanks for reaching out!" rows={3} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                </>
+              )}
+
+              {/* ── Sub-agent call ── */}
+              {selectedNode.actionType === 'agent' && (
+                <>
+                  <F label="Target agent" hint="Which of your installed agents should this step call? Its full workflow runs synchronously and the result flows back into this one.">
+                    <select value={selectedNode.config?.agentInstanceId || ''} onChange={e => updateConfig('agentInstanceId', e.target.value)} style={S.sel}>
+                      <option value="">Select an agent…</option>
+                      {subAgents.map(a => <option key={a.instanceId} value={a.instanceId}>{a.title}</option>)}
+                    </select>
+                  </F>
+                  {subAgents.length === 0 && (
+                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>No other installed agents found to call. Install one from the Marketplace first.</div>
+                  )}
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 6 }}>
+                    The target agent's most recent AI text output becomes available downstream, as <code style={{ fontFamily: 'monospace' }}>{'{{parentOutput}}'}</code>. Nesting depth is capped to prevent runaway loops.
+                  </div>
+                </>
+              )}
             </div>
           )}
 
           {/* ─ Connections out ─ */}
           <div style={{ height: 1, background: '#1c1c1c' }} />
           <div style={{ padding: 14 }}>
-            <div style={{ fontSize: 9, color: '#666', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>Connections out</div>
+            <div style={{ fontSize: 9, color: '#666', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>
+              Connections out {selectedNode.type === 'condition' && outEdges.length > 0 && '(your Yes/No branches)'}
+            </div>
             {outEdges.length === 0
               ? <div style={{ fontSize: 10, color: '#444' }}>None — click the white dot on the node's right edge to draw one.</div>
-              : outEdges.map(e => {
-                  const toN = nodes.find(n => n.id === e.to);
-                  const lc = pillColor(e.label);
-                  return (
-                    <div key={e.idx} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 7px', borderRadius: 6, background: '#141414', marginBottom: 3 }}>
-                      {e.label && <span style={{ fontSize: 9, fontWeight: 700, color: lc.fg, padding: '1px 6px', background: lc.bg, border: `1px solid ${lc.stroke}`, borderRadius: 8, flexShrink: 0 }}>{e.label}</span>}
-                      <span style={{ fontSize: 10, color: '#555', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>→ {toN?.label || '?'}</span>
-                      <button onClick={() => deleteEdge(e.idx)}
-                        style={{ background: 'none', border: 'none', color: '#3a3a3a', cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, flexShrink: 0 }}
-                        onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#3a3a3a'}>×</button>
-                    </div>
-                  );
-                })}
+              : (
+                <>
+                  <div style={{ fontSize: 9, color: '#3a3a3a', marginBottom: 6 }}>Click the × to remove a branch.</div>
+                  {outEdges.map(e => {
+                    const toN = nodes.find(n => n.id === e.to);
+                    const lc = pillColor(e.label);
+                    return (
+                      <div key={e.idx} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 7px', borderRadius: 6, background: '#141414', marginBottom: 3 }}>
+                        {e.label && <span style={{ fontSize: 9, fontWeight: 700, color: lc.fg, padding: '1px 6px', background: lc.bg, border: `1px solid ${lc.stroke}`, borderRadius: 8, flexShrink: 0 }}>{e.label}</span>}
+                        <span style={{ fontSize: 10, color: '#555', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>→ {toN?.label || '?'}</span>
+                        <button onClick={() => deleteEdge(e.idx)}
+                          style={{ background: 'none', border: 'none', color: '#3a3a3a', cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, flexShrink: 0 }}
+                          onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#3a3a3a'}>×</button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
           </div>
         </div>
       )}

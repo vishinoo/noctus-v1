@@ -44,6 +44,22 @@ function consumeState(state) {
   return entry;
 }
 
+// Only allow same-origin relative paths (e.g. "/agents/abc123") as a return
+// target — never a full URL, so this can't be turned into an open redirect.
+function sanitizeReturnTo(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) return null;
+  return raw.slice(0, 200);
+}
+
+// Sends the browser back to wherever the OAuth flow started (an agent's setup
+// screen, typically) instead of always landing on the generic /connections
+// page — so "Connect" from an agent doesn't strand the user somewhere else.
+function redirectWithReturn(res, entry, kind, code) {
+  const base = entry?.returnTo || '/connections';
+  const sep  = base.includes('?') ? '&' : '?';
+  res.redirect(`${FRONTEND_URL}${base}${sep}${kind}=${code}`);
+}
+
 // Lazy cleanup — purge expired states on every 50th call
 let _cleanupCounter = 0;
 function maybeCleanup() {
@@ -182,6 +198,8 @@ oauthApiRoutes.get('/:provider/url', verifyToken, (req, res) => {
     if (!shopDomain) return res.status(400).json({ error: 'shopDomain query param required for Shopify OAuth' });
     extra.shopDomain = shopDomain;
   }
+  const returnTo = sanitizeReturnTo(req.query.returnTo);
+  if (returnTo) extra.returnTo = returnTo;
 
   const state = createState(req.user.uid, provider, extra);
 
@@ -239,10 +257,10 @@ oauthCallbackRoutes.get('/google/callback', async (req, res) => {
     ]);
 
     await activateAgents(entry.uid, ['email', 'calendar', 'sheets']);
-    res.redirect(`${FRONTEND_URL}/connections?success=google`);
+    redirectWithReturn(res, entry, 'success', 'google');
   } catch (err) {
     console.error('[OAuth] Google callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=google_failed`);
+    redirectWithReturn(res, entry, 'error', 'google_failed');
   }
 });
 
@@ -272,10 +290,10 @@ oauthCallbackRoutes.get('/slack/callback', async (req, res) => {
     });
 
     await activateAgents(entry.uid, ['slack']);
-    res.redirect(`${FRONTEND_URL}/connections?success=slack`);
+    redirectWithReturn(res, entry, 'success', 'slack');
   } catch (err) {
     console.error('[OAuth] Slack callback error:', err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=slack_failed`);
+    redirectWithReturn(res, entry, 'error', 'slack_failed');
   }
 });
 
@@ -306,10 +324,10 @@ oauthCallbackRoutes.get('/hubspot/callback', async (req, res) => {
     });
 
     await activateAgents(entry.uid, ['crm']);
-    res.redirect(`${FRONTEND_URL}/connections?success=hubspot`);
+    redirectWithReturn(res, entry, 'success', 'hubspot');
   } catch (err) {
     console.error('[OAuth] HubSpot callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=hubspot_failed`);
+    redirectWithReturn(res, entry, 'error', 'hubspot_failed');
   }
 });
 
@@ -337,10 +355,10 @@ oauthCallbackRoutes.get('/twitter/callback', async (req, res) => {
     const { access_token, refresh_token } = tokenRes.data;
     await storeCredential(entry.uid, 'twitter', { accessToken: access_token, refreshToken: refresh_token });
     await activateAgents(entry.uid, ['twitter', 'social_accounts']);
-    res.redirect(`${FRONTEND_URL}/connections?success=twitter`);
+    redirectWithReturn(res, entry, 'success', 'twitter');
   } catch (err) {
     console.error('[OAuth] Twitter callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=twitter_failed`);
+    redirectWithReturn(res, entry, 'error', 'twitter_failed');
   }
 });
 
@@ -369,10 +387,10 @@ oauthCallbackRoutes.get('/linkedin/callback', async (req, res) => {
       expiresAt:   Date.now() + (expires_in || 5184000) * 1000,
     });
     await activateAgents(entry.uid, ['linkedin', 'social_accounts']);
-    res.redirect(`${FRONTEND_URL}/connections?success=linkedin`);
+    redirectWithReturn(res, entry, 'success', 'linkedin');
   } catch (err) {
     console.error('[OAuth] LinkedIn callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=linkedin_failed`);
+    redirectWithReturn(res, entry, 'error', 'linkedin_failed');
   }
 });
 
@@ -399,10 +417,10 @@ oauthCallbackRoutes.get('/quickbooks/callback', async (req, res) => {
       realmId, platform: 'quickbooks',
     });
     await activateAgents(entry.uid, ['accounting']);
-    res.redirect(`${FRONTEND_URL}/connections?success=quickbooks`);
+    redirectWithReturn(res, entry, 'success', 'quickbooks');
   } catch (err) {
     console.error('[OAuth] QuickBooks callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=quickbooks_failed`);
+    redirectWithReturn(res, entry, 'error', 'quickbooks_failed');
   }
 });
 
@@ -413,7 +431,7 @@ oauthCallbackRoutes.get('/shopify/callback', async (req, res) => {
   const entry = consumeState(state);
   if (!entry) return res.redirect(`${FRONTEND_URL}/connections?error=invalid_state`);
   // Validate the shop parameter matches the one used to start the OAuth flow
-  if (!shop || !SHOPIFY_SHOP_RE.test(shop)) return res.redirect(`${FRONTEND_URL}/connections?error=shopify_failed`);
+  if (!shop || !SHOPIFY_SHOP_RE.test(shop)) return redirectWithReturn(res, entry, 'error', 'shopify_failed');
 
   try {
     const tokenRes = await axios.post(`https://${shop}/admin/oauth/access_token`, {
@@ -427,10 +445,10 @@ oauthCallbackRoutes.get('/shopify/callback', async (req, res) => {
       storeCredential(entry.uid, 'inventory_system',   { shopDomain: shop, accessToken: access_token }),
     ]);
     await activateAgents(entry.uid, ['ecommerce_platform', 'inventory_system']);
-    res.redirect(`${FRONTEND_URL}/connections?success=shopify`);
+    redirectWithReturn(res, entry, 'success', 'shopify');
   } catch (err) {
     console.error('[OAuth] Shopify callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=shopify_failed`);
+    redirectWithReturn(res, entry, 'error', 'shopify_failed');
   }
 });
 
@@ -453,10 +471,10 @@ oauthCallbackRoutes.get('/instagram/callback', async (req, res) => {
     const { access_token } = tokenRes.data;
     await storeCredential(entry.uid, 'social_accounts', { accessToken: access_token, provider: 'instagram' });
     await activateAgents(entry.uid, ['social_accounts']);
-    res.redirect(`${FRONTEND_URL}/connections?success=instagram`);
+    redirectWithReturn(res, entry, 'success', 'instagram');
   } catch (err) {
     console.error('[OAuth] Instagram callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=instagram_failed`);
+    redirectWithReturn(res, entry, 'error', 'instagram_failed');
   }
 });
 
@@ -483,10 +501,10 @@ oauthCallbackRoutes.get('/gusto/callback', async (req, res) => {
     const { access_token, refresh_token } = tokenRes.data;
     await storeCredential(entry.uid, 'hr_system', { accessToken: access_token, refreshToken: refresh_token, platform: 'gusto' });
     await activateAgents(entry.uid, ['hr_system']);
-    res.redirect(`${FRONTEND_URL}/connections?success=gusto`);
+    redirectWithReturn(res, entry, 'success', 'gusto');
   } catch (err) {
     console.error('[OAuth] Gusto callback error:', err.response?.data || err.message);
-    res.redirect(`${FRONTEND_URL}/connections?error=gusto_failed`);
+    redirectWithReturn(res, entry, 'error', 'gusto_failed');
   }
 });
 
