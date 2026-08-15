@@ -2005,13 +2005,16 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Friday 3pm',              triggerType: 'cron_weekly',         x: 50,  y: 160 },
-        { id: 'n2', type: 'action',  label: 'Pull Listing Activity',   actionType: 'sheets',               x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Generate Seller Report',  promptType: 'data_report',          x: 680, y: 160 },
-        { id: 'n4', type: 'action',  label: 'Email to Seller',         actionType: 'email',                x: 980, y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Friday 3pm',              triggerType: 'cron_weekly',         x: 50,   y: 220 },
+        { id: 'n2', type: 'action',  label: 'Pull Listing Activity',   actionType: 'sheets',               x: 340,  y: 100 },
+        { id: 'n3', type: 'action',  label: 'Load Last Week\'s Activity', actionType: 'memory_read',       x: 340,  y: 340 },
+        { id: 'n4', type: 'ai',      label: 'Generate Seller Report',  promptType: 'data_report',          x: 620,  y: 220 },
+        { id: 'n5', type: 'action',  label: 'Email to Seller',         actionType: 'email',                x: 900,  y: 100 },
+        { id: 'n6', type: 'action',  label: 'Save This Week\'s Activity', actionType: 'memory_write',      x: 900,  y: 340 },
       ],
       edges: [
-        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n1', to: 'n2' }, { from: 'n1', to: 'n3' }, { from: 'n2', to: 'n4' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
       ],
     },
   },
@@ -3024,13 +3027,16 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Friday 5pm',              triggerType: 'cron_weekly',          x: 50,  y: 160 },
-        { id: 'n2', type: 'action',  label: 'Pull Week\'s Job Data',    actionType: 'sheets',                x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Generate Weekly Report',  promptType: 'data_report',           x: 680, y: 160 },
-        { id: 'n4', type: 'action',  label: 'Email Report to Owner',   actionType: 'email',                 x: 980, y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Friday 5pm',              triggerType: 'cron_weekly',          x: 50,   y: 220 },
+        { id: 'n2', type: 'action',  label: 'Pull Week\'s Job Data',    actionType: 'sheets',                x: 340,  y: 100 },
+        { id: 'n3', type: 'action',  label: 'Load Last Week\'s Report', actionType: 'memory_read',           x: 340,  y: 340 },
+        { id: 'n4', type: 'ai',      label: 'Generate Weekly Report',  promptType: 'data_report',            x: 620,  y: 220 },
+        { id: 'n5', type: 'action',  label: 'Email Report to Owner',   actionType: 'email',                 x: 900,  y: 100 },
+        { id: 'n6', type: 'action',  label: 'Save This Week\'s Report', actionType: 'memory_write',          x: 900,  y: 340 },
       ],
       edges: [
-        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n1', to: 'n2' }, { from: 'n1', to: 'n3' }, { from: 'n2', to: 'n4' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
       ],
     },
   },
