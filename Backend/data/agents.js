@@ -2267,13 +2267,14 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Biannual Trigger',         triggerType: 'cron_monthly',        x: 50,  y: 160 },
-        { id: 'n2', type: 'action',  label: 'Load Past Client List',   actionType: 'sheets',               x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Write Personalised Check-In', promptType: 'generate_content', x: 680, y: 160 },
-        { id: 'n4', type: 'action',  label: 'Send Email + SMS',         actionType: 'email',               x: 980, y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Biannual Trigger',         triggerType: 'cron_monthly',        x: 50,   y: 220 },
+        { id: 'n2', type: 'action',  label: 'Load Past Client List',   actionType: 'sheets',                x: 340,  y: 220 },
+        { id: 'n3', type: 'ai',      label: 'Write Personalised Check-In', config: { script: 'Write a warm, personal check-in message to a past real estate client, referencing their specific property and an estimate of how much it may have appreciated since they bought it if that data is available. No hard sell — end with a genuine, soft ask: if they know anyone thinking of buying or selling, you\'d love an introduction.' }, x: 620, y: 220 },
+        { id: 'n4', type: 'action',  label: 'Send Email',              actionType: 'email',                 x: 900,  y: 100 },
+        { id: 'n5', type: 'action',  label: 'Send SMS',                actionType: 'sms',                   x: 900,  y: 340 },
       ],
       edges: [
-        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' }, { from: 'n3', to: 'n5' },
       ],
     },
   },
@@ -2298,8 +2299,8 @@ export const BUILTIN_AGENTS = [
     workflow: {
       nodes: [
         { id: 'n1', type: 'trigger', label: 'Vacancy Notice Received', triggerType: 'webhook',             x: 50,  y: 160 },
-        { id: 'n2', type: 'ai',      label: 'Write Listing Ad',        promptType: 'generate_content',     x: 380, y: 160 },
-        { id: 'n3', type: 'action',  label: 'Post to Platforms',       actionType: 'generic',              x: 680, y: 80  },
+        { id: 'n2', type: 'ai',      label: 'Write Listing Ad',        config: { script: 'Write a compelling rental listing ad — unit specs, standout features, neighbourhood highlights, and rent/deposit terms. End with a clear call to schedule a showing. Punchy and scannable, built for a listings platform, not a novel.' }, x: 380, y: 160 },
+        { id: 'n3', type: 'action',  label: 'Post to Platforms',       actionType: 'social_post',          x: 680, y: 80  },
         { id: 'n4', type: 'action',  label: 'SMS Waitlist',            actionType: 'sms',                  x: 680, y: 240 },
         { id: 'n5', type: 'action',  label: 'Book Showing Slots',      actionType: 'calendar',             x: 980, y: 160 },
       ],
@@ -2331,7 +2332,7 @@ export const BUILTIN_AGENTS = [
       nodes: [
         { id: 'n1', type: 'trigger', label: 'Weekly Monday 8am',       triggerType: 'cron_weekly',         x: 50,  y: 160 },
         { id: 'n2', type: 'action',  label: 'Pull FSBO List',          actionType: 'sheets',               x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Write Outreach Email',    promptType: 'generate_content',     x: 680, y: 160 },
+        { id: 'n3', type: 'ai',      label: 'Write Outreach Email',    config: { script: 'Write a respectful, low-pressure email to a For Sale By Owner seller. Reference one or two concrete things sellers commonly leave on the table going FSBO (pricing accuracy, buyer financing screening, negotiation leverage, marketing reach) without being condescending. Invite a no-obligation conversation.' }, x: 680, y: 160 },
         { id: 'n4', type: 'action',  label: 'Send Outreach Email',     actionType: 'email',                x: 980, y: 160 },
         { id: 'n5', type: 'action',  label: 'Log to CRM',             actionType: 'crm',                  x: 1280, y: 160 },
       ],
@@ -2363,7 +2364,7 @@ export const BUILTIN_AGENTS = [
       nodes: [
         { id: 'n1', type: 'trigger', label: 'Closing in 7 Days',       triggerType: 'cron_daily',          x: 50,  y: 160 },
         { id: 'n2', type: 'action',  label: 'Pull Buyer Notes',         actionType: 'sheets',               x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Recommend Gift',           promptType: 'generate_content',     x: 680, y: 160 },
+        { id: 'n3', type: 'ai',      label: 'Recommend Gift',           config: { script: 'Based on the buyer\'s interests and notes collected during the transaction, recommend one thoughtful, specific closing gift (not generic like "a bottle of wine" unless nothing else fits). Explain briefly why it fits them, and suggest where to order it in time for closing.' }, x: 680, y: 160 },
         { id: 'n4', type: 'action',  label: 'Email Agent Reminder',     actionType: 'email',                x: 980, y: 160 },
       ],
       edges: [
