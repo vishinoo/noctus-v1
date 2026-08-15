@@ -711,10 +711,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   function handleCanvasMouseDown(e) {
     if (connectingFrom) return;
-    // Middle-click always pans; left-click only pans while Space is held
-    // (matches the "Hold Space + drag to pan" hint) — a plain click on empty
-    // canvas should just deselect, not start a pan.
-    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+    // Click-drag on empty canvas pans (Space is optional, not required — the
+    // crash this used to cause is fixed at the actual source, in
+    // handleSvgMouseMove, by not reading panStart.current inside a deferred
+    // state updater).
+    if (e.button === 1 || e.button === 0) {
       e.preventDefault();
       panStart.current = { ox: viewTx.x, oy: viewTx.y, mx: e.clientX, my: e.clientY };
       setPanning(true);
