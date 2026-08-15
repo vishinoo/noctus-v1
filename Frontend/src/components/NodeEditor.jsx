@@ -213,6 +213,7 @@ function pillColor(text) {
 const NodeBox = React.memo(function NodeBox({
   node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur,
   editingDesc, onStartDescEdit, onDescChange, onDescCommit, onDescBlur, descBusy, onDelete,
+  onStartLabelEdit, onLabelCommit, labelBusy,
 }) {
   const c     = NODE_COLORS[node.type] || NODE_COLORS.action;
   const out   = outputPort(node);
@@ -268,21 +269,29 @@ const NodeBox = React.memo(function NodeBox({
               )}
             </div>
 
-            {/* Label — inline editable when selected */}
+            {/* Label — double-click to retype; Enter can redefine what this
+                step actually does, not just rename it (Starter+) */}
             {editingLabel ? (
               <input
                 autoFocus
                 defaultValue={node.label}
+                onFocus={e => e.target.select()}
                 onChange={e => onLabelChange(node.id, e.target.value)}
-                onBlur={onLabelBlur}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); }}
+                onBlur={e => onLabelCommit(node, e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') { e.preventDefault(); onLabelCommit(node, e.target.value); }
+                  if (e.key === 'Escape') { e.target.value = node.label; e.target.blur(); }
+                }}
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => e.stopPropagation()}
                 style={{ width: '100%', fontSize: 12, fontWeight: 700, color: '#fff', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 2 }}
               />
             ) : (
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#e8e8e8', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2 }}>
-                {node.label}
+              <div
+                onDoubleClick={e => { e.stopPropagation(); onStartLabelEdit(node); }}
+                title="Double-click to retype"
+                style={{ fontSize: 12, fontWeight: 700, color: labelBusy ? '#888' : '#e8e8e8', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2, cursor: 'text' }}>
+                {labelBusy ? 'Updating…' : node.label}
               </div>
             )}
 
@@ -448,6 +457,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const [editingLabelId, setEditingLabelId] = useState(null);
   const [editingDescId,  setEditingDescId]  = useState(null);
   const [generatingId,   setGeneratingId]   = useState(null);
+  const [retypingId,     setRetypingId]     = useState(null);
   const [showAddMenu,    setShowAddMenu]    = useState(false);
   const [saving,         setSaving]         = useState(false);
   const [connectingFrom, setConnectingFrom] = useState(null);
@@ -614,6 +624,62 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     flushPending();
     setEditingLabelId(null);
   }, []);
+
+  const startLabelEdit = useCallback((node) => {
+    if (ctxRef.current.connectingFrom) return;
+    setSelectedId(node.id);
+    setEditingDescId(null);
+    setEditingLabelId(node.id);
+  }, []);
+
+  // Double-click a node's title, retype it, hit Enter — for AI and action
+  // nodes (Starter+) this doesn't just rename the node, it re-reads the new
+  // title as an instruction and updates what the step actually does (for
+  // action nodes, that can mean switching to a different action entirely,
+  // e.g. retitling "Send Email" to "Text them instead" becomes an SMS node).
+  const handleLabelCommit = useCallback(async (node, rawLabel) => {
+    const label = (rawLabel ?? '').trim();
+    flushPending();
+    setEditingLabelId(null);
+    if (!label || label === node.label) return;
+
+    const { workflow: wf, nodes: nds, onWorkflowChange: owc } = ctxRef.current;
+    const canRetype = ['starter', 'pro', 'business'].includes(useStore.getState().user?.plan);
+    const retypable = node.type === 'ai' || node.type === 'action';
+
+    if (!retypable || !canRetype) {
+      pushHistory(wf);
+      owc?.({ ...wf, nodes: nds.map(n => n.id === node.id ? { ...n, label } : n) });
+      if (retypable && !canRetype) toast('Renamed — upgrade to Starter to have retyping redefine what the step does', { icon: '💡', duration: 5000 });
+      return;
+    }
+
+    setRetypingId(node.id);
+    try {
+      const { data } = await api.post('/workflow/retype-node', {
+        nodeType: node.type, actionType: node.actionType, triggerType: node.triggerType,
+        conditionType: node.conditionType, promptType: node.promptType,
+        label, agentTitle,
+      });
+      pushHistory(wf);
+      owc?.({
+        ...wf,
+        nodes: nds.map(n => n.id === node.id ? {
+          ...n, label,
+          ...(data.actionType ? { actionType: data.actionType } : {}),
+          config: { ...n.config, ...(data.config || {}) },
+        } : n),
+      });
+      toast.success(data.actionType && data.actionType !== node.actionType ? `Now a ${data.actionType} step` : 'Updated');
+    } catch (err) {
+      // Retype failed — still keep the rename so the user's edit isn't lost.
+      pushHistory(wf);
+      owc?.({ ...wf, nodes: nds.map(n => n.id === node.id ? { ...n, label } : n) });
+      toast.error(err.response?.data?.error || 'Renamed, but couldn\'t update the step\'s function');
+    } finally {
+      setRetypingId(null);
+    }
+  }, [agentTitle]);
 
   const startDescEdit = useCallback((node) => {
     if (ctxRef.current.connectingFrom) return;
@@ -1127,6 +1193,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               onCompleteConnect={completeConnect}
               onLabelChange={handleLabelChange}
               onLabelBlur={handleLabelBlur}
+              onStartLabelEdit={startLabelEdit}
+              onLabelCommit={handleLabelCommit}
+              labelBusy={retypingId === node.id}
               editingDesc={editingDescId === node.id}
               onStartDescEdit={startDescEdit}
               onDescChange={handleDescChange}

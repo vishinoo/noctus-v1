@@ -302,3 +302,66 @@ Reply with ONLY a JSON object (no markdown, no explanation) matching this exact 
     res.status(500).json({ error: err.message });
   }
 });
+
+// ---- RETYPE A NODE FROM ITS NEW TITLE (Starter+) ----
+// POST /api/workflow/retype-node
+// Double-click a node's title on the canvas, retype it, hit Enter — for AI
+// and action nodes this doesn't just rename the node, it reinterprets the
+// new title as an instruction and can change what the step actually does
+// (an action node can switch to a different action type entirely).
+const RETYPE_ACTION_TYPES = ['email', 'sms', 'slack', 'crm', 'calendar', 'sheets', 'memory_write', 'memory_read', 'wait', 'escalate', 'create_invoice', 'send_report', 'tag_contact', 'web_search', 'web_fetch', 'social_post'];
+
+workflowRoutes.post('/retype-node', verifyToken, async (req, res) => {
+  const { nodeType, actionType, label, agentTitle } = req.body;
+  if (!nodeType || !label?.trim()) return res.status(400).json({ error: 'nodeType and label are required' });
+  if (!['ai', 'action'].includes(nodeType)) return res.json({}); // trigger/condition/loop: plain rename only, nothing to reinterpret
+
+  try {
+    const user = await getUser(req.user.uid).catch(() => null);
+    const planId = user?.plan || 'free';
+    if (!PLANS[planId]?.canRetypeNode) {
+      return res.status(403).json({ error: 'Retyping a node\'s function is a Starter+ feature.', upgradeRequired: true });
+    }
+
+    const prompt = nodeType === 'ai'
+      ? `Convert this into a clear AI instruction for a workflow step titled "${label}" in an automation called "${agentTitle || 'this agent'}". Write ONLY the instruction itself (2-4 sentences, second person, "You are..."), no preamble, no quotes.`
+      : `A workflow step in an automation called "${agentTitle || 'this agent'}" was just retitled to "${label}". Decide which action type best fits this new title from this exact list: ${RETYPE_ACTION_TYPES.join(', ')}. If the current action type (${actionType || 'none'}) still fits the new title, keep it. Reply with ONLY a JSON object: {"actionType": "one of the list above", "config": {...a few sensible starting config fields for that action type...}}.`;
+
+    let raw = '';
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
+        const resp = await client.chat.completions.create({
+          model: 'llama-3.3-70b-versatile', max_tokens: 400,
+          messages: [{ role: 'user', content: prompt }],
+          ...(nodeType === 'action' ? { response_format: { type: 'json_object' } } : {}),
+        });
+        raw = resp.choices[0]?.message?.content || '';
+      } catch (e) { console.warn('[workflow] retype Groq error:', e.message); }
+    }
+    if (!raw && process.env.ANTHROPIC_API_KEY) {
+      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+      const msg = await client.messages.create({
+        model: 'claude-haiku-4-5-20251001', max_tokens: 400,
+        messages: [{ role: 'user', content: prompt }],
+      });
+      raw = msg.content[0]?.text || '';
+    }
+    if (!raw) return res.status(503).json({ error: 'No AI provider configured.' });
+
+    if (nodeType === 'ai') {
+      return res.json({ config: { simpleDesc: label, script: raw.trim() } });
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(raw.replace(/^```(?:json)?\n?|\n?```$/g, ''));
+    } catch {
+      return res.status(500).json({ error: 'AI returned invalid JSON — try again.' });
+    }
+    const nextActionType = RETYPE_ACTION_TYPES.includes(parsed.actionType) ? parsed.actionType : actionType;
+    res.json({ actionType: nextActionType, config: parsed.config || {} });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
