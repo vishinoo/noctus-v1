@@ -49,11 +49,17 @@ async function callOpenAICompat(baseURL, apiKey, model, prompt) {
   return completion.choices[0]?.message?.content || '';
 }
 
-function extractKnowledge(context) {
+function extractKnowledge(context, node) {
   const mem = context.__memory;
   if (!mem || typeof mem !== 'object') return '';
-  const fileKeys = Object.keys(mem).filter(k => k.startsWith('__file__:'));
+  let fileKeys = Object.keys(mem).filter(k => k.startsWith('__file__:'));
   if (!fileKeys.length) return '';
+  // node.config.knowledgeDoc holds the file's id (empty/unset = "all files").
+  const selectedDoc = node?.config?.knowledgeDoc;
+  if (selectedDoc) {
+    const scoped = fileKeys.filter(k => k.split(':')[1] === selectedDoc);
+    if (scoped.length) fileKeys = scoped;
+  }
   const sections = fileKeys.map(k => {
     const name    = k.split(':').slice(2).join(':');
     const content = typeof mem[k] === 'string' ? mem[k] : JSON.stringify(mem[k]);
@@ -78,7 +84,7 @@ function extractCompanyContext(company) {
 
 export async function runAiNode(node, context, credentials) {
   const companyCtx = extractCompanyContext(context.__company);
-  const prompt = companyCtx + buildAiPrompt(node, context) + extractKnowledge(context);
+  const prompt = companyCtx + buildAiPrompt(node, context) + extractKnowledge(context, node);
   const simple = isSimpleTask(node);
 
   // 1. Groq — free tier (14,400 req/day), Llama 3.3 70B open-source (github.com/meta-llama/llama-models)

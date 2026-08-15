@@ -6346,6 +6346,68 @@ export const BUILTIN_AGENTS = [
     },
   },
 
+  // ── Outbound campaign agents (cold calling / cold email) ────────────────────
+  // Both are driven by the "Upload a target list (CSV)" trigger — upload
+  // contacts in the Node Editor, the workflow runs once per row, staggered a
+  // few seconds apart. Both AI steps automatically read whatever knowledge
+  // files are attached in the Knowledge tab (call/email style guides, past
+  // scripts, etc.) via the node's "Reference document" selector.
+  {
+    id: 'agent-cold-caller',
+    title: 'AI Cold Calling Agent',
+    description: 'Upload a CSV of prospects and this agent places a real outbound call to each one, reading a script the AI writes fresh per contact — personalized with their name, company, and whatever else is in your list, and matched to the tone of any call-script style guide you attach in Knowledge. Calls are staggered a few seconds apart so it runs like a real calling session, not a robocall blast. Requires a connected phone number (Telnyx or Twilio).',
+    category: 'Sales',
+    price: 0.10,
+    icon: '📞',
+    tags: ['cold-calling', 'voice', 'outbound', 'sales', 'ai', 'campaign'],
+    requiredBindings: ['phone'],
+    kpis: ['calls_placed', 'calls_answered', 'callbacks_booked'],
+    timeSaved: '5+ hrs/campaign', revenueImpact: 'More pipeline, zero dialing', idealFor: 'Solo sales, agencies, SMBs',
+    author: 'Noctus',
+    verified: true,
+    likes: 0,
+    installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Target List Uploaded',      triggerType: 'list_upload',  x: 50,  y: 160 },
+        { id: 'n2', type: 'ai',      label: 'Write Personalized Call Script', config: { script: 'Write a short, natural-sounding phone call script (under 45 seconds spoken) for an outbound cold call. Open with a genuine, specific reason for calling this person/company — not a generic pitch. State who you are, why you\'re calling, and end with one clear, low-pressure ask (a callback, a 10-minute chat, or similar). Write it exactly as it should be spoken aloud, in plain conversational sentences — this gets read by text-to-speech. Contact: {{name}} at {{company}}.' }, x: 380, y: 160 },
+        { id: 'n3', type: 'action',  label: 'Place Outbound Call',        actionType: 'voice_call',    x: 680, y: 160 },
+        { id: 'n4', type: 'action',  label: 'Log Call Outcome',           actionType: 'memory_write',  x: 980, y: 160 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+      ],
+    },
+  },
+  {
+    id: 'agent-cold-email-campaign',
+    title: 'Cold Email Campaign',
+    description: 'Upload a CSV of prospects and this agent researches each one online, then writes and sends a fully personalized cold email — matched to the tone and structure of any email style guide or past-send examples you attach in Knowledge, referencing something real about the prospect instead of a generic template. Sends are staggered a few seconds apart so it reads as real outreach, not a spam blast.',
+    category: 'Sales',
+    price: 0.06,
+    icon: '📨',
+    tags: ['cold-email', 'outbound', 'sales', 'ai', 'campaign', 'personalization'],
+    requiredBindings: ['email'],
+    kpis: ['emails_sent', 'reply_rate', 'meetings_booked'],
+    timeSaved: '4+ hrs/campaign', revenueImpact: 'More replies from real personalization', idealFor: 'Solo sales, agencies, SMBs',
+    author: 'Noctus',
+    verified: true,
+    likes: 0,
+    installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Target List Uploaded', triggerType: 'list_upload',  x: 50,   y: 220 },
+        { id: 'n2', type: 'action',  label: 'Research Prospect',    actionType: 'web_search',     x: 340,  y: 220 },
+        { id: 'n3', type: 'ai',      label: 'Write Personalized Email', config: { script: 'Write a short, warm cold email (under 120 words) to this prospect. Open with something specific and real about them or their company — from the research provided, or from what\'s in the contact data — never a generic "I noticed your company" line. Make the ask small and clear (a reply, a 10-minute call). Match the tone, structure, and voice of any style guide provided in Knowledge, if attached. Contact: {{name}} at {{company}}.' }, x: 620, y: 220 },
+        { id: 'n4', type: 'action',  label: 'Send Email',           actionType: 'email',          x: 900,  y: 220 },
+        { id: 'n5', type: 'action',  label: 'Log to Memory',        actionType: 'memory_write',   x: 1180, y: 220 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' }, { from: 'n4', to: 'n5' },
+      ],
+    },
+  },
+
 ];
 
 /**

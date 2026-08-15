@@ -522,6 +522,115 @@ agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ── Target list upload (cold calling / cold email campaigns) ───────────────────
+// Runs the agent's workflow once per row of an uploaded CSV — no engine
+// changes needed, this just calls the same runAgentWorkflow every other
+// trigger path uses, one row at a time.
+
+// RFC4180-ish CSV parser (quoted fields, embedded commas/newlines, CRLF or LF).
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false; }
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  if (!rows.length) return [];
+  const headers = rows[0].map(h => h.trim());
+  return rows.slice(1)
+    .filter(r => r.some(c => c.trim()))
+    .map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])));
+}
+
+const MAX_LIST_ROWS      = 250;   // hard cap per upload — cost + deliverability safety
+const BATCH_STAGGER_MS   = 4000;  // pace outreach like a human would, not a burst
+const BATCH_TTL_MS       = 60 * 60 * 1000; // evict finished batch status after 1h
+const uploadBatches = new Map(); // `${instanceId}:${batchId}` -> status
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, b] of uploadBatches) {
+    if (b.done && now - new Date(b.startedAt).getTime() > BATCH_TTL_MS) uploadBatches.delete(key);
+  }
+}, 15 * 60 * 1000);
+
+agentRoutes.post('/my/:instanceId/upload-list', verifyToken, upload.single('file'), async (req, res) => {
+  try {
+    const agent = await getAgentInstance(req.params.instanceId);
+    if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    const ext = req.file.originalname.split('.').pop()?.toLowerCase();
+    if (!['csv', 'txt'].includes(ext)) {
+      return res.status(400).json({ error: 'Upload a .csv file — export Excel or Google Sheets as CSV first (native .xlsx isn\'t supported yet).' });
+    }
+
+    const rows = parseCsv(req.file.buffer.toString('utf-8'));
+    if (!rows.length) return res.status(400).json({ error: 'No rows found — make sure the first row has column headers (name, email, phone, etc).' });
+    if (rows.length > MAX_LIST_ROWS) {
+      return res.status(400).json({ error: `Max ${MAX_LIST_ROWS} contacts per upload (this file has ${rows.length}). Split it into smaller batches.` });
+    }
+
+    if (req.user.uid !== 'dev-user-123') {
+      const sub = await getSubscription(req.user.uid).catch(() => null);
+      if (!sub?.hasPaymentMethod) {
+        return res.status(402).json({ error: 'Add a payment method before running a campaign.', requiresPayment: true });
+      }
+    }
+
+    const batchId = uuidv4().slice(0, 8);
+    const key = `${req.params.instanceId}:${batchId}`;
+    uploadBatches.set(key, {
+      total: rows.length, processed: 0, succeeded: 0, failed: 0,
+      startedAt: new Date().toISOString(), done: false,
+    });
+
+    res.json({ batchId, queued: rows.length });
+
+    // Fire-and-forget: staggered so this reads as human-paced outreach, not a
+    // burst that trips provider rate limits or gets the sending number/domain
+    // flagged as spam.
+    (async () => {
+      const credentials = await getAllCredentials(req.user.uid).catch(() => ({}));
+      for (const row of rows) {
+        const batch = uploadBatches.get(key);
+        if (!batch) return; // evicted mid-run
+        try {
+          const result = await runAgentWorkflow(agent, row, credentials);
+          batch.processed++;
+          if (result.success) batch.succeeded++; else batch.failed++;
+        } catch {
+          batch.processed++; batch.failed++;
+        }
+        await new Promise(r => setTimeout(r, BATCH_STAGGER_MS));
+      }
+      const finalBatch = uploadBatches.get(key);
+      if (finalBatch) finalBatch.done = true;
+    })();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+agentRoutes.get('/my/:instanceId/upload-list/:batchId', verifyToken, async (req, res) => {
+  const agent = await getAgentInstance(req.params.instanceId);
+  if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+  const batch = uploadBatches.get(`${req.params.instanceId}:${req.params.batchId}`);
+  if (!batch) return res.status(404).json({ error: 'Batch not found or expired' });
+  res.json(batch);
+});
+
 // ── Uninstall ─────────────────────────────────────────────────────────────────
 
 agentRoutes.delete('/my/:instanceId', verifyToken, async (req, res) => {

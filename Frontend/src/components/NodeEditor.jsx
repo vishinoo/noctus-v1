@@ -26,7 +26,7 @@ const NODE_COSTS = {
   escalate: 0, wait: 0, memory_write: 0, memory_read: 0, rss_fetch: 0, generic: 0,
   cron_hourly: 0, sheets_row_added: 0, stripe_payment: 0, hubspot_deal_changed: 0, new_contact_added: 0,
   voice_call: 0.02, hubspot_deal: 0, create_invoice: 0, tag_contact: 0, send_report: 0,
-  cron_monthly: 0, cron_daily_check: 0, cron_daily_schedule: 0, cron_midweek: 0,
+  cron_monthly: 0, cron_daily_check: 0, cron_daily_schedule: 0, cron_midweek: 0, list_upload: 0,
   accounting: 0, phone: 0.0075, mcp: 0.001, agent: 0.005, assign: 0, social_post: 0,
 };
 function nodeRunCost(n) {
@@ -114,6 +114,7 @@ const PALETTE_GROUPS = [
       { triggerType: 'shopify_order_delivered',label: 'Order Delivered',    emoji: '📦' },
       { triggerType: 'webhook',                label: 'Webhook / API',      emoji: '🔗' },
       { triggerType: 'form_submit',            label: 'Form Submit',        emoji: '📋' },
+      { triggerType: 'list_upload',            label: 'Upload Target List', emoji: '📇' },
     ],
   },
   {
@@ -446,6 +447,8 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
   const [mcpLoading, setMcpLoading] = useState(false);
   const [mcpError,   setMcpError]   = useState('');
   const [autofillLoading, setAutofillLoading] = useState(false);
+  const [listUploading, setListUploading] = useState(false);
+  const [listBatch, setListBatch] = useState(null);
   const [subAgents,  setSubAgents]  = useState([]);
   const svgRef    = useRef(null);
   const dragRef   = useRef(null);
@@ -772,6 +775,37 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     commitNow({ ...workflow, nodes: nodes.filter(n => n.id !== selectedId), edges: edges.filter(e => e.from !== selectedId && e.to !== selectedId) });
     setSelectedId(null);
   }
+
+  // ── Target list upload (cold calling / cold email campaigns) ────────────────
+  async function handleListUpload(file) {
+    if (!file || !instanceId) return;
+    setListUploading(true);
+    setListBatch(null);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const { data } = await api.post(`/agents/my/${instanceId}/upload-list`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+      toast.success(`${data.queued} contacts queued — running in the background`);
+      setListBatch({ batchId: data.batchId, total: data.queued, processed: 0, succeeded: 0, failed: 0, done: false });
+    } catch (err) {
+      if (err.response?.status === 402) { toast.error('Add a payment method before running a campaign'); navigate('/billing'); }
+      else toast.error(err.response?.data?.error || 'Upload failed');
+    } finally {
+      setListUploading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!listBatch || listBatch.done || !instanceId) return;
+    const timer = setInterval(async () => {
+      try {
+        const { data } = await api.get(`/agents/my/${instanceId}/upload-list/${listBatch.batchId}`);
+        setListBatch(prev => prev ? { ...prev, ...data } : prev);
+        if (data.done) clearInterval(timer);
+      } catch { clearInterval(timer); }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [listBatch?.batchId, listBatch?.done, instanceId]);
 
   // ── AI auto-fill (Pro) ───────────────────────────────────────────────────────
   async function handleAutoFillNode() {
@@ -1160,6 +1194,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                       <option value="form_submit">Form submission</option>
                       <option value="webhook">Webhook / API call</option>
                     </optgroup>
+                    <optgroup label="Campaigns">
+                      <option value="list_upload">Upload a target list (CSV)</option>
+                    </optgroup>
                     <optgroup label="Scheduled">
                       <option value="cron_hourly">Every hour</option>
                       <option value="cron_daily">Daily at a set time</option>
@@ -1389,6 +1426,52 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                       <input value={selectedNode.config?.redirectUrl || ''} onChange={e => updateConfig('redirectUrl', e.target.value)} placeholder="https://yoursite.com/thank-you" style={S.inp} />
                     </F>
                     <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Form fields become template variables in downstream nodes.</div>
+                  </>
+                )}
+
+                {/* ── Target list upload (cold calling / cold email campaigns) ── */}
+                {tt === 'list_upload' && (
+                  <>
+                    {!instanceId ? (
+                      <div style={{ fontSize: 10, color: '#505050', padding: '7px 9px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 7 }}>
+                        Save this agent first, then come back here to upload your list.
+                      </div>
+                    ) : (
+                      <F label="Target list (CSV)" hint="First row must be column headers — name, email, phone, company, whatever you reference as {{variables}} downstream. Export Excel or Google Sheets as CSV first. Max 250 contacts per upload.">
+                        <label style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                          padding: '14px', borderRadius: 8, border: '1.5px dashed #2e2e2e', cursor: listUploading ? 'default' : 'pointer',
+                          color: listUploading ? '#444' : '#888', fontSize: 11, fontWeight: 600, background: '#141414',
+                        }}>
+                          {listUploading ? (
+                            <div style={{ width: 12, height: 12, border: '1.5px solid #333', borderTopColor: '#888', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+                          ) : (
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                          )}
+                          {listUploading ? 'Uploading…' : 'Choose a .csv file'}
+                          <input type="file" accept=".csv,.txt" disabled={listUploading} onChange={e => { const f = e.target.files?.[0]; if (f) handleListUpload(f); e.target.value = ''; }} style={{ display: 'none' }} />
+                        </label>
+                      </F>
+                    )}
+
+                    {listBatch && (
+                      <div style={{ padding: '9px 10px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 8, marginTop: 4 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#888', marginBottom: 6 }}>
+                          <span>{listBatch.done ? 'Campaign complete' : 'Running…'}</span>
+                          <span>{listBatch.processed} / {listBatch.total}</span>
+                        </div>
+                        <div style={{ height: 4, borderRadius: 3, background: '#0a0a0a', overflow: 'hidden', marginBottom: listBatch.done ? 6 : 0 }}>
+                          <div style={{ height: '100%', width: `${listBatch.total ? (listBatch.processed / listBatch.total) * 100 : 0}%`, background: listBatch.done ? '#4cd97a' : '#5B8AFF', transition: 'width 0.4s ease' }} />
+                        </div>
+                        {listBatch.done && (
+                          <div style={{ fontSize: 9, color: '#666' }}>{listBatch.succeeded} succeeded, {listBatch.failed} failed</div>
+                        )}
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 8 }}>
+                      Runs this workflow once per row, staggered a few seconds apart so it reads as real outreach — not a spam burst. Every column becomes a <code style={{ fontFamily: 'monospace' }}>{'{{variable}}'}</code> downstream (e.g. a "phone" column becomes <code style={{ fontFamily: 'monospace' }}>{'{{phone}}'}</code>).
+                    </div>
                   </>
                 )}
 
