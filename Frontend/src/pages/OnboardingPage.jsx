@@ -201,10 +201,10 @@ function SparkStyleCard({ spark, selected, onClick }) {
 
       {/* KPIs this spark moves */}
       {(spark.kpiLabels || []).length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '7px 10px 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '9px 10px 0' }}>
           {spark.kpiLabels.map((kpi, i) => (
-            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 8.5, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.18)', color: '#4cd97a' }}>
-              <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round"><path d="M23 6l-9.5 9.5-5-5L1 18" /><path d="M17 6h6v6" /></svg>
+            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.18)', color: '#4cd97a' }}>
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M23 6l-9.5 9.5-5-5L1 18" /><path d="M17 6h6v6" /></svg>
               {kpi}
             </span>
           ))}

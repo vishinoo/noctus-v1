@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { upsertUser, BUILTIN_AGENTS, SPARKS } from '../data/store.js';
 import { upsertCompany } from '../data/company.js';
+import { kpiLabel } from '../data/kpiCopy.js';
 import OpenAI from 'openai';
 
 export const onboardingRoutes = Router();
@@ -245,7 +246,7 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
         timeSaved: a.timeSaved || null, revenueImpact: a.revenueImpact || null,
       }));
       const kpiLabels = [...new Set(agents.flatMap(a => a.kpis || []))]
-        .map(k => k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
+        .map(kpiLabel)
         .slice(0, 4);
       return { ...spark, agentPreviews, kpiLabels };
     });

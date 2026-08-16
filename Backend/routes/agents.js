@@ -20,6 +20,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import { verifyToken } from '../middleware/auth.js';
 import { writeMemory, listMemory, deleteMemory } from '../data/memory.js';
+import { kpiLabel } from '../data/kpiCopy.js';
 import {
   BUILTIN_AGENTS,
   SPARKS,
@@ -95,7 +96,7 @@ agentRoutes.get('/sparks', (req, res) => {
   const enriched = SPARKS.map(spark => {
     const agents = (spark.agentIds || []).map(id => BUILTIN_AGENTS.find(a => a.id === id)).filter(Boolean);
     const kpiLabels = [...new Set(agents.flatMap(a => a.kpis || []))]
-      .map(k => k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
+      .map(kpiLabel)
       .slice(0, 3);
     return { ...spark, kpiLabels };
   });

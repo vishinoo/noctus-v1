@@ -413,10 +413,10 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
         }}>{spark.description}</div>
 
         {spark.kpiLabels?.length > 0 && (
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
             {spark.kpiLabels.slice(0, 2).map(kpi => (
-              <span key={kpi} style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 8.5, fontWeight: 700, color: '#4cd97a' }}>
-                <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+              <span key={kpi} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 9.5, fontWeight: 600, color: '#4cd97a' }}>
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
                 {kpi}
               </span>
             ))}
