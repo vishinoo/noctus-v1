@@ -4,6 +4,7 @@ import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import { IntegrationIcon as BrandIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
+import MentionTextarea from './MentionTextarea.jsx';
 
 // Action types the Pro "Auto-fill with AI" button knows how to fill —
 // mirrors AUTOFILL_FIELD_GUIDE on the backend.
@@ -1282,6 +1283,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <optgroup label="Web">
                       <option value="form_submit">Form submission</option>
                       <option value="webhook">Webhook / API call</option>
+                      <option value="input_conditions">Input conditions</option>
                     </optgroup>
                     <optgroup label="Campaigns">
                       <option value="list_upload">Upload a target list (CSV)</option>
@@ -1518,6 +1520,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   </>
                 )}
 
+                {/* ── Input conditions (manual-run form) ── */}
+                {tt === 'input_conditions' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginBottom: 4 }}>
+                    No external system triggers this — someone runs it by hand from the Overview tab, filling in the fields you define below first.
+                  </div>
+                )}
+
                 {/* ── Target list upload (cold calling / cold email campaigns) ── */}
                 {tt === 'list_upload' && (
                   <>
@@ -1637,9 +1646,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   </>
                 )}
 
-                {/* ── Manual input fields (shown for every trigger type) ── */}
+                {/* ── Manual input fields — the real path in is picking "Input conditions"
+                     above; the `schema.length > 0` half keeps this editable for older
+                     agents that got their fields while this lived under a different
+                     trigger type (usually webhook), instead of silently hiding them. ── */}
                 {(() => {
                   const schema = selectedNode.config?.inputSchema || [];
+                  if (tt !== 'input_conditions' && schema.length === 0) return null;
                   const slugify = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'field';
                   const updateField = (i, patch) => updateConfig('inputSchema', schema.map((f, idx) => idx === i ? { ...f, ...patch } : f));
                   const removeField = i => updateConfig('inputSchema', schema.filter((_, idx) => idx !== i));
@@ -1720,10 +1733,12 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               </div>
 
               <F label="AI instructions (editable)"
-                hint="This is what the AI actually reads. Edit directly, or retype the node on the canvas and press Enter to regenerate it.">
-                <textarea
+                hint="This is what the AI actually reads. Edit directly, or retype the node on the canvas and press Enter to regenerate it. Type / to pull in a knowledge document by name.">
+                <MentionTextarea
+                  key={selectedNode.id}
                   value={selectedNode.config?.script || ''}
                   onChange={e => updateConfig('script', e.target.value)}
+                  mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
                   placeholder={aiPlaceholder}
                   rows={7}
                   style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }}
@@ -1788,8 +1803,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
           {selectedNode.type === 'condition' && (
             <div style={{ padding: 14 }}>
               <F label="What is this decision checking?"
-                hint="Describe in plain language. Draw output paths from this node and label them (e.g. Yes, No).">
-                <textarea value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                hint="Describe in plain language. Draw output paths from this node and label them (e.g. Yes, No). Type / to pull in a knowledge document by name.">
+                <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                  mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
                   placeholder="If the caller asked to book an appointment, take the Yes path. If they just had a question that was answered, take the No path."
                   rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
               </F>
@@ -1860,6 +1876,17 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
               {/* Connect / connected banner */}
               {selInteg?.bindingKey && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} />)}
+
+              <F label="Output" hint="What kind of result this step produces — for now this is just a label to keep track of, nothing downstream reads it yet.">
+                <select value={selectedNode.config?.outputType || 'text'} onChange={e => updateConfig('outputType', e.target.value)} style={S.sel}>
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="list">List</option>
+                  <option value="link">File or link</option>
+                  <option value="status">Status / confirmation</option>
+                  <option value="structured">Structured data</option>
+                </select>
+              </F>
 
               {/* AI auto-fill (Pro) */}
               {AUTOFILL_ACTION_TYPES.has(selectedNode.actionType) && (
@@ -2317,8 +2344,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                   <F label="From number" hint="Your Telnyx number to call from. Leave blank to use the default.">
                     <input value={selectedNode.config?.from || ''} onChange={e => updateConfig('from', e.target.value)} placeholder="(default Telnyx number)" style={S.inp} />
                   </F>
-                  <F label="AI script / message" hint="What the AI will say when the call connects. Use {{name}}, {{aiSummary}}, etc.">
-                    <textarea value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                  <F label="AI script / message" hint="What the AI will say when the call connects. Use {{name}}, {{aiSummary}}, etc. Type / to pull in a knowledge document by name.">
+                    <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                      mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
                       placeholder={"Hi {{name}}, this is an automated call from {{businessName}}. We wanted to follow up on your recent inquiry. {{aiSummary}}"} rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
                   <F label="Max call duration (seconds)">

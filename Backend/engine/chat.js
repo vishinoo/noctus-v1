@@ -79,7 +79,7 @@ export function attachChatServer(httpServer) {
           const { getAgentInstance } = await import('../data/store.js');
           const agent = await getAgentInstance(instanceId);
           if (agent?.uid === uid) {
-            roomMeta.set(roomId, { uid, instanceId });
+            linkRoomToAgent(roomId, uid, instanceId);
           }
         } catch { /* non-fatal */ }
       }
@@ -225,28 +225,45 @@ function broadcast(roomId, data) {
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
+// Every REST-reachable accessor below is scoped to the caller's own uid via
+// roomMeta — without this, any authenticated user could read or write into
+// any other tenant's chat rooms (they're plain UUIDs, not per-user secrets).
 
-export function getRoomHistory(roomId) {
+export function getRoomHistory(roomId, uid) {
+  if (roomMeta.get(roomId)?.uid !== uid) return null;
   return history.get(roomId) || [];
 }
 
-export function sendToRoom(roomId, message) {
+export function sendToRoom(roomId, uid, message) {
+  // Establish ownership on first write (matches the create-room flow, and
+  // lets a workflow's own SMS-fallback push into a room it hasn't
+  // explicitly /link'd yet) — but once a room has an owner, only that uid
+  // can write to it.
+  if (!roomMeta.has(roomId)) roomMeta.set(roomId, { uid, instanceId: null });
+  else if (roomMeta.get(roomId).uid !== uid) return null;
   const entry = { id: uuidv4(), role: 'agent', text: message, ts: new Date().toISOString() };
   append(roomId, entry);
   broadcast(roomId, { type: 'message', message: entry });
   return entry;
 }
 
+// First link wins — a room can't be reassigned to a different agent/owner
+// once linked, whether the link came from this REST call or the WebSocket
+// path above. Returns false if the room was already linked to someone else.
 export function linkRoomToAgent(roomId, uid, instanceId) {
+  if (roomMeta.has(roomId)) return false;
   roomMeta.set(roomId, { uid, instanceId });
+  return true;
 }
 
-export function listRooms() {
-  return [...history.keys()].map(roomId => ({
-    roomId,
-    messages:     history.get(roomId)?.length || 0,
-    lastMessage:  history.get(roomId)?.at(-1)?.text?.slice(0, 60) || '',
-    lastActivity: history.get(roomId)?.at(-1)?.ts || null,
-    online:       [...(rooms.get(roomId) || [])].filter(ws => ws.readyState === 1).length,
-  }));
+export function listRooms(uid) {
+  return [...history.keys()]
+    .filter(roomId => roomMeta.get(roomId)?.uid === uid)
+    .map(roomId => ({
+      roomId,
+      messages:     history.get(roomId)?.length || 0,
+      lastMessage:  history.get(roomId)?.at(-1)?.text?.slice(0, 60) || '',
+      lastActivity: history.get(roomId)?.at(-1)?.ts || null,
+      online:       [...(rooms.get(roomId) || [])].filter(ws => ws.readyState === 1).length,
+    }));
 }

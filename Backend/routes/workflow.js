@@ -22,6 +22,7 @@ import {
   runMcpActionNode,
   getSheetStructure,
 } from '../engine/integrations.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const workflowRoutes = Router();
 
@@ -32,7 +33,7 @@ workflowRoutes.get('/activity', verifyToken, async (req, res) => {
     const logs = await getRecentActivity(req.user.uid, 15);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -45,7 +46,7 @@ workflowRoutes.get('/logs/:instanceId', verifyToken, async (req, res) => {
     const logs = await getExecutionLogs(req.params.instanceId);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -59,7 +60,7 @@ workflowRoutes.get('/memory/:instanceId', verifyToken, async (req, res) => {
     const memories = await listMemory(req.params.instanceId);
     res.json({ memories });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -73,7 +74,7 @@ workflowRoutes.put('/memory/:instanceId', verifyToken, async (req, res) => {
     const result = await writeMemory(req.params.instanceId, key, value);
     res.json({ saved: true, ...result });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -85,7 +86,7 @@ workflowRoutes.delete('/memory/:instanceId/:key', verifyToken, async (req, res) 
     await deleteMemory(req.params.instanceId, req.params.key);
     res.json({ deleted: true, key: req.params.key });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -97,7 +98,7 @@ workflowRoutes.delete('/memory/:instanceId', verifyToken, async (req, res) => {
     await clearAllMemory(req.params.instanceId);
     res.json({ cleared: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -110,7 +111,7 @@ workflowRoutes.get('/mcp/tools', verifyToken, async (req, res) => {
     const tools = await listMcpTools(serverUrl || null);
     res.json({ tools, builtin: BUILTIN_MCP_TOOLS });
   } catch (err) {
-    res.status(500).json({ error: err.message, builtin: BUILTIN_MCP_TOOLS });
+    res.status(500).json({ error: safeErrorMessage(err), builtin: BUILTIN_MCP_TOOLS });
   }
 });
 
@@ -187,6 +188,7 @@ workflowRoutes.post('/test-node', verifyToken, async (req, res) => {
 workflowRoutes.post('/generate-prompt', verifyToken, async (req, res) => {
   const { simpleDescription, nodeLabel, agentTitle } = req.body;
   if (!simpleDescription?.trim()) return res.status(400).json({ error: 'simpleDescription is required' });
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'No AI provider configured.' });
   try {
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const msg = await client.messages.create({
@@ -206,7 +208,7 @@ Write ONLY the system prompt — no preamble, no explanation, no quotes. Write i
     const prompt = msg.content[0]?.text?.trim() || '';
     res.json({ prompt });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -273,7 +275,7 @@ Reply with ONLY a JSON object (no markdown, no explanation) matching this exact 
       try {
         const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
         const resp = await client.chat.completions.create({
-          model: 'llama-3.3-70b-versatile', max_tokens: 400,
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', max_tokens: 400,
           messages: [{ role: 'user', content: prompt }],
           response_format: { type: 'json_object' },
         });
@@ -299,7 +301,7 @@ Reply with ONLY a JSON object (no markdown, no explanation) matching this exact 
 
     res.json({ config: patch, groundedInRealSheet });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -332,7 +334,7 @@ workflowRoutes.post('/retype-node', verifyToken, async (req, res) => {
       try {
         const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
         const resp = await client.chat.completions.create({
-          model: 'llama-3.3-70b-versatile', max_tokens: 400,
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', max_tokens: 400,
           messages: [{ role: 'user', content: prompt }],
           ...(nodeType === 'action' ? { response_format: { type: 'json_object' } } : {}),
         });
@@ -362,6 +364,6 @@ workflowRoutes.post('/retype-node', verifyToken, async (req, res) => {
     const nextActionType = RETYPE_ACTION_TYPES.includes(parsed.actionType) ? parsed.actionType : actionType;
     res.json({ actionType: nextActionType, config: parsed.config || {} });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

@@ -6728,6 +6728,11 @@ export const BUILTIN_AGENTS = [
 
 ];
 
+// O(1) id lookup — several hot paths (every workflow execution, every
+// credential re-evaluation, every install) look up a template by id, which
+// would otherwise mean a linear scan of this ~200-entry array on each call.
+export const BUILTIN_AGENTS_BY_ID = new Map(BUILTIN_AGENTS.map(a => [a.id, a]));
+
 /**
  * Sparks — pre-built bundles of agents organized around a complete business outcome.
  *

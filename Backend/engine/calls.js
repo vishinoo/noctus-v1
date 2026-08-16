@@ -121,33 +121,3 @@ function relay(ws, msg) {
   }
 }
 
-// ── Public API ────────────────────────────────────────────────────────────────
-
-export function getRoomStatus(roomId) {
-  const room = rooms.get(roomId);
-  if (!room) return null;
-  return {
-    roomId,
-    callerOnline: room.caller?.readyState === 1,
-    calleeOnline: room.callee?.readyState === 1,
-    startedAt:    room.startedAt,
-    endedAt:      room.endedAt,
-  };
-}
-
-export function listActiveCalls() {
-  return [...rooms.entries()]
-    .filter(([, r]) => r.caller?.readyState === 1 || r.callee?.readyState === 1)
-    .map(([roomId, r]) => ({
-      roomId,
-      callerOnline: r.caller?.readyState === 1,
-      calleeOnline: r.callee?.readyState === 1,
-      startedAt:    r.startedAt,
-    }));
-}
-
-export function createCallRoom() {
-  const roomId = uuidv4();
-  rooms.set(roomId, { caller: null, callee: null, startedAt: null, endedAt: null, lastActive: Date.now() });
-  return roomId;
-}

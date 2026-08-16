@@ -56,10 +56,18 @@ function extractKnowledge(context, node) {
   if (!fileKeys.length) return '';
   // node.config.knowledgeDoc holds the file's id (empty/unset = "all files").
   const selectedDoc = node?.config?.knowledgeDoc;
-  if (selectedDoc) {
-    const scoped = fileKeys.filter(k => k.split(':')[1] === selectedDoc);
-    if (scoped.length) fileKeys = scoped;
+  let scoped = selectedDoc ? fileKeys.filter(k => k.split(':')[1] === selectedDoc) : [];
+  // A [[filename]] mention typed into the instructions text always pulls that
+  // file in too, even if the dropdown above points elsewhere or is unset —
+  // it's an explicit, inline ask from whoever wrote the prompt.
+  // Case-insensitive: the mention picker always inserts the exact stored
+  // filename, but this also has to tolerate anyone typing "[[...]]" by hand.
+  const mentioned = [...(node?.config?.script || '').matchAll(/\[\[([^\]]+)\]\]/g)].map(m => m[1].toLowerCase());
+  if (mentioned.length) {
+    const byName = fileKeys.filter(k => mentioned.includes(k.split(':').slice(2).join(':').toLowerCase()));
+    scoped = [...new Set([...scoped, ...byName])];
   }
+  if (scoped.length) fileKeys = scoped;
   const sections = fileKeys.map(k => {
     const name    = k.split(':').slice(2).join(':');
     const content = typeof mem[k] === 'string' ? mem[k] : JSON.stringify(mem[k]);
@@ -752,7 +760,8 @@ export async function runSmsNode(node, context, credentials) {
   // 3. Fallback: route to in-house chat system
   const { sendToRoom } = await import('./chat.js');
   const roomId = trigger.chatRoomId || trigger.callerNumber || 'default';
-  const msg = sendToRoom(roomId, body);
+  const msg = sendToRoom(roomId, context.__uid, body);
+  if (!msg) throw new Error(`Chat room "${roomId}" is owned by a different agent — cannot deliver fallback SMS.`);
   return { chatFallback: true, roomId, messageId: msg.id, body };
 }
 
@@ -1104,10 +1113,20 @@ export async function runCrmNode(node, context, credentials) {
 
 // ---- SHOPIFY ----
 
+// Must always be a subdomain of Shopify's own myshopify.com — this is what
+// actually rules out an internal host/IP for the server-side fetch below,
+// not just a "well-formed URL" check. Mirrors routes/credentials.js's
+// validateCredential, which is the primary gate at save time; this is the
+// last line of defense for any credential stored before that check existed.
+const SHOPIFY_SHOP_RE = /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/;
+
 export async function runShopifyNode(node, context, credentials) {
   const creds = credentials.ecommerce_platform || credentials.inventory_system;
   if (!creds?.shopDomain || !creds?.accessToken) {
     throw new Error('Shopify credentials not configured.');
+  }
+  if (!SHOPIFY_SHOP_RE.test(creds.shopDomain)) {
+    throw new Error('Invalid Shopify shop domain on this credential — reconnect Shopify in Settings.');
   }
 
   const label = node.label.toLowerCase();

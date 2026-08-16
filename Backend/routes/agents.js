@@ -23,6 +23,7 @@ import { writeMemory, listMemory, deleteMemory } from '../data/memory.js';
 import { kpiLabel } from '../data/kpiCopy.js';
 import {
   BUILTIN_AGENTS,
+  BUILTIN_AGENTS_BY_ID,
   SPARKS,
   getUserAgents,
   getAgentInstance,
@@ -39,6 +40,7 @@ import { getAllCredentials, getConnectedBindings } from '../data/credentials.js'
 import { runAgentWorkflow } from '../engine/executor.js';
 import { parseWorkflowFile } from '../lib/parseWorkflow.js';
 import { PLANS } from './billing.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -68,12 +70,16 @@ function normalizeSparkCategory(raw) {
 // (-1 = unlimited), the current active count, and whether a payment method
 // is on file, so callers can gate each activation — including when
 // activating several agents in a loop (spark bundle installs).
-async function getActivationBudget(uid) {
+// `knownAgents` lets a caller that already fetched the user's agent list
+// this request (very common — every install flow checks for duplicates
+// first) pass it straight through instead of triggering a second identical
+// fetch here.
+async function getActivationBudget(uid, knownAgents = null) {
   const [user, sub] = await Promise.all([getUser(uid), getSubscription(uid)]);
   const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
   const hasPayment = !!sub?.hasPaymentMethod;
   if (planLimits.agents === -1) return { limit: -1, activeCount: 0, planLimits, hasPayment };
-  const allAgents = await getUserAgents(uid);
+  const allAgents = knownAgents || await getUserAgents(uid);
   const activeCount = allAgents.filter(a => a.status === 'active').length;
   return { limit: planLimits.agents, activeCount, planLimits, hasPayment };
 }
@@ -94,7 +100,7 @@ agentRoutes.get('/sparks', (req, res) => {
   // Minor KPI chips for Discover — aggregated from the real kpis[] on each
   // spark's constituent agents, the same way onboarding's spark cards do it.
   const enriched = SPARKS.map(spark => {
-    const agents = (spark.agentIds || []).map(id => BUILTIN_AGENTS.find(a => a.id === id)).filter(Boolean);
+    const agents = (spark.agentIds || []).map(id => BUILTIN_AGENTS_BY_ID.get(id)).filter(Boolean);
     const kpiLabels = [...new Set(agents.flatMap(a => a.kpis || []))]
       .map(kpiLabel)
       .slice(0, 3);
@@ -126,7 +132,7 @@ agentRoutes.get('/marketplace', async (req, res) => {
 
     res.json({ agents: results });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -137,7 +143,7 @@ agentRoutes.get('/published', verifyToken, async (req, res) => {
     const mine = all.filter(a => a.authorUid === req.user.uid);
     res.json({ agents: mine });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -146,7 +152,7 @@ agentRoutes.get('/published', verifyToken, async (req, res) => {
 agentRoutes.get('/my', verifyToken, async (req, res) => {
   try {
     const agents = await getUserAgents(req.user.uid);
-    const templateMap = new Map(BUILTIN_AGENTS.map(t => [t.id, t]));
+    const templateMap = BUILTIN_AGENTS_BY_ID;
 
     // Deduplicate by agentId — keep the most recent instance of each template
     const seen = new Map();
@@ -171,7 +177,7 @@ agentRoutes.get('/my', verifyToken, async (req, res) => {
 
     res.json({ agents: enriched });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -186,7 +192,7 @@ agentRoutes.get('/my/:instanceId', verifyToken, async (req, res) => {
     for (const key of connected) bindings[key] = true;
     res.json({ agent: { ...agent, bindings } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -195,7 +201,7 @@ agentRoutes.get('/my/:instanceId', verifyToken, async (req, res) => {
 agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
   try {
     const template =
-      BUILTIN_AGENTS.find(a => a.id === req.params.agentId) ||
+      BUILTIN_AGENTS_BY_ID.get(req.params.agentId) ||
       (await getMarketplaceAgents()).find(a => a.id === req.params.agentId);
 
     if (!template) return res.status(404).json({ error: 'Agent not found' });
@@ -213,7 +219,7 @@ agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
     const required = template.requiredBindings || [];
     const credsReady = required.length === 0 || required.every(b => connected.has(b));
     if (credsReady) {
-      const { limit, activeCount, hasPayment } = await getActivationBudget(req.user.uid);
+      const { limit, activeCount, hasPayment } = await getActivationBudget(req.user.uid, existing);
       if (hasPayment && underActivationCap(limit, activeCount)) {
         await updateAgentInstance(instance.instanceId, { status: 'active' });
         instance.status = 'active';
@@ -222,7 +228,7 @@ agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
 
     res.json({ instance });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -236,13 +242,13 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
     const existing = await getUserAgents(req.user.uid);
     const connected = new Set(await getConnectedBindings(req.user.uid));
     const results = [];
-    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid);
+    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid, existing);
     let activeCount = startingActiveCount;
     let capHit = false;
     let paymentMissing = false;
 
     for (const agentId of (spark.agentIds || [])) {
-      const template = BUILTIN_AGENTS.find(a => a.id === agentId);
+      const template = BUILTIN_AGENTS_BY_ID.get(agentId);
       if (!template) continue;
 
       const dup = existing.find(a => a.agentId === agentId);
@@ -286,7 +292,7 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
         : undefined,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -317,12 +323,12 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
     const results = [];
 
     const sparkMeta = { _sparkId: sparkId, _sparkTitle: title || 'Custom Spark', _sparkCategory: normalizeSparkCategory(category) };
-    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid);
+    const { limit, activeCount: startingActiveCount, hasPayment } = await getActivationBudget(req.user.uid, existing);
     let activeCount = startingActiveCount;
     let capHit = false;
     let paymentMissing = false;
     for (const agentId of agentIds) {
-      const template = BUILTIN_AGENTS.find(a => a.id === agentId);
+      const template = BUILTIN_AGENTS_BY_ID.get(agentId);
       if (!template) continue;
       const dup = existing.find(a => a.agentId === agentId);
       if (dup) {
@@ -355,7 +361,7 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
         : undefined,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -367,7 +373,7 @@ agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
     if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
 
     const newBindings = { ...agent.bindings, ...req.body.bindings };
-    const required = (BUILTIN_AGENTS.find(a => a.id === agent.agentId) || agent).requiredBindings || [];
+    const required = (BUILTIN_AGENTS_BY_ID.get(agent.agentId) || agent).requiredBindings || [];
     const allMet = required.every(b => newBindings[b]);
     // Preserve 'paused' — connecting a credential shouldn't auto-resume a paused agent
     let status;
@@ -383,7 +389,7 @@ agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { bindings: newBindings, status });
     res.json({ agent: { ...agent, bindings: newBindings, status } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -419,7 +425,7 @@ agentRoutes.patch('/my/:instanceId/toggle', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { status: newStatus });
     res.json({ agent: { ...agent, status: newStatus } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -438,7 +444,7 @@ agentRoutes.patch('/my/:instanceId/workflow', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { workflow });
     res.json({ success: true, instanceId: agent.instanceId });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -461,7 +467,7 @@ agentRoutes.post('/my/:instanceId/run', verifyToken, async (req, res) => {
     const result = await runAgentWorkflow(agent, triggerPayload, credentials);
     res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -474,7 +480,7 @@ agentRoutes.get('/my/:instanceId/logs', verifyToken, async (req, res) => {
     const logs = await getExecutionLogs(req.params.instanceId);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -497,7 +503,7 @@ agentRoutes.post('/my/:instanceId/files', verifyToken, upload.single('file'), as
     await writeMemory(req.params.instanceId, `__file__:${fileId}:${originalname}`, content);
 
     res.json({ file: { id: fileId, name: originalname, uploadedAt: new Date().toISOString() } });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
 });
 
 agentRoutes.get('/my/:instanceId/files', verifyToken, async (req, res) => {
@@ -517,7 +523,7 @@ agentRoutes.get('/my/:instanceId/files', verifyToken, async (req, res) => {
       });
 
     res.json({ files });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
 });
 
 agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res) => {
@@ -531,7 +537,7 @@ agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res
 
     await deleteMemory(req.params.instanceId, match.key);
     res.json({ deleted: true });
-  } catch (err) { res.status(500).json({ error: err.message }); }
+  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
 });
 
 // ── Target list upload (cold calling / cold email campaigns) ───────────────────
@@ -631,7 +637,7 @@ agentRoutes.post('/my/:instanceId/upload-list', verifyToken, upload.single('file
       if (finalBatch) finalBatch.done = true;
     })();
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -652,7 +658,7 @@ agentRoutes.delete('/my/:instanceId', verifyToken, async (req, res) => {
     await deleteAgentInstance(req.params.instanceId);
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -694,7 +700,7 @@ agentRoutes.post('/upload-workflow', verifyToken, upload.single('workflow'), asy
 
     res.json(parsed);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -735,6 +741,6 @@ agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, re
     await addMarketplaceAgent(agent);
     res.json({ agent });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

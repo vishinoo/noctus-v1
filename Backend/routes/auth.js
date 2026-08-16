@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { upsertUser, getUser, deleteUser } from '../data/store.js';
 import { supabase } from '../lib/supabase.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const authRoutes = Router();
 
@@ -33,7 +34,7 @@ authRoutes.post('/sync', verifyToken, async (req, res) => {
     const user = await upsertUser(uid, updateData);
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -63,7 +64,7 @@ authRoutes.put('/profile', verifyToken, async (req, res) => {
     const user = await upsertUser(req.user.uid, updateData);
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -73,7 +74,7 @@ authRoutes.get('/me', verifyToken, async (req, res) => {
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -87,6 +88,6 @@ authRoutes.delete('/account', verifyToken, async (req, res) => {
     await deleteUser(req.user.uid);
     res.json({ deleted: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

@@ -19,6 +19,7 @@ import twilio from 'twilio';
 import { getUserByTwilioNumber, getActiveAgentsByTriggerType, getUserAgents } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { runAgentWorkflow } from './executor.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 // ── Shopify HMAC verification ─────────────────────────────────────────────────
 function verifyShopifyHmac(rawBody, hmacHeader) {
@@ -47,6 +48,39 @@ function verifyTelnyxSignature(req) {
   } catch {
     return false;
   }
+}
+
+// ── Inbound-email shared-secret verification ──────────────────────────────────
+// This endpoint fans out to every active email_inbound agent across every
+// tenant (see below) — unlike the Telnyx check above, there's no safe
+// "skip if unconfigured" fallback here, since an un-configured secret would
+// mean anyone on the internet can fire every tenant's automation with
+// arbitrary from/subject/body content. Deny by default until set up.
+// Point your provider's inbound-routing at a URL that includes this as a
+// query param (e.g. Mailgun) or configure it as a custom header if supported.
+function verifyEmailInboundSecret(req) {
+  const secret = process.env.EMAIL_INBOUND_SECRET;
+  if (!secret) return false;
+  const provided = req.headers['x-noctus-email-secret'] || req.query.secret;
+  if (!provided) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(String(provided)), Buffer.from(secret));
+  } catch {
+    return false;
+  }
+}
+
+// A single cron tick or webhook delivery can match several agents owned by
+// the same user (e.g. two different cart-abandonment agents) — this scopes
+// a fresh per-uid cache to one fan-out pass so it's never reused across
+// separate trigger firings (which could otherwise serve stale credentials
+// after a disconnect/reconnect).
+function credentialsCache() {
+  const cache = new Map();
+  return async uid => {
+    if (!cache.has(uid)) cache.set(uid, await getAllCredentials(uid));
+    return cache.get(uid);
+  };
 }
 
 export const triggerRoutes = Router();
@@ -276,9 +310,10 @@ triggerRoutes.post('/shopify', async (req, res) => {
 
     const agents = await getActiveAgentsByTriggerType(triggerType);
     const payload = { ...req.body, shopDomain, topic };
+    const getCreds = credentialsCache();
 
     for (const agent of agents) {
-      const credentials = await getAllCredentials(agent.uid);
+      const credentials = await getCreds(agent.uid);
       // Verify this agent belongs to the shop that fired the webhook
       if (credentials.ecommerce_platform?.shopDomain !== shopDomain) continue;
       runAgentWorkflow(agent, payload, credentials).catch(err =>
@@ -329,7 +364,7 @@ triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
       console.error(`[triggers] Webhook agent ${instanceId} failed:`, err.message)
     );
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -339,6 +374,7 @@ triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
 // Agents opt-in by setting triggerType: 'email_inbound' on their trigger node.
 
 triggerRoutes.post('/email/inbound', async (req, res) => {
+  if (!verifyEmailInboundSecret(req)) return res.sendStatus(403);
   res.sendStatus(200); // Always respond fast so the provider doesn't retry
 
   // Normalize fields across email providers (Mailgun/SendGrid/Postmark use different key names)
@@ -359,9 +395,10 @@ triggerRoutes.post('/email/inbound', async (req, res) => {
       receivedAt: new Date().toISOString(),
     };
 
+    const getCreds = credentialsCache();
     for (const agent of agents) {
       try {
-        const credentials = await getAllCredentials(agent.uid);
+        const credentials = await getCreds(agent.uid);
         runAgentWorkflow(agent, payload, credentials).catch(err =>
           console.error(`[triggers] Email inbound agent ${agent.instanceId} failed:`, err.message)
         );
@@ -434,9 +471,10 @@ async function fireCronTrigger(triggerType, payload) {
     const agents = await getActiveAgentsByTriggerType(triggerType);
     console.log(`[triggers] Found ${agents.length} agents for "${triggerType}"`);
 
+    const getCreds = credentialsCache();
     for (const agent of agents) {
       try {
-        const credentials = await getAllCredentials(agent.uid);
+        const credentials = await getCreds(agent.uid);
         const result = await runAgentWorkflow(agent, payload, credentials);
         console.log(`[triggers] Agent "${agent.title}" (${agent.instanceId}) completed: success=${result.success}`);
       } catch (err) {

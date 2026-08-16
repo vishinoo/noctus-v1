@@ -16,24 +16,27 @@ import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { verifyToken } from '../middleware/auth.js';
 import { getRoomHistory, sendToRoom, listRooms, linkRoomToAgent } from '../engine/chat.js';
+import { getAgentInstance } from '../data/store.js';
 
 export const chatRoutes = Router();
 
 chatRoutes.use(verifyToken);
 
 chatRoutes.get('/rooms', (req, res) => {
-  res.json(listRooms());
+  res.json(listRooms(req.user.uid));
 });
 
 chatRoutes.get('/rooms/:roomId', (req, res) => {
-  const msgs = getRoomHistory(req.params.roomId);
+  const msgs = getRoomHistory(req.params.roomId, req.user.uid);
+  if (msgs === null) return res.status(404).json({ error: 'Not found' });
   res.json({ roomId: req.params.roomId, messages: msgs });
 });
 
 chatRoutes.post('/rooms/:roomId/send', (req, res) => {
   const { text } = req.body;
   if (!text?.trim()) return res.status(400).json({ error: 'text is required' });
-  const msg = sendToRoom(req.params.roomId, text.trim());
+  const msg = sendToRoom(req.params.roomId, req.user.uid, text.trim());
+  if (!msg) return res.status(404).json({ error: 'Not found' });
   res.json(msg);
 });
 
@@ -41,7 +44,10 @@ chatRoutes.post('/rooms/:roomId/send', (req, res) => {
 chatRoutes.post('/rooms/:roomId/link', async (req, res) => {
   const { instanceId } = req.body;
   if (!instanceId) return res.status(400).json({ error: 'instanceId is required' });
-  linkRoomToAgent(req.params.roomId, req.user.uid, instanceId);
+  const agent = await getAgentInstance(instanceId);
+  if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+  const linked = linkRoomToAgent(req.params.roomId, req.user.uid, instanceId);
+  if (!linked) return res.status(409).json({ error: 'Room is already linked to a different agent' });
   res.json({ ok: true, roomId: req.params.roomId, instanceId });
 });
 

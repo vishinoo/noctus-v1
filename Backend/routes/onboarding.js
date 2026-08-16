@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
-import { upsertUser, BUILTIN_AGENTS, SPARKS } from '../data/store.js';
+import { upsertUser, BUILTIN_AGENTS, BUILTIN_AGENTS_BY_ID, SPARKS } from '../data/store.js';
 import { upsertCompany } from '../data/company.js';
 import { kpiLabel } from '../data/kpiCopy.js';
 import OpenAI from 'openai';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const onboardingRoutes = Router();
 
@@ -89,7 +90,7 @@ onboardingRoutes.post('/analyze', verifyToken, async (req, res) => {
     const aiIds = await recommendAgentsWithAI(fullText, BUILTIN_AGENTS);
     const recommendedIds = aiIds || recommendAgents(fullText);
 
-    const ordered = recommendedIds.map(id => BUILTIN_AGENTS.find(a => a.id === id)).filter(Boolean);
+    const ordered = recommendedIds.map(id => BUILTIN_AGENTS_BY_ID.get(id)).filter(Boolean);
 
     if (ordered.length < 6) {
       const extra = BUILTIN_AGENTS.filter(a => !recommendedIds.includes(a.id)).slice(0, 6 - ordered.length);
@@ -104,7 +105,7 @@ onboardingRoutes.post('/analyze', verifyToken, async (req, res) => {
         : `Based on "${companyName || 'your company'}", we identified agents for your workflows.`,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -124,11 +125,11 @@ onboardingRoutes.post('/complete', verifyToken, async (req, res) => {
       await upsertCompany(req.user.uid, {
         ownerFirstName: firstName || undefined,
         ownerRole: role || undefined,
-      }).catch(() => {});
+      }).catch(err => console.warn(`[onboarding] Failed to save owner info to company profile for ${req.user.uid}:`, err.message));
     }
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -174,7 +175,7 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
       try {
         const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
         const resp = await client.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
           max_tokens: 2500,
           messages: [{ role: 'user', content: prompt }],
           response_format: { type: 'json_object' },
@@ -254,7 +255,7 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
     res.json({ brain: { ...result, sparks } });
   } catch (err) {
     console.error('[onboarding] company-brain error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 

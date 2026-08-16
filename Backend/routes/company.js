@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { getCompany, upsertCompany } from '../data/company.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const companyRoutes = Router();
 
@@ -14,7 +15,7 @@ companyRoutes.get('/', verifyToken, async (req, res) => {
     const company = await getCompany(req.user.uid);
     res.json({ company: company || {} });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -27,6 +28,6 @@ companyRoutes.put('/', verifyToken, async (req, res) => {
     const company = await upsertCompany(req.user.uid, patch);
     res.json({ company });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

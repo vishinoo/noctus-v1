@@ -14,7 +14,15 @@ import nodemailer from 'nodemailer';
 import { WebClient as SlackClient } from '@slack/web-api';
 import { verifyToken } from '../middleware/auth.js';
 import { storeCredential, getConnectedBindings, deleteCredential } from '../data/credentials.js';
-import { getUserAgents, updateAgentInstance, BUILTIN_AGENTS } from '../data/store.js';
+import { getUserAgents, batchUpdateAgentStatus, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
+import { safeErrorMessage } from '../lib/errors.js';
+
+// Same pattern oauth.js's Shopify flow already enforces on connect — a
+// shop domain is always a subdomain of Shopify's own myshopify.com, so this
+// alone rules out pointing the server-side fetch below at an internal
+// host/IP (unlike the free-text `urls`/`rssUrl`/`url` fields, which need
+// the private-range check instead).
+const SHOPIFY_SHOP_RE = /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/;
 
 // Block SSRF: reject URLs pointing at private/localhost ranges
 function isSafeUrl(raw) {
@@ -84,7 +92,7 @@ credentialRoutes.post('/:bindingKey', verifyToken, async (req, res) => {
       activatedAgents: activated.map(a => ({ instanceId: a.instanceId, title: a.title })),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -95,7 +103,7 @@ credentialRoutes.get('/', verifyToken, async (req, res) => {
     const connected = await getConnectedBindings(req.user.uid);
     res.json({ connected });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -111,7 +119,7 @@ credentialRoutes.delete('/:bindingKey', verifyToken, async (req, res) => {
 
     res.json({ disconnected: true, bindingKey });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -134,6 +142,7 @@ function validateCredential(bindingKey, data) {
     case 'ecommerce_platform':
     case 'inventory_system':
       if (!data.shopDomain) return 'Shopify shopDomain is required (e.g. mystore.myshopify.com).';
+      if (!SHOPIFY_SHOP_RE.test(data.shopDomain)) return 'Shopify shopDomain must look like mystore.myshopify.com.';
       if (!data.accessToken) return 'Shopify accessToken is required.';
       break;
     case 'competitor_urls': {
@@ -189,6 +198,10 @@ async function testCredential(bindingKey, data) {
       }
       case 'ecommerce_platform':
       case 'inventory_system': {
+        // Re-check even though validateCredential already ran — this function
+        // makes the actual server-side request, so it's the last line of
+        // defense against SSRF regardless of how it got called.
+        if (!SHOPIFY_SHOP_RE.test(data.shopDomain)) throw new Error('Invalid shop domain.');
         const r = await fetch(`https://${data.shopDomain}/admin/api/2024-01/shop.json`, {
           headers: { 'X-Shopify-Access-Token': data.accessToken },
         });
@@ -224,21 +237,29 @@ async function reEvaluateAgentStatuses(uid) {
   const connectedSet = new Set(connected);
 
   const activated = [];
+  // Group by target status so each becomes a single batched update instead
+  // of one sequential round trip per agent — this runs on every credential
+  // connect/disconnect and can touch a user's entire agent list.
+  const toActivate = [];
+  const toPause = [];
 
   for (const agent of agents) {
-    const template = BUILTIN_AGENTS.find(a => a.id === agent.agentId);
+    const template = BUILTIN_AGENTS_BY_ID.get(agent.agentId);
     const required = template?.requiredBindings || agent.requiredBindings || [];
 
     const allMet = required.length === 0 || required.every(b => connectedSet.has(b));
     const newStatus = allMet ? 'active' : 'pending_setup';
 
     if (agent.status !== newStatus && agent.status !== 'paused') {
-      await updateAgentInstance(agent.instanceId, { status: newStatus });
-      if (newStatus === 'active') {
-        activated.push({ ...agent, status: 'active' });
-      }
+      (newStatus === 'active' ? toActivate : toPause).push(agent);
+      if (newStatus === 'active') activated.push({ ...agent, status: 'active' });
     }
   }
+
+  await Promise.all([
+    batchUpdateAgentStatus(toActivate.map(a => a.instanceId), 'active'),
+    batchUpdateAgentStatus(toPause.map(a => a.instanceId), 'pending_setup'),
+  ]);
 
   return activated;
 }

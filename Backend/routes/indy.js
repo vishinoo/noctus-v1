@@ -23,6 +23,7 @@ import { getUserAgents, SPARKS, BUILTIN_AGENTS, getUser } from '../data/store.js
 import { getCompany } from '../data/company.js';
 import { listGoals } from '../data/goals.js';
 import { PLANS } from './billing.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 // ── Per-uid hourly Indy rate limiter (in-memory) ──────────────────────────────
 const rateMap = new Map(); // uid → { count, resetAt }
@@ -212,7 +213,7 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
       try {
         const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
         const resp = await client.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
           max_tokens: 800,
           messages: [{ role: 'system', content: systemPrompt }, ...trimmed],
         });
@@ -296,6 +297,6 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
     res.json({ reply: text, actions, planId, remaining: rateCheck.remaining });
   } catch (err) {
     console.error('[indy] error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

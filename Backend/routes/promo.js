@@ -12,6 +12,7 @@ import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { getUser, upsertUser } from '../data/store.js';
 import { supabase } from '../lib/supabase.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const promoRoutes = Router();
 
@@ -75,7 +76,7 @@ promoRoutes.post('/redeem', verifyToken, async (req, res) => {
       description: promo.description,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -97,6 +98,6 @@ promoRoutes.get('/list', verifyToken, async (req, res) => {
 
     res.json({ redemptions: data || [] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

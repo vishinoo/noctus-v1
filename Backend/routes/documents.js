@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import { verifyToken } from '../middleware/auth.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const documentRoutes = Router();
 
@@ -80,7 +81,7 @@ documentRoutes.post('/', verifyToken, upload.single('file'), async (req, res) =>
       },
     });
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.status ? err.message : safeErrorMessage(err) });
   }
 });
 

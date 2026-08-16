@@ -32,11 +32,16 @@ import { attachCallsServer } from './engine/calls.js';
 dotenv.config();
 
 // ── Startup safety checks ──────────────────────────────────────────────────────
-if (process.env.NODE_ENV === 'production') {
+// Any non-development environment (production, staging, or NODE_ENV simply
+// left unset on a real deployment) needs this — an exact 'production' match
+// let anything else skip the check and fail later, confusingly, deep inside
+// a request handler instead of at boot. Matches the same boundary
+// data/credentials.js uses for its insecure-dev-key fallback.
+if (process.env.NODE_ENV !== 'development') {
   const required = ['CREDENTIAL_ENCRYPTION_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'FRONTEND_URL'];
   const missing = required.filter(k => !process.env[k]);
   if (missing.length) {
-    console.error('[startup] FATAL: Missing required env vars for production:', missing.join(', '));
+    console.error('[startup] FATAL: Missing required env vars:', missing.join(', '));
     process.exit(1);
   }
 }

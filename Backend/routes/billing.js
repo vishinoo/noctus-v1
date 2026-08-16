@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { verifyToken } from '../middleware/auth.js';
 import { getUser, upsertUser, getSubscription, setSubscription } from '../data/store.js';
 import { getWeeklyUsage, getUnbilledRows, markBilled } from '../data/usage.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const billingRoutes = Router();
 
@@ -153,7 +154,7 @@ billingRoutes.get('/status', verifyToken, async (req, res) => {
 
     res.json({ subscription: sub || null, planId, planMeta, card });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -196,7 +197,7 @@ billingRoutes.post('/checkout', verifyToken, async (req, res) => {
     res.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error('[billing/checkout]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -282,7 +283,7 @@ billingRoutes.post('/change-plan', verifyToken, async (req, res) => {
     res.json({ upgraded: true, planId });
   } catch (err) {
     console.error('[billing/change-plan]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -316,7 +317,7 @@ billingRoutes.post('/cancel', verifyToken, async (req, res) => {
     res.json({ cancelled: true, immediate: false, effectiveAt });
   } catch (err) {
     console.error('[billing/cancel]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -334,7 +335,7 @@ billingRoutes.post('/resume', verifyToken, async (req, res) => {
     res.json({ resumed: true });
   } catch (err) {
     console.error('[billing/resume]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -375,7 +376,7 @@ billingRoutes.post('/setup-card', verifyToken, async (req, res) => {
     res.json({ url: session.url });
   } catch (err) {
     console.error('[billing/setup-card]', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -386,7 +387,7 @@ billingRoutes.get('/usage', verifyToken, async (req, res) => {
     const usage = await getWeeklyUsage(req.user.uid);
     res.json({ usage });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -433,7 +434,7 @@ billingRoutes.post('/invoice', verifyToken, async (req, res) => {
       url:       finalised.hosted_invoice_url,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -449,7 +450,7 @@ billingRoutes.get('/invoices', verifyToken, async (req, res) => {
     const list = await stripe.invoices.list({ customer: sub.stripeCustomerId, limit: 24 });
     res.json({ invoices: list.data });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -467,6 +468,6 @@ billingRoutes.post('/portal', verifyToken, async (req, res) => {
     });
     res.json({ url: session.url });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });

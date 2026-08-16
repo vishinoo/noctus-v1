@@ -13,6 +13,8 @@ import { Router } from 'express';
 import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
 import { installAgent, getUser } from '../data/store.js';
+import { safeErrorMessage } from '../lib/errors.js';
+import { findDisconnectedNodes } from '../lib/graphUtils.js';
 import { PLANS } from './billing.js';
 
 export const quickCreateRoutes = Router();
@@ -76,20 +78,7 @@ function validateWorkflow(workflow) {
   const trigger = nodes.find(n => n.type === 'trigger');
   if (!trigger) throw new Error('Agent must have a trigger node');
 
-  // BFS reachability check
-  const adj = new Map(nodes.map(n => [n.id, []]));
-  for (const e of edges) {
-    if (adj.has(e.from)) adj.get(e.from).push(e.to);
-  }
-  const reachable = new Set();
-  const queue = [trigger.id];
-  while (queue.length) {
-    const id = queue.shift();
-    if (reachable.has(id)) continue;
-    reachable.add(id);
-    for (const next of adj.get(id) || []) queue.push(next);
-  }
-  const disconnected = nodes.filter(n => !reachable.has(n.id));
+  const disconnected = findDisconnectedNodes(nodes, edges, trigger.id);
   if (disconnected.length) {
     throw new Error(`Generated workflow has disconnected nodes: ${disconnected.map(n => n.label).join(', ')}`);
   }
@@ -134,7 +123,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     try {
       const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
       const resp = await client.chat.completions.create({
-        model: 'llama-3.3-70b-versatile',
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
         max_tokens: 3000,
         messages: [{ role: 'user', content: systemPrompt }],
         response_format: { type: 'json_object' },
@@ -162,7 +151,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     validateWorkflow(agentDef.workflow);
   } catch (err) {
     console.error('[quick-create] Connectivity check failed:', err.message);
-    return res.status(500).json({ error: `Generated agent has workflow issues: ${err.message}. Please try again.` });
+    return res.status(500).json({ error: `Generated agent has workflow issues: ${safeErrorMessage(err)}. Please try again.` });
   }
 
   // Build a template object that installAgent expects
@@ -183,7 +172,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     instance = await installAgent(req.user.uid, template);
   } catch (err) {
     console.error('[quick-create] installAgent error:', err.message);
-    return res.status(500).json({ error: 'Failed to install agent: ' + err.message });
+    return res.status(500).json({ error: 'Failed to install agent: ' + safeErrorMessage(err) });
   }
 
   res.json({ instance, agentDef });

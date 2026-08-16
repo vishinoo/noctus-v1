@@ -44,6 +44,13 @@ export async function writeMemory(instanceId, key, value) {
   return { key, value: tryParse(serialized), updatedAt };
 }
 
+// This runs on every single agent execution (executor.js pulls it into
+// context.__memory unconditionally), so an instance that's accumulated a
+// lot of memory keys or knowledge files over time shouldn't turn every run
+// into an unbounded fetch. 500 is generous relative to realistic usage —
+// most recently-updated entries win, matching the existing ordering.
+const MAX_MEMORY_ENTRIES = 500;
+
 export async function listMemory(instanceId) {
   const client = sb();
   if (client) {
@@ -51,7 +58,8 @@ export async function listMemory(instanceId) {
       .from('agent_memory')
       .select('key, value, updated_at')
       .eq('instance_id', instanceId)
-      .order('updated_at', { ascending: false });
+      .order('updated_at', { ascending: false })
+      .limit(MAX_MEMORY_ENTRIES);
     return (data || []).map(r => ({ key: r.key, value: tryParse(r.value), updatedAt: r.updated_at }));
   }
   const result = [];
@@ -60,7 +68,8 @@ export async function listMemory(instanceId) {
       result.push({ key: k.slice(instanceId.length + 1), ...v });
     }
   }
-  return result;
+  result.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  return result.slice(0, MAX_MEMORY_ENTRIES);
 }
 
 export async function deleteMemory(instanceId, key) {

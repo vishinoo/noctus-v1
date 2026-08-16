@@ -8,12 +8,13 @@
  *   { triggerPayload: {...}, [nodeId]: nodeOutput, ... }
  */
 
-import { logExecution, updateAgentInstance, getAgentInstance, getSubscription, BUILTIN_AGENTS } from '../data/store.js';
+import { logExecution, updateAgentInstance, getAgentInstance, getSubscription, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { saveContact } from '../data/contacts.js';
 import { logUsage } from '../data/usage.js';
 import { listMemory } from '../data/memory.js';
 import { getCompany } from '../data/company.js';
+import { findDisconnectedNodes } from '../lib/graphUtils.js';
 import {
   runAiNode,
   runSmsNode,
@@ -246,7 +247,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     await logExecution(instanceId, result, uid);
 
     // Track per-execution usage cost
-    const template = BUILTIN_AGENTS.find(a => a.id === agentInstance.agentId);
+    const template = BUILTIN_AGENTS_BY_ID.get(agentInstance.agentId);
     const pricePerRun = template?.price ?? 0;
     await logUsage({
       uid,
@@ -255,7 +256,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
       agentTitle: agentInstance.title || template?.title || agentInstance.agentId,
       pricePerRun,
       success,
-    }).catch(() => {});
+    }).catch(err => console.error(`[executor] logUsage failed for ${instanceId} — this run won't be billed:`, err.message));
 
     // Update agent KPI counters
     const kpi = agentInstance.kpiData || { executions: 0, successRate: 0, revenue: 0 };
@@ -429,21 +430,7 @@ function validateConnectivity(nodes, edges) {
   const trigger = nodes.find(n => n.type === 'trigger');
   if (!trigger) throw new Error('Workflow has no trigger node. Add a trigger to define when this agent runs.');
 
-  // BFS forward from the trigger node
-  const adj = new Map(nodes.map(n => [n.id, []]));
-  for (const e of edges) {
-    if (adj.has(e.from)) adj.get(e.from).push(e.to);
-  }
-  const reachable = new Set();
-  const queue = [trigger.id];
-  while (queue.length) {
-    const id = queue.shift();
-    if (reachable.has(id)) continue;
-    reachable.add(id);
-    for (const next of adj.get(id) || []) queue.push(next);
-  }
-
-  const disconnected = nodes.filter(n => !reachable.has(n.id));
+  const disconnected = findDisconnectedNodes(nodes, edges, trigger.id);
   if (disconnected.length) {
     const names = disconnected.map(n => `"${n.label}"`).join(', ');
     throw new Error(

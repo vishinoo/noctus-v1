@@ -54,14 +54,19 @@ export async function logUsage({ uid, instanceId, agentId, agentTitle, pricePerR
     executed_at:  record.executedAt,
   }).throwOnError();
 
-  // Keep only the 30 most recent logs per user to control storage
+  // Keep only the 30 most recent logs per user to control storage. Capped
+  // at 500 oldest rows per pass rather than fetching the whole table — an
+  // account with a genuine backlog beyond that converges over a few more
+  // executions instead of one unbounded fetch on every single run.
   const { data: oldest } = await supabase().from('usage_logs')
     .select('id')
     .eq('uid', record.uid)
-    .order('executed_at', { ascending: true });
+    .order('executed_at', { ascending: true })
+    .limit(500);
   if (oldest && oldest.length > 30) {
     const toDelete = oldest.slice(0, oldest.length - 30).map(r => r.id);
-    await supabase().from('usage_logs').delete().in('id', toDelete).catch(() => {});
+    await supabase().from('usage_logs').delete().in('id', toDelete)
+      .catch(err => console.warn(`[usage] Failed to prune old usage_logs for ${record.uid}:`, err.message));
   }
 
   return record;

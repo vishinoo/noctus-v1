@@ -9,9 +9,10 @@ import {
   fsGetMarketplaceAgents, fsAddMarketplaceAgent,
   fsGetSubscription, fsSetSubscription,
   fsGetAllAgentInstances,
+  fsDeleteUser,
 } from './fileStore.js';
 
-export { BUILTIN_AGENTS, SPARKS } from './agents.js';
+export { BUILTIN_AGENTS, BUILTIN_AGENTS_BY_ID, SPARKS } from './agents.js';
 
 // ── In-memory phone index (not worth persisting) ───────────────────────────────
 const phoneIndex = new Map();
@@ -314,6 +315,26 @@ export async function updateAgentInstance(instanceId, data) {
   await sb.from('user_agents').update(dbUpdate).eq('instance_id', instanceId);
 }
 
+// Same effect as calling updateAgentInstance(id, { status }) once per id,
+// but as a single query in Supabase mode instead of N sequential round
+// trips — used by reEvaluateAgentStatuses, which can touch every agent a
+// user owns on a single credential connect/disconnect. Checks where the
+// first id actually lives (matching updateAgentInstance's own per-instance
+// check) rather than whether Supabase is configured at all — the dev-bypass
+// user's instances live in the file store even when Supabase is configured
+// for everyone else, and instanceIds here always belong to one uid so they
+// share the same store.
+export async function batchUpdateAgentStatus(instanceIds, status) {
+  if (!instanceIds.length) return;
+  if (fsGetAgentInstance(instanceIds[0])) {
+    for (const id of instanceIds) fsUpdateAgentInstance(id, { status });
+    return;
+  }
+  const sb = supabase();
+  if (!sb) return;
+  await sb.from('user_agents').update({ status }).in('instance_id', instanceIds);
+}
+
 export async function deleteAgentInstance(instanceId) {
   const sb = supabase();
   if (!sb) { fsDeleteAgentInstance(instanceId); return; }
@@ -449,8 +470,7 @@ export async function setPhoneIndex(uid, fromNumber) {
 export async function deleteUser(uid) {
   const sb = supabase();
   if (!sb) {
-    // In-memory / file fallback — best-effort cleanup
-    try { const { fsDeleteUser } = await import('./fileStore.js'); await fsDeleteUser?.(uid); } catch {}
+    fsDeleteUser(uid);
     return;
   }
   // Cascade delete in order of foreign-key dependency. Most child tables

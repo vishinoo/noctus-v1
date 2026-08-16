@@ -149,3 +149,21 @@ export function fsDeleteCredential(uid, key) {
     scheduleSave();
   }
 }
+
+// ── Account deletion ──────────────────────────────────────────────────────────
+// File-store has no foreign-key cascades, so every section this module
+// tracks for a uid needs an explicit delete here — mirrors the scope of
+// store.js's Supabase-mode deleteUser (user row + owned agent instances +
+// their execution logs + subscription + credentials).
+export function fsDeleteUser(uid) {
+  delete _data.users[uid];
+  for (const [instanceId, agent] of Object.entries(_data.userAgents)) {
+    if (agent.uid === uid) {
+      delete _data.userAgents[instanceId];
+      delete _data.executions[instanceId];
+    }
+  }
+  delete _data.subscriptions[uid];
+  delete _data.credentials[uid];
+  scheduleSave();
+}

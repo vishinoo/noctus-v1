@@ -15,7 +15,8 @@ import { verifyToken } from '../middleware/auth.js';
 import { createGoal, listGoals, getGoal, updateGoal } from '../data/goals.js';
 import { getCompany } from '../data/company.js';
 import { getUser, installAgent } from '../data/store.js';
-import { BUILTIN_AGENTS } from '../data/agents.js';
+import { BUILTIN_AGENTS, BUILTIN_AGENTS_BY_ID } from '../data/agents.js';
+import { safeErrorMessage } from '../lib/errors.js';
 
 export const goalsRoutes = Router();
 
@@ -46,7 +47,7 @@ async function callAI(prompt) {
     try {
       const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
       const resp = await client.chat.completions.create({
-        model: 'llama-3.3-70b-versatile',
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }],
         response_format: { type: 'json_object' },
@@ -154,7 +155,7 @@ Create an execution plan to achieve this objective using the available agents. R
     res.json({ goal });
   } catch (err) {
     console.error('[goals] Plan generation error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -163,7 +164,7 @@ goalsRoutes.get('/', verifyToken, async (req, res) => {
     const goals = await listGoals(req.user.uid);
     res.json({ goals });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -173,7 +174,7 @@ goalsRoutes.get('/:id', verifyToken, async (req, res) => {
     if (!goal) return res.status(404).json({ error: 'Goal not found' });
     res.json({ goal });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -188,16 +189,19 @@ goalsRoutes.post('/:id/activate', verifyToken, async (req, res) => {
     const installed = [];
     const errors = [];
 
-    for (const agentId of agentIds) {
+    // Each install is an independent create (new instanceId, no shared
+    // state to race on), so there's no reason to wait for one before
+    // starting the next — matters once a plan has more than a couple agents.
+    await Promise.all(agentIds.map(async agentId => {
       try {
-        const template = BUILTIN_AGENTS.find(a => a.id === agentId);
-        if (!template) { errors.push({ agentId, error: 'Agent template not found' }); continue; }
+        const template = BUILTIN_AGENTS_BY_ID.get(agentId);
+        if (!template) { errors.push({ agentId, error: 'Agent template not found' }); return; }
         const instance = await installAgent(req.user.uid, template);
         installed.push({ agentId, instanceId: instance.instanceId, title: template.title });
       } catch (err) {
         errors.push({ agentId, error: err.message });
       }
-    }
+    }));
 
     const updated = await updateGoal(req.user.uid, goal.id, {
       status: 'active',
@@ -207,7 +211,7 @@ goalsRoutes.post('/:id/activate', verifyToken, async (req, res) => {
 
     res.json({ activated: true, goal: updated, installed, errors });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
 
@@ -218,6 +222,6 @@ goalsRoutes.delete('/:id', verifyToken, async (req, res) => {
     await updateGoal(req.user.uid, goal.id, { status: 'cancelled' });
     res.json({ cancelled: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeErrorMessage(err) });
   }
 });
