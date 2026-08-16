@@ -6153,7 +6153,7 @@ export const BUILTIN_AGENTS = [
         { id: 'n2', type: 'action',  label: 'Load Client History',   actionType: 'crm',                 x: 340, y: 80  },
         { id: 'n3', type: 'action',  label: 'Research Their Company', actionType: 'web_search',          x: 340, y: 360 },
         { id: 'n4', type: 'ai',      label: 'Build Prep Brief',       config: { script: 'You are a meeting-prep assistant for a solo consultant. Using the client\'s CRM history and any company research available, write a tight 5-bullet prep brief: who they are, what\'s been discussed before, likely topics for this call, one smart question to ask, and any red flags. Keep it scannable in under 30 seconds.' }, x: 680, y: 220 },
-        { id: 'n5', type: 'action',  label: 'Send Prep Brief',        actionType: 'sms',                 x: 980, y: 220 },
+        { id: 'n5', type: 'action',  label: 'Send Prep Brief',        actionType: 'email',                x: 980, y: 220 },
       ],
       edges: [
         { from: 'n1', to: 'n2' }, { from: 'n1', to: 'n3' },
