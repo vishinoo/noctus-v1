@@ -3841,8 +3841,8 @@ export const BUILTIN_AGENTS = [
     workflow: {
       nodes: [
         { id: 'n1', type: 'trigger', label: 'Announcement Details',     triggerType: 'webhook',             x: 50,  y: 160 },
-        { id: 'n2', type: 'ai',      label: 'Write Press Release',      promptType: 'blog_write',           x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Write LinkedIn Version',   promptType: 'linkedin_ghostwrite',  x: 680, y: 80  },
+        { id: 'n2', type: 'ai',      label: 'Write Press Release',      config: { script: 'Write a properly formatted AP-style press release from these announcement details: headline, dateline, lead paragraph, body with a quote, boilerplate company paragraph, and media contact line. Return as plain text.' }, x: 380, y: 160 },
+        { id: 'n3', type: 'ai',      label: 'Write LinkedIn Version',   config: { script: 'Condense the press release above into a LinkedIn announcement post — hook first line, key news, and a natural call to learn more. Return just the post text.' }, x: 680, y: 80  },
         { id: 'n4', type: 'ai',      label: 'Write Twitter Thread',     promptType: 'tweet_thread',         x: 680, y: 240 },
         { id: 'n5', type: 'action',  label: 'Email All Versions',       actionType: 'email',                x: 980, y: 160 },
       ],
@@ -3914,9 +3914,9 @@ export const BUILTIN_AGENTS = [
       nodes: [
         { id: 'n1', type: 'trigger', label: 'Video Topic + Brief',      triggerType: 'webhook',             x: 50,  y: 160 },
         { id: 'n2', type: 'action',  label: 'Research Topic',           actionType: 'web_search',           x: 380, y: 160 },
-        { id: 'n3', type: 'ai',      label: 'Write Full Script',        promptType: 'shorts_script',        x: 680, y: 160 },
+        { id: 'n3', type: 'ai',      label: 'Write Full Script',        config: { script: 'Write a full YouTube video script for this topic and audience: a proven hook in the first 10 seconds, a structured narrative body, and a clear call to action at the end. Write it as spoken dialogue with brief [visual cue] notes where useful.' }, x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Write Title + Tags',       promptType: 'seo_optimize',         x: 980, y: 80  },
-        { id: 'n5', type: 'ai',      label: 'Write Description',        promptType: 'blog_outline',         x: 980, y: 240 },
+        { id: 'n5', type: 'ai',      label: 'Write Description',        config: { script: 'Write a YouTube video description for this script — a compelling first two lines (shown before "more"), a fuller summary, and a thumbnail concept suggestion. Return as plain text.' }, x: 980, y: 240 },
         { id: 'n6', type: 'action',  label: 'Email Script Package',     actionType: 'email',                x: 1280, y: 160 },
       ],
       edges: [
