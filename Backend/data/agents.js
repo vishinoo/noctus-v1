@@ -2238,8 +2238,8 @@ export const BUILTIN_AGENTS = [
     workflow: {
       nodes: [
         { id: 'n1', type: 'trigger',   label: 'Tenant SMS/Email',       triggerType: 'inbound_message',     x: 50,  y: 160 },
-        { id: 'n2', type: 'ai',        label: 'Classify Request',       promptType: 'qualify_lead',         x: 380, y: 160 },
-        { id: 'n3', type: 'condition', label: 'Emergency?',             conditionType: 'qualified',         x: 680, y: 160 },
+        { id: 'n2', type: 'ai',        label: 'Classify Request',       config: { script: 'Classify this tenant maintenance request. Reply with JSON: {"emailType": "emergency"|"routine", "reason": "..."} — emergency means active water/gas/electrical/lockout danger, routine means everything else.' }, x: 380, y: 160 },
+        { id: 'n3', type: 'condition', label: 'Emergency?',             conditionType: 'email_type',        x: 680, y: 160 },
         { id: 'n4', type: 'action',    label: 'SMS Emergency Contractor', actionType: 'sms',                x: 980, y: 80  },
         { id: 'n5', type: 'action',    label: 'Email Routine Contractor', actionType: 'email',              x: 980, y: 240 },
         { id: 'n6', type: 'action',    label: 'Confirm to Tenant',      actionType: 'sms',                  x: 1280, y: 160 },
@@ -2247,7 +2247,7 @@ export const BUILTIN_AGENTS = [
       ],
       edges: [
         { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' },
-        { from: 'n3', to: 'n4', label: 'Emergency' }, { from: 'n3', to: 'n5', label: 'Routine' },
+        { from: 'n3', to: 'n4', label: 'emergency' }, { from: 'n3', to: 'n5', label: 'routine' },
         { from: 'n4', to: 'n6' }, { from: 'n5', to: 'n6' }, { from: 'n6', to: 'n7' },
       ],
     },
@@ -4286,12 +4286,13 @@ export const BUILTIN_AGENTS = [
       nodes: [
         { id: 'n1', type: 'trigger',   label: 'Daily Pipeline Scan',     triggerType: 'cron_daily',              x: 50,  y: 160 },
         { id: 'n2', type: 'action',    label: 'Fetch Stalled Deals',     actionType: 'crm',                      x: 380, y: 160 },
-        { id: 'n3', type: 'condition', label: '14+ Days Stalled?',       conditionType: 'qualified',             x: 680, y: 160 },
-        { id: 'n4', type: 'ai',        label: 'Draft Revival Message',   promptType: 'auto_reply',               x: 980, y: 80  },
-        { id: 'n5', type: 'action',    label: 'Queue Email',             actionType: 'email',                    x: 1280, y: 80 },
-        { id: 'n6', type: 'action',    label: 'Log in CRM',              actionType: 'crm',                      x: 1280, y: 240 },
+        { id: 'n2b', type: 'ai',       label: 'Confirm Stalled',         config: { script: 'Given this deal\'s last-activity date, confirm it has genuinely had no movement in 14+ days. Reply with JSON: {"qualified": true|false, "reason": "..."}.' }, x: 560, y: 160 },
+        { id: 'n3', type: 'condition', label: '14+ Days Stalled?',       conditionType: 'qualified',             x: 780, y: 160 },
+        { id: 'n4', type: 'ai',        label: 'Draft Revival Message',   promptType: 'auto_reply',               x: 1080, y: 80  },
+        { id: 'n5', type: 'action',    label: 'Queue Email',             actionType: 'email',                    x: 1380, y: 80 },
+        { id: 'n6', type: 'action',    label: 'Log in CRM',              actionType: 'crm',                      x: 1380, y: 240 },
       ],
-      edges: [{ from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4', label: 'Yes' }, { from: 'n4', to: 'n5' }, { from: 'n5', to: 'n6' }],
+      edges: [{ from: 'n1', to: 'n2' }, { from: 'n2', to: 'n2b' }, { from: 'n2b', to: 'n3' }, { from: 'n3', to: 'n4', label: 'Yes' }, { from: 'n4', to: 'n5' }, { from: 'n5', to: 'n6' }],
     },
   },
 
