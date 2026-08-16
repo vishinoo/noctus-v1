@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://noctusai.org/sitemap.xml
+Sitemap: https://www.noctusai.org/sitemap.xml

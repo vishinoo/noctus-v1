@@ -130,6 +130,7 @@ create table if not exists public.marketplace_agents (
   author        text,
   author_uid    text references public.users(uid) on delete set null,
   author_avatar text,
+  internal_only boolean default false,
   verified      boolean default false,
   likes         integer default 0,
   installs      integer default 0,
@@ -137,6 +138,9 @@ create table if not exists public.marketplace_agents (
   image         text,
   created_at    timestamptz not null default now()
 );
+
+-- Existing databases: run this if marketplace_agents already exists without internal_only.
+alter table public.marketplace_agents add column if not exists internal_only boolean default false;
 
 alter table public.marketplace_agents enable row level security;
 drop policy if exists "service_role_marketplace" on public.marketplace_agents;

@@ -107,7 +107,8 @@ agentRoutes.get('/sparks', (req, res) => {
 agentRoutes.get('/marketplace', async (req, res) => {
   try {
     const userPublished = await getMarketplaceAgents();
-    const all = [...BUILTIN_AGENTS.map(a => ({ ...a, isBuiltin: true })), ...userPublished];
+    const publicPublished = userPublished.filter(a => !a.internalOnly);
+    const all = [...BUILTIN_AGENTS.map(a => ({ ...a, isBuiltin: true })), ...publicPublished];
 
     const { category, search, tag } = req.query;
     let results = all;
@@ -155,9 +156,16 @@ agentRoutes.get('/my', verifyToken, async (req, res) => {
       }
     }
 
+    // Merge in the user's globally-connected credentials — an agent's stored
+    // `bindings` only reflects what was true at install time (or the last
+    // credential change), so a binding connected afterward via the Connections
+    // page would otherwise still show as "not connected" here.
+    const connected = await getConnectedBindings(req.user.uid);
     const enriched = [...seen.values()].map(a => {
       const tpl = templateMap.get(a.agentId);
-      return { ...a, description: tpl?.description || '', category: tpl?.category || '', icon: tpl?.icon || a.icon };
+      const bindings = { ...a.bindings };
+      for (const key of connected) bindings[key] = true;
+      return { ...a, bindings, description: tpl?.description || '', category: tpl?.category || '', icon: tpl?.icon || a.icon };
     });
 
     res.json({ agents: enriched });
@@ -172,7 +180,10 @@ agentRoutes.get('/my/:instanceId', verifyToken, async (req, res) => {
   try {
     const agent = await getAgentInstance(req.params.instanceId);
     if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
-    res.json({ agent });
+    const connected = await getConnectedBindings(req.user.uid);
+    const bindings = { ...agent.bindings };
+    for (const key of connected) bindings[key] = true;
+    res.json({ agent: { ...agent, bindings } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -690,7 +701,7 @@ agentRoutes.post('/upload-workflow', verifyToken, upload.single('workflow'), asy
 
 agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, res) => {
   try {
-    const { title, description, category, price, tags, workflow } = req.body;
+    const { title, description, category, price, tags, workflow, internalOnly } = req.body;
     if (!title?.trim()) return res.status(400).json({ error: 'title is required' });
     if (title.length > 100) return res.status(400).json({ error: 'title too long (max 100)' });
     if (description && description.length > 1000) return res.status(400).json({ error: 'description too long (max 1000)' });
@@ -711,6 +722,7 @@ agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, re
       author:      user?.name || req.user.email,
       authorAvatar: user?.avatar || null,
       authorUid:   req.user.uid,
+      internalOnly: !!internalOnly,
       verified:    false,
       likes:       0,
       installs:    0,

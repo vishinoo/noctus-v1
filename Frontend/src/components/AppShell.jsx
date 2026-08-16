@@ -212,13 +212,6 @@ function ConnectionsIcon() {
     </svg>
   );
 }
-function PublishIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="M10 3v14M3 10h14" strokeLinecap="round" />
-    </svg>
-  );
-}
 function UploadIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -238,15 +231,6 @@ function SettingsIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
       <circle cx="10" cy="10" r="3" /><path d="M10 2v2M10 16v2M2 10h2M16 10h2" strokeLinecap="round" />
-    </svg>
-  );
-}
-function GoalsIcon({ active }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <circle cx="10" cy="10" r="7" />
-      <circle cx="10" cy="10" r="3" fill={active ? 'currentColor' : 'none'} />
-      <path d="M10 3v2M10 15v2M3 10h2M15 10h2" strokeLinecap="round" />
     </svg>
   );
 }

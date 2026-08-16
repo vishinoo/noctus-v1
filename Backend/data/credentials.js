@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { supabase, isConfigured } from '../lib/supabase.js';
+import { supabase } from '../lib/supabase.js';
 import { setPhoneIndex } from './store.js';
 import { fsGetCredentials, fsSetCredential, fsDeleteCredential } from './fileStore.js';
 

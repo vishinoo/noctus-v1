@@ -92,8 +92,13 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     }
   }
 
-  // Reject if user already has too many concurrent runs
-  if (!acquireRun(uid)) {
+  // A sub-agent call (agent-type node) recurses back into this same function
+  // for the *same* uid. It's part of one logical user-initiated run, not a
+  // fresh concurrent one, so only the top-level call takes a concurrency slot
+  // — otherwise a single workflow chaining a few sub-agents would exhaust
+  // MAX_CONCURRENT_PER_USER against itself.
+  const isSubAgentCall = (triggerPayload.__depth || 0) > 0;
+  if (!isSubAgentCall && !acquireRun(uid)) {
     return {
       executionId, success: false,
       error: 'Too many concurrent agent executions. Please wait for an active run to finish.',
@@ -192,7 +197,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
               }
             }
           }
-          const cap = Math.min(items.length, node.config?.maxIterations || 20);
+          const cap = Math.min(items.length, node.config?.maxIterations ?? 20);
           output = { items: items.slice(0, cap), count: cap, current: items[0] ?? null, loopActive: cap > 0 };
         } else {
           output = { skipped: true, reason: `Unknown node type: ${node.type}` };
@@ -277,7 +282,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     await logExecution(instanceId, result, uid).catch(() => {});
     return result;
   } finally {
-    releaseRun(uid);
+    if (!isSubAgentCall) releaseRun(uid);
   }
 }
 

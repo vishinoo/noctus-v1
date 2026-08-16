@@ -23,11 +23,35 @@ import * as cheerio from 'cheerio';
 // ── SSRF guard — blocks requests to private/internal IPs ──────────────────────
 const PRIVATE_HOST_RE = /^(localhost|0\.0\.0\.0|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|::1$|fc00:|fd)/i;
 
-function assertSafeUrl(raw) {
+export function assertSafeUrl(raw) {
   let u;
   try { u = new URL(raw); } catch { throw new Error(`Invalid URL: ${raw}`); }
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error(`Blocked protocol "${u.protocol}" in URL: ${raw}`);
   if (PRIVATE_HOST_RE.test(u.hostname)) throw new Error(`Blocked private/internal URL: ${raw}`);
+}
+
+// GET with SSRF-safe redirect handling: axios's default maxRedirects follows
+// 3xx responses without re-checking the new target, so a public URL that
+// redirects to a private/internal address would slip past assertSafeUrl's
+// one-time check on the original URL. Follow redirects manually instead,
+// re-validating every hop.
+export async function safeGet(url, options = {}, maxHops = 5) {
+  assertSafeUrl(url);
+  let currentUrl = url;
+  for (let i = 0; i <= maxHops; i++) {
+    const r = await axios.get(currentUrl, {
+      ...options,
+      maxRedirects: 0,
+      validateStatus: s => (s >= 200 && s < 300) || (s >= 300 && s < 400),
+    });
+    if (r.status >= 300 && r.status < 400 && r.headers.location) {
+      currentUrl = new URL(r.headers.location, currentUrl).toString();
+      assertSafeUrl(currentUrl);
+      continue;
+    }
+    return r;
+  }
+  throw new Error(`Too many redirects fetching ${url}`);
 }
 
 // ── Built-in tools (always available, zero config) ──────────────────────────
@@ -101,8 +125,7 @@ const BUILTIN = {
 
   async web_fetch({ url, maxLength = 5000 } = {}) {
     if (!url) return { error: 'url is required' };
-    assertSafeUrl(url);
-    const r = await axios.get(url, {
+    const r = await safeGet(url, {
       timeout: 12000,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Noctus/1.0)' },
       maxContentLength: 2 * 1024 * 1024,
@@ -117,8 +140,7 @@ const BUILTIN = {
 
   async extract_content({ url, selector, maxLength = 6000 } = {}) {
     if (!url) return { error: 'url is required' };
-    assertSafeUrl(url);
-    const r = await axios.get(url, { timeout: 10000, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const r = await safeGet(url, { timeout: 10000, headers: { 'User-Agent': 'Mozilla/5.0' } });
     const $ = cheerio.load(r.data);
     const target = selector ? $(selector) : $('main, article, [role="main"]').first();
     const text   = (target.length ? target : $('body')).text().replace(/\s+/g, ' ').trim();
@@ -127,8 +149,7 @@ const BUILTIN = {
 
   async rss_fetch({ url, limit = 10 } = {}) {
     if (!url) return { error: 'url is required', items: [] };
-    assertSafeUrl(url);
-    const r = await axios.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const r = await safeGet(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } });
     const $ = cheerio.load(r.data, { xmlMode: true });
     const items = [];
     $('item, entry').each((_, el) => {
@@ -162,6 +183,10 @@ async function rpcCall(serverUrl, method, params = {}) {
   }, {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
     timeout: 15000,
+    // No redirect-following: a JSON-RPC MCP endpoint redirecting is not a
+    // normal case, and auto-following would bypass assertSafeUrl's one-time
+    // check on the original serverUrl (same SSRF class as the GET helper above).
+    maxRedirects: 0,
   });
   if (r.data.error) throw new Error(`MCP error: ${r.data.error.message}`);
   return r.data.result;
@@ -191,6 +216,35 @@ export async function listMcpTools(serverUrl) {
   }
 }
 
+// Resolve {{variable}} placeholders inside an MCP tool-args object, recursively.
+// A string value that's *exactly* one placeholder (e.g. "{{count}}") resolves
+// to the variable's real type (number, array, object, ...). A placeholder
+// embedded inside a larger string (e.g. "news about {{topic}}") is substituted
+// as plain text. This avoids the JSON-corruption bug of stringify-then-regex-
+// replace-then-parse, where inserting a JSON-quoted value inside an
+// already-quoted JSON string produces invalid JSON.
+function resolveMcpArgs(value, vars) {
+  if (typeof value === 'string') {
+    const exact = value.match(/^\{\{(\w+(?:\.\w+)*)\}\}$/);
+    if (exact) {
+      const val = exact[1].split('.').reduce((o, k) => (o?.[k] !== undefined ? o[k] : undefined), vars);
+      return val !== undefined ? val : `[${exact[1]}]`;
+    }
+    return value.replace(/\{\{(\w+(?:\.\w+)*)\}\}/g, (_, path) => {
+      const val = path.split('.').reduce((o, k) => (o?.[k] !== undefined ? o[k] : undefined), vars);
+      if (val === undefined) return `[${path}]`;
+      return typeof val === 'object' ? JSON.stringify(val) : String(val);
+    });
+  }
+  if (Array.isArray(value)) return value.map(v => resolveMcpArgs(v, vars));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = resolveMcpArgs(v, vars);
+    return out;
+  }
+  return value;
+}
+
 // ── Workflow node runner ─────────────────────────────────────────────────────
 
 export async function runMcpNode(node, context) {
@@ -204,11 +258,7 @@ export async function runMcpNode(node, context) {
       Object.assign(vars, v);
     }
   }
-  const raw  = JSON.stringify(rawArgs);
-  const resolved = JSON.parse(raw.replace(/\{\{(\w+(?:\.\w+)*)\}\}/g, (_, path) => {
-    const val = path.split('.').reduce((o, k) => (o?.[k] !== undefined ? o[k] : undefined), vars);
-    return JSON.stringify(val !== undefined ? val : `[${path}]`);
-  }));
+  const resolved = resolveMcpArgs(rawArgs, vars);
 
   const result = await callMcpTool(serverUrl || null, tool, resolved);
   return { ...result, nodeLabel: node.label };

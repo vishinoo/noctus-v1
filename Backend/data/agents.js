@@ -761,7 +761,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger',  label: 'Research Request',   triggerType: 'webhook',           x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger',  label: 'Research Request',   triggerType: 'webhook',           x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'topic', label: 'Research Topic', type: 'text', required: true, placeholder: 'e.g. state of AI regulation in the EU' },
+          ] } },
         { id: 'n2', type: 'action',   label: 'Search Web',         actionType: 'web_search',         x: 380, y: 160 },
         { id: 'n3', type: 'action',   label: 'Fetch Top Pages',    actionType: 'web_fetch',          x: 680, y: 160 },
         { id: 'n4', type: 'ai',       label: 'Synthesize Report',  promptType: 'research_synthesis', x: 980, y: 160 },
@@ -825,7 +828,11 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Blog Request',        triggerType: 'webhook',              x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Blog Request',        triggerType: 'webhook',              x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'topic', label: 'Blog Topic / Keyword', type: 'text', required: true, placeholder: 'e.g. 5 tax deductions freelancers miss' },
+            { key: 'audience', label: 'Audience', type: 'text', required: false, placeholder: 'e.g. freelance designers' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Research Topic',      actionType: 'web_search',            x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Create Outline',      promptType: 'blog_outline',          x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Write Full Draft',    promptType: 'blog_write',            x: 980, y: 160 },
@@ -858,7 +865,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger',   label: 'Code Submitted',     triggerType: 'webhook',           x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger',   label: 'Code Submitted',     triggerType: 'webhook',           x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'code', label: 'Code Snippet', type: 'textarea', required: true, placeholder: 'Paste the code to review…' },
+          ] } },
         { id: 'n2', type: 'ai',        label: 'Security Review',    promptType: 'code_security',      x: 380, y: 80  },
         { id: 'n3', type: 'ai',        label: 'Logic Review',       promptType: 'code_logic',         x: 380, y: 240 },
         { id: 'n4', type: 'ai',        label: 'Compile Report',     promptType: 'code_report',        x: 680, y: 160 },
@@ -890,7 +900,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Ideas / Story',       triggerType: 'webhook',           x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Ideas / Story',       triggerType: 'webhook',           x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'ideas', label: 'Raw Ideas / Story', type: 'textarea', required: true, placeholder: 'Bullet points, a story, or a rough idea to turn into a post…' },
+          ] } },
         { id: 'n2', type: 'ai',      label: 'Hook Generator',      promptType: 'linkedin_hook',      x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Write Full Post',     promptType: 'linkedin_ghostwrite', x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Add Hashtags + CTA',  promptType: 'linkedin_cta',       x: 980, y: 160 },
@@ -921,7 +934,11 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Content Input',       triggerType: 'webhook',           x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Content Input',       triggerType: 'webhook',           x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'content', label: 'Content to Audit', type: 'textarea', required: true, placeholder: 'Paste the article or page copy…' },
+            { key: 'keyword', label: 'Target Keyword', type: 'text', required: false, placeholder: 'e.g. best crm for small business' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Keyword Research',    actionType: 'web_search',         x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'SEO Analysis',        promptType: 'seo_analysis',       x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Rewrite Content',     promptType: 'seo_rewrite',        x: 980, y: 160 },
@@ -952,7 +969,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Plan Request',        triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Plan Request',        triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'niche', label: 'Niche / Business', type: 'text', required: true, placeholder: 'e.g. boutique fitness studio' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Research Trends',     actionType: 'web_search',           x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Generate Topics',     promptType: 'content_topics',       x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Build Calendar',      promptType: 'content_calendar',     x: 980, y: 160 },
@@ -983,7 +1003,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Product Specs',       triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Product Specs',       triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'specs', label: 'Product Specs', type: 'textarea', required: true, placeholder: 'Name, materials, dimensions, key features…' },
+          ] } },
         { id: 'n2', type: 'ai',      label: 'Write Amazon Copy',   promptType: 'product_amazon',       x: 380, y: 60  },
         { id: 'n3', type: 'ai',      label: 'Write Shopify Copy',  promptType: 'product_shopify',      x: 380, y: 220 },
         { id: 'n4', type: 'ai',      label: 'Write Instagram Bio', promptType: 'product_instagram',    x: 380, y: 380 },
@@ -3674,7 +3697,11 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'New Role to Fill',         triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'New Role to Fill',         triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'roleTitle', label: 'Role Title', type: 'text', required: true, placeholder: 'e.g. Senior Product Designer' },
+            { key: 'bullets', label: 'Key Points', type: 'textarea', required: true, placeholder: 'Responsibilities, requirements, team info…' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Search Similar Roles',     actionType: 'web_search',           x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Write Job Description',    config: { script: 'Using this role title, the provided bullet points, and similar postings researched for market-standard framing, write a full job description in our brand voice: responsibilities, requirements, and a short culture/team summary. Return as plain text with clear section headers.' }, x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Write Social Version',     config: { script: 'Condense the job description above into a short, compelling LinkedIn post announcing the opening — hook first line, key highlights, clear call to apply. Return just the post text.' }, x: 980, y: 80  },
@@ -3750,7 +3777,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Competitor URL',           triggerType: 'webhook',              x: 50,   y: 220 },
+        { id: 'n1', type: 'trigger', label: 'Competitor URL',           triggerType: 'webhook',              x: 50,   y: 220,
+          config: { inputSchema: [
+            { key: 'url', label: 'Competitor URL', type: 'url', required: true, placeholder: 'https://competitor.com' },
+          ] } },
         { id: 'n1b', type: 'action', label: 'Load Last Teardown',       actionType: 'memory_read',           x: 320,  y: 400 },
         { id: 'n2', type: 'action',  label: 'Scrape Website',           actionType: 'web_fetch',             x: 320,  y: 160 },
         { id: 'n3', type: 'action',  label: 'Search Competitor News',   actionType: 'web_search',            x: 620,  y: 60  },
@@ -3868,7 +3898,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Announcement Details',     triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Announcement Details',     triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'details', label: 'Announcement Details', type: 'textarea', required: true, placeholder: 'What\'s being announced, who\'s involved, key facts, a quote if you have one…' },
+          ] } },
         { id: 'n2', type: 'ai',      label: 'Write Press Release',      config: { script: 'Write a properly formatted AP-style press release from these announcement details: headline, dateline, lead paragraph, body with a quote, boilerplate company paragraph, and media contact line. Return as plain text.' }, x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Write LinkedIn Version',   config: { script: 'Condense the press release above into a LinkedIn announcement post — hook first line, key news, and a natural call to learn more. Return just the post text.' }, x: 680, y: 80  },
         { id: 'n4', type: 'ai',      label: 'Write Twitter Thread',     promptType: 'tweet_thread',         x: 680, y: 240 },
@@ -3904,7 +3937,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Episode Transcript',       triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Episode Transcript',       triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'transcript', label: 'Episode Transcript', type: 'textarea', required: true, placeholder: 'Paste the full episode transcript…' },
+          ] } },
         { id: 'n2', type: 'ai',      label: 'Write Show Notes',         promptType: 'meeting_summary',      x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Write SEO Description',    promptType: 'seo_optimize',         x: 680, y: 80  },
         { id: 'n4', type: 'ai',      label: 'Write Social Captions',    promptType: 'generate_content',     x: 680, y: 240 },
@@ -3940,7 +3976,11 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Video Topic + Brief',      triggerType: 'webhook',             x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Video Topic + Brief',      triggerType: 'webhook',             x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'topic', label: 'Video Topic', type: 'text', required: true, placeholder: 'e.g. how to price freelance work' },
+            { key: 'audience', label: 'Audience', type: 'text', required: false, placeholder: 'e.g. new freelancers' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Research Topic',           actionType: 'web_search',           x: 380, y: 160 },
         { id: 'n3', type: 'ai',      label: 'Write Full Script',        config: { script: 'Write a full YouTube video script for this topic and audience: a proven hook in the first 10 seconds, a structured narrative body, and a clear call to action at the end. Write it as spoken dialogue with brief [visual cue] notes where useful.' }, x: 680, y: 160 },
         { id: 'n4', type: 'ai',      label: 'Write Title + Tags',       promptType: 'seo_optimize',         x: 980, y: 80  },
@@ -4644,7 +4684,13 @@ export const BUILTIN_AGENTS = [
     author: 'Noctus', verified: true, likes: 2120, installs: 1800,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Hire Decision Made',    triggerType: 'webhook',      x: 50,   y: 220 },
+        { id: 'n1', type: 'trigger', label: 'Hire Decision Made',    triggerType: 'webhook',      x: 50,   y: 220,
+          config: { inputSchema: [
+            { key: 'jobTitle', label: 'Job Title', type: 'text', required: true, placeholder: 'e.g. Account Executive' },
+            { key: 'salary', label: 'Salary', type: 'text', required: true, placeholder: 'e.g. $85,000/year' },
+            { key: 'startDate', label: 'Start Date', type: 'date', required: true },
+            { key: 'reportsTo', label: 'Reporting Structure', type: 'text', required: false, placeholder: 'e.g. reports to VP of Sales' },
+          ] } },
         { id: 'n2', type: 'ai',      label: 'Draft Offer Letter',    config: { script: 'Draft a professional, warm offer letter using the job title, salary, start date, and reporting structure provided. Include standard sections: greeting, role summary, compensation, start date, at-will/contingency language if applicable, and a clear next-step for accepting. Sign off on behalf of the hiring manager.' }, x: 340, y: 220 },
         { id: 'n3', type: 'action',  label: 'Notify HR for Record',  actionType: 'escalate',      x: 620, y: 100 },
         { id: 'n4', type: 'action',  label: 'Send for e-Signature',  actionType: 'email',         x: 620, y: 340 },
@@ -5390,7 +5436,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Decision Input',            triggerType: 'webhook',                 x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Decision Input',            triggerType: 'webhook',                 x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'decision', label: 'The Decision You\'re Weighing', type: 'textarea', required: true, placeholder: 'e.g. should we enter the Canadian market this year?' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Search for Precedents',     actionType: 'web_search',               x: 380, y: 120 },
         { id: 'n3', type: 'action',  label: 'Load Business Context',     actionType: 'memory_read',              x: 380, y: 280 },
         { id: 'n4', type: 'ai',      label: 'Stress-Test Assumptions',   config: { script: 'Given this business decision and the researched precedents/context, stress-test the key assumptions behind it — what has to be true for this to work, and where similar decisions have gone wrong elsewhere. Map the decision tree: main paths and their likely outcomes. Reply as structured plain text.' }, x: 680, y: 200 },
@@ -5451,7 +5500,10 @@ export const BUILTIN_AGENTS = [
     installs: 0,
     workflow: {
       nodes: [
-        { id: 'n1', type: 'trigger', label: 'Market Query',              triggerType: 'webhook',              x: 50,  y: 160 },
+        { id: 'n1', type: 'trigger', label: 'Market Query',              triggerType: 'webhook',              x: 50,  y: 160,
+          config: { inputSchema: [
+            { key: 'market', label: 'Target Market Definition', type: 'textarea', required: true, placeholder: 'e.g. US small businesses (1-50 employees) buying accounting software' },
+          ] } },
         { id: 'n2', type: 'action',  label: 'Search Industry Reports',   actionType: 'web_search',            x: 380, y: 120 },
         { id: 'n3', type: 'action',  label: 'Fetch Report Data',         actionType: 'web_fetch',             x: 380, y: 280 },
         { id: 'n4', type: 'ai',      label: 'Calculate TAM/SAM/SOM',     config: { script: 'Using this target market definition and researched industry sizing data, calculate Total Addressable Market, Serviceable Addressable Market, and a realistic Serviceable Obtainable Market. Show your methodology and cite the sources used. Reply with JSON: {"tam": "...", "sam": "...", "som": "...", "methodology": "...", "sources": ["..."]}.' }, x: 680, y: 200 },
@@ -6717,7 +6769,7 @@ export const SPARKS = [
     ],
     tags: ['retention', 'churn', 'nps', 'reviews'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'sms', 'crm'],
+    requiredBindings: ['email', 'sms', 'crm', 'slack', 'phone', 'calendar'],
   },
   {
     id: 'spark-social-presence',
@@ -6734,24 +6786,43 @@ export const SPARKS = [
     ],
     tags: ['social', 'content', 'marketing', 'automation'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['social_accounts', 'content_source'],
+    requiredBindings: ['social_accounts', 'content_source', 'email'],
   },
   {
     id: 'spark-ecommerce-revenue',
     title: 'E-Commerce Revenue Booster',
-    description: 'Recover lost revenue automatically. Rescues abandoned carts, suggests upsells, manages refunds gracefully, and tracks lifetime value to identify your best customers.',
+    description: 'Recover lost revenue automatically and grow what every order is worth. Rescues abandoned carts, bundles complementary products, pitches a post-purchase upsell, and launches flash sales on demand.',
     icon: '🛒',
     category: 'E-Commerce',
     outcome: 'Recover 15-25% of abandoned carts and increase AOV by 10-20%',
     agentIds: [
       'agent-ecommerce-recovery',
       'agent-ecom-bundle-rec',
-      'agent-ecom-refund-handler',
-      'agent-ecom-ltv-tracker',
+      'agent-ecom-upsell',
+      'agent-ecom-flash-sale',
     ],
-    tags: ['ecommerce', 'shopify', 'revenue', 'retention'],
+    tags: ['ecommerce', 'shopify', 'revenue', 'aov'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['ecommerce_platform', 'email', 'sms'],
+    requiredBindings: ['ecommerce_platform', 'email', 'phone'],
+  },
+  {
+    id: 'spark-ecommerce-lifecycle',
+    title: 'E-Commerce Customer Lifecycle',
+    description: 'Turn one-time buyers into repeat customers. Thanks and re-engages your best customers, tags your VIPs for special treatment, wins back lapsed buyers, handles returns gracefully, requests reviews at the right moment, and tells waitlisted shoppers the moment a sold-out item is back.',
+    icon: '💎',
+    category: 'E-Commerce',
+    outcome: '25%+ higher repeat purchase rate and a protected star rating',
+    agentIds: [
+      'agent-ecom-ltv-tracker',
+      'agent-ecom-vip-tagger',
+      'agent-ecom-win-back',
+      'agent-ecom-review-request',
+      'agent-ecom-refund-handler',
+      'agent-ecom-restock-notify',
+    ],
+    tags: ['ecommerce', 'shopify', 'retention', 'lifecycle', 'reviews'],
+    estimatedSetupTime: '20 min',
+    requiredBindings: ['ecommerce_platform', 'email', 'slack'],
   },
   {
     id: 'spark-finance-ops',
@@ -6765,10 +6836,11 @@ export const SPARKS = [
       'agent-overdue-collection',
       'agent-expense-categorizer',
       'agent-cash-flow-report',
+      'agent-vendor-payment-tracker',
     ],
     tags: ['finance', 'invoices', 'cashflow', 'accounting'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'accounting'],
+    requiredBindings: ['email', 'accounting', 'calendar', 'sheets', 'slack'],
   },
   {
     id: 'spark-customer-support',
@@ -6785,7 +6857,7 @@ export const SPARKS = [
     ],
     tags: ['support', 'ai', 'sms', 'email', 'calls'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['phone', 'email', 'knowledge_base'],
+    requiredBindings: ['phone', 'email', 'knowledge_base', 'calendar', 'slack'],
   },
   {
     id: 'spark-hiring-pipeline',
@@ -6802,7 +6874,7 @@ export const SPARKS = [
     ],
     tags: ['hiring', 'hr', 'recruiting', 'onboarding'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'calendar'],
+    requiredBindings: ['email', 'calendar', 'sheets', 'phone', 'hr_system', 'slack'],
   },
   {
     id: 'spark-intelligence-hub',
@@ -6819,7 +6891,7 @@ export const SPARKS = [
     ],
     tags: ['analytics', 'kpis', 'competitors', 'intelligence'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['competitor_urls', 'data_sources'],
+    requiredBindings: ['competitor_urls', 'data_sources', 'sheets', 'email', 'crm', 'slack', 'content_source'],
   },
 
   // ── Trades & Home Services ──────────────────────────────────────────────────
@@ -6833,7 +6905,7 @@ export const SPARKS = [
     agentIds: ['agent-call-capture', 'agent-lead-capture', 'agent-appointment-booking', 'agent-review-generator'],
     tags: ['trades', 'local', 'calls', 'reviews'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['phone', 'calendar'],
+    requiredBindings: ['phone', 'calendar', 'email', 'crm'],
   },
   {
     id: 'spark-trades-reputation',
@@ -6845,7 +6917,7 @@ export const SPARKS = [
     agentIds: ['agent-review-generator', 'agent-review-responder', 'agent-google-review-booster', 'agent-feedback-collector'],
     tags: ['trades', 'reviews', 'reputation', 'google'],
     estimatedSetupTime: '5 min',
-    requiredBindings: ['email', 'sms'],
+    requiredBindings: ['email', 'sms', 'phone', 'review_platforms', 'ecommerce_platform'],
   },
   {
     id: 'spark-trades-scheduling',
@@ -6857,7 +6929,7 @@ export const SPARKS = [
     agentIds: ['agent-appointment-booking', 'agent-appointment-reminder', 'agent-noshow-rescue', 'agent-waitlist-filler'],
     tags: ['trades', 'scheduling', 'calendar', 'reminders'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['phone', 'calendar', 'email'],
+    requiredBindings: ['phone', 'calendar', 'email', 'sheets'],
   },
 
   // ── Restaurant & Food Service ───────────────────────────────────────────────
@@ -6871,7 +6943,7 @@ export const SPARKS = [
     agentIds: ['agent-feedback-collector', 'agent-review-generator', 'agent-review-responder', 'agent-google-review-booster'],
     tags: ['restaurant', 'food', 'reviews', 'reputation'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['email', 'sms'],
+    requiredBindings: ['email', 'sms', 'ecommerce_platform', 'phone', 'review_platforms'],
   },
   {
     id: 'spark-restaurant-local-marketing',
@@ -6883,7 +6955,7 @@ export const SPARKS = [
     agentIds: ['agent-social-scheduler', 'agent-content-repurposer', 'agent-event-promoter', 'agent-content-calendar'],
     tags: ['restaurant', 'social', 'marketing', 'local'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['social_accounts'],
+    requiredBindings: ['social_accounts', 'content_source', 'email', 'phone'],
   },
 
   // ── Real Estate ─────────────────────────────────────────────────────────────
@@ -6898,7 +6970,7 @@ export const SPARKS = [
     agentIds: ['agent-listing-description-writer', 'agent-social-listing-poster', 'agent-open-house-promoter', 'agent-seller-activity-report', 'agent-price-reduction-alert'],
     tags: ['real-estate', 'listing', 'launch', 'marketing', 'seller-service'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'social_accounts', 'crm'],
+    requiredBindings: ['email', 'social_accounts', 'crm', 'sheets', 'phone'],
   },
 
   {
@@ -6910,7 +6982,7 @@ export const SPARKS = [
     agentIds: ['agent-buyer-prequalification-bot', 'agent-property-alert', 'agent-showing-nurture', 'agent-price-reduction-alert', 'agent-contract-deadline-tracker'],
     tags: ['real-estate', 'buyer', 'pipeline', 'qualification', 'conversion'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'phone', 'crm'],
+    requiredBindings: ['email', 'phone', 'crm', 'slack', 'sheets'],
   },
 
   {
@@ -6922,7 +6994,7 @@ export const SPARKS = [
     agentIds: ['agent-rental-vacancy-filler', 'agent-rent-collection-reminder', 'agent-maintenance-request-router', 'agent-lease-renewal-campaign'],
     tags: ['real-estate', 'property-management', 'rental', 'landlord', 'tenants'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'phone', 'sheets'],
+    requiredBindings: ['email', 'phone', 'sheets', 'calendar'],
   },
 
   {
@@ -6946,7 +7018,7 @@ export const SPARKS = [
     agentIds: ['agent-expired-listing-outreach', 'agent-fsbo-outreach', 'agent-showing-nurture', 'agent-market-report-generator'],
     tags: ['real-estate', 'prospecting', 'expired', 'fsbo', 'listings'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'crm', 'sheets'],
+    requiredBindings: ['email', 'crm', 'sheets', 'phone', 'slack'],
   },
 
   {
@@ -6958,7 +7030,7 @@ export const SPARKS = [
     agentIds: ['agent-listing-description-writer', 'agent-seller-activity-report', 'agent-social-listing-poster', 'agent-open-house-promoter', 'agent-closing-gift-coordinator'],
     tags: ['real-estate', 'seller', 'listing', 'service', 'referrals'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'social_accounts'],
+    requiredBindings: ['email', 'social_accounts', 'sheets', 'phone', 'crm'],
   },
 
   {
@@ -6982,7 +7054,7 @@ export const SPARKS = [
     agentIds: ['agent-rental-vacancy-filler', 'agent-rent-collection-reminder', 'agent-maintenance-request-router', 'agent-lease-renewal-campaign', 'agent-market-report-generator'],
     tags: ['real-estate', 'investor', 'rental', 'property-management', 'portfolio'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'phone', 'sheets'],
+    requiredBindings: ['email', 'phone', 'sheets', 'calendar'],
   },
 
   {
@@ -7000,14 +7072,14 @@ export const SPARKS = [
   {
     id: 'spark-real-estate-nurture',
     title: 'Real Estate Nurture Sequence',
-    description: 'Keeps your pipeline warm with automated check-ins, market update emails, and property alerts. Agents that went quiet get revived. Past clients get anniversary messages.',
+    description: 'Keeps your sphere of influence warm with regular personal check-ins and a client update newsletter, and reaches out to past clients before their transaction anniversary — the quiet, consistent touch that turns a closed deal into a repeat client and a referral source.',
     icon: '🤝',
     category: 'Real Estate',
     outcome: 'More referrals and repeat business from existing contact base',
-    agentIds: ['agent-deal-reviver', 'agent-client-newsletter', 'agent-onboarding-seq', 'agent-churn-detector'],
-    tags: ['real estate', 'nurture', 'email', 'pipeline'],
-    estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'crm'],
+    agentIds: ['agent-sphere-touchpoint', 'agent-past-client-check-in', 'agent-client-newsletter'],
+    tags: ['real estate', 'nurture', 'email', 'referrals'],
+    estimatedSetupTime: '15 min',
+    requiredBindings: ['email', 'phone', 'sheets', 'slack'],
   },
 
   // ── Fitness & Wellness ──────────────────────────────────────────────────────
@@ -7018,22 +7090,22 @@ export const SPARKS = [
     icon: '💪',
     category: 'Fitness',
     outcome: '40% reduction in member churn, 20% increase in class attendance',
-    agentIds: ['agent-churn-detector', 'agent-noshow-rescue', 'agent-nps-action', 'agent-onboarding-seq'],
+    agentIds: ['agent-fitness-at-risk-winback', 'agent-noshow-rescue', 'agent-nps-action', 'agent-fitness-new-member-journey'],
     tags: ['fitness', 'gym', 'retention', 'churn'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'sms'],
+    requiredBindings: ['crm', 'email', 'sms', 'phone', 'calendar'],
   },
   {
     id: 'spark-fitness-growth',
     title: 'Fitness Studio Growth Pack',
-    description: 'Runs your entire new member pipeline — captures leads from Instagram and web, books free trial classes, follows up after the trial, and converts them to memberships.',
+    description: 'Runs your entire new member pipeline — captures leads from Instagram and web, books free trial classes, follows up after the trial, and runs a 30-day onboarding journey that converts trials into members and happy members into referrals.',
     icon: '🏋️',
     category: 'Fitness',
     outcome: '60% free trial to membership conversion rate',
-    agentIds: ['agent-lead-capture', 'agent-appointment-booking', 'agent-lead-followup', 'agent-review-generator'],
+    agentIds: ['agent-lead-capture', 'agent-appointment-booking', 'agent-lead-followup', 'agent-fitness-new-member-journey', 'agent-review-generator'],
     tags: ['fitness', 'gym', 'leads', 'trials', 'conversion'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['phone', 'email', 'calendar'],
+    requiredBindings: ['phone', 'email', 'calendar', 'crm'],
   },
 
   // ── Marketing Agency ────────────────────────────────────────────────────────
@@ -7047,19 +7119,19 @@ export const SPARKS = [
     agentIds: ['agent-weekly-kpi-brief', 'agent-invoice-automator', 'agent-overdue-collection', 'agent-client-newsletter'],
     tags: ['agency', 'marketing', 'reporting', 'billing'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'accounting'],
+    requiredBindings: ['email', 'accounting', 'sheets', 'crm', 'calendar', 'slack'],
   },
   {
     id: 'spark-agency-content-machine',
     title: 'Content Production Machine',
-    description: 'Takes any source content and multiplies it across every channel. One blog post becomes 10 social posts, a newsletter, LinkedIn articles, and a Twitter thread — fully automated.',
+    description: 'Feed it a topic and it multiplies into everything: a full blog post, a LinkedIn post, then that source content repurposed into a tweet thread, newsletter section, and more — auto-scheduled across every channel from there.',
     icon: '✨',
     category: 'Marketing',
     outcome: '10x content output with no additional headcount',
     agentIds: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-blog-writer', 'agent-linkedin-ghostwriter'],
     tags: ['agency', 'content', 'social', 'production'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['social_accounts', 'content_source'],
+    requiredBindings: ['social_accounts', 'content_source', 'email'],
   },
   {
     id: 'spark-agency-new-business',
@@ -7068,10 +7140,10 @@ export const SPARKS = [
     icon: '💼',
     category: 'Marketing',
     outcome: '5-10 qualified agency prospect conversations per week',
-    agentIds: ['agent-web-researcher', 'agent-cold-outreach', 'agent-deal-reviver', 'agent-pipeline-reporter'],
+    agentIds: ['agent-web-researcher', 'agent-linkedin-prospector', 'agent-cold-outreach', 'agent-deal-reviver', 'agent-pipeline-reporter'],
     tags: ['agency', 'sales', 'outreach', 'pipeline'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'slack'],
   },
 
   // ── SaaS / Software ─────────────────────────────────────────────────────────
@@ -7085,7 +7157,7 @@ export const SPARKS = [
     agentIds: ['agent-onboarding-seq', 'agent-churn-detector', 'agent-nps-action', 'agent-list-segmenter'],
     tags: ['saas', 'software', 'onboarding', 'churn', 'growth'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'slack', 'sheets'],
   },
   {
     id: 'spark-saas-support',
@@ -7097,7 +7169,7 @@ export const SPARKS = [
     agentIds: ['agent-customer-support', 'agent-email-inbox', 'agent-feedback-collector', 'agent-churn-detector'],
     tags: ['saas', 'support', 'success', 'tickets'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'knowledge_base'],
+    requiredBindings: ['email', 'knowledge_base', 'slack', 'ecommerce_platform', 'crm'],
   },
 
   // ── Consulting ──────────────────────────────────────────────────────────────
@@ -7123,7 +7195,7 @@ export const SPARKS = [
     agentIds: ['agent-invoice-automator', 'agent-overdue-collection', 'agent-weekly-kpi-brief', 'agent-meeting-action-tracker'],
     tags: ['consulting', 'delivery', 'invoicing', 'reporting'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'accounting'],
+    requiredBindings: ['email', 'accounting', 'calendar', 'sheets', 'crm', 'slack'],
   },
 
   // ── E-Commerce Specialty ────────────────────────────────────────────────────
@@ -7137,7 +7209,7 @@ export const SPARKS = [
     agentIds: ['agent-ecom-product-launch', 'agent-social-scheduler', 'agent-product-description', 'agent-weekly-kpi-brief'],
     tags: ['ecommerce', 'launch', 'marketing', 'product'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['ecommerce_platform', 'social_accounts', 'email'],
+    requiredBindings: ['ecommerce_platform', 'social_accounts', 'email', 'phone', 'sheets', 'crm'],
   },
   {
     id: 'spark-ecom-vip',
@@ -7149,7 +7221,7 @@ export const SPARKS = [
     agentIds: ['agent-ecom-ltv-tracker', 'agent-list-segmenter', 'agent-testimonial-collector', 'agent-client-newsletter'],
     tags: ['ecommerce', 'vip', 'loyalty', 'retention'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['ecommerce_platform', 'email'],
+    requiredBindings: ['ecommerce_platform', 'email', 'slack', 'crm', 'sheets'],
   },
 
   // ── Local Service Business ──────────────────────────────────────────────────
@@ -7163,7 +7235,7 @@ export const SPARKS = [
     agentIds: ['agent-call-capture', 'agent-appointment-booking', 'agent-review-generator', 'agent-social-scheduler'],
     tags: ['local', 'service', 'calls', 'reviews', 'growth'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['phone', 'calendar', 'email'],
+    requiredBindings: ['phone', 'calendar', 'email', 'social_accounts'],
   },
   {
     id: 'spark-local-finance',
@@ -7175,7 +7247,7 @@ export const SPARKS = [
     agentIds: ['agent-invoice-collection', 'agent-overdue-collection', 'agent-expense-categorizer', 'agent-weekly-kpi-brief'],
     tags: ['local', 'finance', 'invoicing', 'bookkeeping'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'accounting'],
+    requiredBindings: ['email', 'accounting', 'sheets', 'crm'],
   },
 
   // ── Creator / Media ─────────────────────────────────────────────────────────
@@ -7189,7 +7261,7 @@ export const SPARKS = [
     agentIds: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-client-newsletter', 'agent-social-analytics'],
     tags: ['creator', 'content', 'social', 'youtube', 'newsletter'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['social_accounts', 'content_source'],
+    requiredBindings: ['social_accounts', 'content_source', 'email', 'slack', 'sheets'],
   },
   {
     id: 'spark-creator-monetize',
@@ -7201,21 +7273,21 @@ export const SPARKS = [
     agentIds: ['agent-cold-outreach', 'agent-proposal-writer', 'agent-social-analytics', 'agent-weekly-kpi-brief'],
     tags: ['creator', 'monetization', 'brand deals', 'sponsorship'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email'],
+    requiredBindings: ['email', 'sheets', 'crm'],
   },
 
   // ── HR & Recruiting ─────────────────────────────────────────────────────────
   {
     id: 'spark-hr-full-cycle',
     title: 'Full-Cycle Recruiting',
-    description: 'Handles everything from job post to offer letter. Screens resumes with AI, schedules interviews, sends updates to candidates, and generates offer letters automatically.',
+    description: 'Handles everything from job post to offer letter. Screens resumes with AI, schedules interviews automatically, sends updates to candidates, and turns the details of your final decision into a polished offer letter in seconds instead of a 45-minute document task.',
     icon: '🎓',
     category: 'HR',
     outcome: 'Hire in 14 days instead of 45. Eliminate 90% of recruiting admin.',
     agentIds: ['agent-resume-screener', 'agent-interview-scheduler', 'agent-offer-letter', 'agent-hr-onboarding'],
     tags: ['hr', 'recruiting', 'hiring', 'automation'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'calendar'],
+    requiredBindings: ['email', 'calendar', 'sheets', 'phone', 'hr_system', 'slack'],
   },
 
   // ── Healthcare / Medical ────────────────────────────────────────────────────
@@ -7229,49 +7301,49 @@ export const SPARKS = [
     agentIds: ['agent-appointment-booking', 'agent-appointment-reminder', 'agent-noshow-rescue', 'agent-review-generator'],
     tags: ['medical', 'healthcare', 'appointments', 'reviews'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['phone', 'email', 'calendar'],
+    requiredBindings: ['phone', 'email', 'calendar', 'sheets'],
   },
 
   // ── Legal ────────────────────────────────────────────────────────────────────
   {
     id: 'spark-legal-intake',
     title: 'Law Firm Client Intake',
-    description: 'Qualifies potential clients, schedules consultations, sends intake questionnaires, and follows up with prospects who went quiet — all before the first billable hour.',
+    description: 'Qualifies potential clients, screens every inquiry for conflicts of interest before you ever take the call, schedules consultations, and follows up with prospects who went quiet — all before the first billable hour.',
     icon: '⚖️',
     category: 'Legal',
     outcome: 'Structured intake pipeline that converts 2x more consultations to retained clients',
-    agentIds: ['agent-lead-capture', 'agent-appointment-booking', 'agent-ai-receptionist', 'agent-lead-followup'],
-    tags: ['legal', 'law', 'intake', 'consultations'],
+    agentIds: ['agent-lead-capture', 'agent-legal-intake-conflict-check', 'agent-appointment-booking', 'agent-ai-receptionist', 'agent-lead-followup'],
+    tags: ['legal', 'law', 'intake', 'consultations', 'conflict-check'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['phone', 'email', 'calendar'],
+    requiredBindings: ['phone', 'email', 'calendar', 'crm'],
   },
 
   // ── Insurance ────────────────────────────────────────────────────────────────
   {
     id: 'spark-insurance-pipeline',
     title: 'Insurance Sales Pipeline',
-    description: 'Captures every quote request, follows up automatically until they respond, books policy review appointments, and nurtures policy holders at renewal time.',
+    description: 'Captures every quote request, follows up automatically until they respond, books policy review appointments, finds coverage gaps in your existing book for cross-sell revenue, and proactively saves at-risk renewals before the notice creates sticker shock.',
     icon: '🛡️',
     category: 'Insurance',
     outcome: '30% higher quote-to-policy conversion, 80% renewal retention',
-    agentIds: ['agent-lead-capture', 'agent-lead-followup', 'agent-appointment-booking', 'agent-deal-reviver'],
-    tags: ['insurance', 'leads', 'renewals', 'follow-up'],
+    agentIds: ['agent-lead-capture', 'agent-lead-followup', 'agent-appointment-booking', 'agent-insurance-coverage-gap-finder', 'agent-insurance-renewal-retention'],
+    tags: ['insurance', 'leads', 'renewals', 'follow-up', 'cross-sell'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['phone', 'email', 'calendar'],
+    requiredBindings: ['phone', 'email', 'calendar', 'crm'],
   },
 
   // ── Sales Focus ─────────────────────────────────────────────────────────────
   {
     id: 'spark-outbound-sales',
     title: 'Outbound Sales System',
-    description: 'Researches target accounts, writes personalized cold outreach for each, manages multi-touch follow-up sequences, and surfaces hot replies to your sales team.',
+    description: 'Researches target accounts, finds and scores fresh LinkedIn prospects daily, runs real bulk cold-calling and cold-email campaigns off an uploaded list with genuine per-contact research and personalization, and surfaces hot replies to your sales team.',
     icon: '📨',
     category: 'Sales',
     outcome: '15% reply rate on cold outreach, 5+ new discovery calls per week',
-    agentIds: ['agent-web-researcher', 'agent-cold-outreach', 'agent-deal-reviver', 'agent-pipeline-reporter'],
-    tags: ['sales', 'outbound', 'cold email', 'prospecting'],
+    agentIds: ['agent-linkedin-prospector', 'agent-cold-email-campaign', 'agent-cold-caller', 'agent-deal-reviver', 'agent-pipeline-reporter'],
+    tags: ['sales', 'outbound', 'cold email', 'cold calling', 'prospecting'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'slack', 'phone'],
   },
   {
     id: 'spark-inbound-conversion',
@@ -7296,7 +7368,7 @@ export const SPARKS = [
     agentIds: ['agent-morning-brief', 'agent-lead-capture', 'agent-prospect-scout', 'agent-cold-outreach', 'agent-appointment-booking', 'agent-contract-sender'],
     tags: ['solo', 'founder', 'launch', 'sales', 'startup'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'calendar', 'phone'],
   },
   {
     id: 'spark-freelancer-ops',
@@ -7307,7 +7379,7 @@ export const SPARKS = [
     agentIds: ['agent-prospect-scout', 'agent-cold-outreach', 'agent-contract-sender', 'agent-client-pulse', 'agent-deal-reviver', 'agent-invoice-automator'],
     tags: ['freelance', 'consulting', 'clients', 'pipeline', 'solo'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'accounting', 'calendar'],
   },
   {
     id: 'spark-daily-autopilot',
@@ -7318,7 +7390,7 @@ export const SPARKS = [
     agentIds: ['agent-morning-brief', 'agent-weekly-wrap', 'agent-revenue-alert', 'agent-noshow-rescue', 'agent-appointment-reminder'],
     tags: ['daily', 'ops', 'brief', 'automation', 'solo'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['email'],
+    requiredBindings: ['email', 'crm', 'sheets', 'slack', 'phone', 'calendar'],
   },
   {
     id: 'spark-client-success-solo',
@@ -7329,7 +7401,7 @@ export const SPARKS = [
     agentIds: ['agent-client-pulse', 'agent-overdue-collection', 'agent-nps-action', 'agent-churn-detector', 'agent-deal-reviver'],
     tags: ['clients', 'retention', 'success', 'solo', 'support'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'crm'],
+    requiredBindings: ['email', 'crm', 'accounting', 'sheets', 'slack'],
   },
   {
     id: 'spark-revenue-ops-solo',
@@ -7340,7 +7412,7 @@ export const SPARKS = [
     agentIds: ['agent-invoice-automator', 'agent-overdue-collection', 'agent-revenue-alert', 'agent-expense-categorizer', 'agent-cash-flow-report'],
     tags: ['finance', 'revenue', 'invoicing', 'solo', 'cash-flow'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'accounting'],
+    requiredBindings: ['email', 'accounting', 'calendar', 'sheets', 'slack'],
   },
   {
     id: 'spark-brand-authority',
@@ -7351,7 +7423,7 @@ export const SPARKS = [
     agentIds: ['agent-linkedin-ghostwriter', 'agent-content-repurposer', 'agent-social-scheduler', 'agent-client-newsletter', 'agent-social-analytics'],
     tags: ['brand', 'linkedin', 'content', 'solo', 'marketing'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['social_accounts', 'email'],
+    requiredBindings: ['social_accounts', 'email', 'content_source', 'slack', 'sheets'],
   },
   {
     id: 'spark-go-to-market',
@@ -7362,7 +7434,7 @@ export const SPARKS = [
     agentIds: ['agent-prospect-scout', 'agent-product-description', 'agent-cold-outreach', 'agent-social-scheduler', 'agent-weekly-kpi-brief'],
     tags: ['launch', 'gtm', 'product', 'marketing', 'solo'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'social_accounts'],
+    requiredBindings: ['email', 'social_accounts', 'crm', 'sheets'],
   },
   {
     id: 'spark-service-business-engine',
@@ -7373,7 +7445,7 @@ export const SPARKS = [
     agentIds: ['agent-call-capture', 'agent-appointment-booking', 'agent-appointment-reminder', 'agent-review-generator', 'agent-invoice-automator', 'agent-morning-brief'],
     tags: ['service', 'local', 'ops', 'complete', 'solo'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['phone', 'email', 'calendar'],
+    requiredBindings: ['phone', 'email', 'calendar', 'sheets', 'accounting', 'crm'],
   },
 
   // ── HVAC & TRADES — EXTENDED SPARKS ──────────────────────────────────────────
@@ -7399,7 +7471,7 @@ export const SPARKS = [
     agentIds: ['agent-hvac-tune-up-campaign', 'agent-equipment-age-alert', 'agent-upsell-service-plan', 'agent-filter-reminder', 'agent-quote-followup'],
     tags: ['hvac', 'seasonal', 'campaign', 'upsell', 'revenue'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['phone', 'email', 'sheets'],
+    requiredBindings: ['phone', 'email', 'sheets', 'calendar', 'slack', 'crm'],
   },
 
   {
@@ -7411,7 +7483,7 @@ export const SPARKS = [
     agentIds: ['agent-call-capture', 'agent-appointment-booking', 'agent-crew-briefing', 'agent-job-completion', 'agent-invoice-chaser', 'agent-quote-followup'],
     tags: ['trades', 'lead', 'cash', 'revenue', 'dispatch', 'complete'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['phone', 'email', 'calendar', 'accounting'],
+    requiredBindings: ['phone', 'email', 'calendar', 'accounting', 'sheets', 'slack', 'crm'],
   },
 
   {
@@ -7423,7 +7495,7 @@ export const SPARKS = [
     agentIds: ['agent-job-completion', 'agent-negative-review-defender', 'agent-before-after-poster', 'agent-google-my-business-poster', 'agent-referral-harvester'],
     tags: ['trades', 'reputation', 'reviews', 'social', 'local-seo'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['phone', 'email', 'social_accounts'],
+    requiredBindings: ['phone', 'email', 'social_accounts', 'sheets'],
   },
 
   {
@@ -7459,7 +7531,7 @@ export const SPARKS = [
     agentIds: ['agent-referral-harvester', 'agent-before-after-poster', 'agent-neighborhood-canvasser', 'agent-google-my-business-poster'],
     tags: ['trades', 'referral', 'growth', 'local', 'social'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['phone', 'email', 'social_accounts'],
+    requiredBindings: ['phone', 'email', 'social_accounts', 'sheets'],
   },
 
   {
@@ -7471,7 +7543,7 @@ export const SPARKS = [
     agentIds: ['agent-job-completion', 'agent-invoice-chaser', 'agent-job-cost-tracker', 'agent-revenue-alert', 'agent-weekly-job-report'],
     tags: ['trades', 'invoicing', 'collections', 'cash-flow', 'finance'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['email', 'phone', 'accounting', 'sheets'],
+    requiredBindings: ['email', 'phone', 'accounting', 'sheets', 'slack'],
   },
 
   {
@@ -7483,7 +7555,7 @@ export const SPARKS = [
     agentIds: ['agent-warranty-tracker', 'agent-permit-reminder', 'agent-equipment-age-alert', 'agent-fleet-service-alert'],
     tags: ['trades', 'warranty', 'permits', 'compliance', 'hvac', 'operations'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['email', 'sheets'],
+    requiredBindings: ['email', 'sheets', 'phone'],
   },
 
   // ── Strategy sparks ───────────────────────────────────────────────────────────
@@ -7497,7 +7569,7 @@ export const SPARKS = [
     agentIds: ['agent-okr-tracker', 'agent-strategic-weekly-brief', 'agent-swot-analyzer', 'agent-kpi-dashboard'],
     tags: ['strategy', 'okr', 'weekly-brief', 'swot', 'kpi', 'planning'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['email', 'sheets'],
+    requiredBindings: ['email', 'sheets', 'competitor_urls'],
   },
 
   {
@@ -7509,7 +7581,7 @@ export const SPARKS = [
     agentIds: ['agent-competitor-monitor', 'agent-pricing-optimizer', 'agent-market-sizing', 'agent-trend-radar'],
     tags: ['competitive', 'intelligence', 'pricing', 'market', 'research', 'strategy'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['competitor_urls', 'email', 'content_source'],
+    requiredBindings: ['competitor_urls', 'email', 'content_source', 'slack'],
   },
 
   {
@@ -7552,7 +7624,7 @@ export const SPARKS = [
     ],
     tags: ['retail', 'grocery', 'inventory', 'reorder', 'operations'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['sheets', 'email', 'slack'],
+    requiredBindings: ['sheets', 'email', 'slack', 'inventory_system', 'ecommerce_platform'],
   },
 
   {
@@ -7570,7 +7642,7 @@ export const SPARKS = [
     ],
     tags: ['marketing', 'competitors', 'strategy', 'brand', 'intelligence'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'social_accounts'],
+    requiredBindings: ['email', 'social_accounts', 'sheets', 'competitor_urls', 'slack'],
   },
 
   {
@@ -7588,7 +7660,7 @@ export const SPARKS = [
     ],
     tags: ['restaurant', 'hospitality', 'reservations', 'operations', 'food'],
     estimatedSetupTime: '15 min',
-    requiredBindings: ['phone', 'email', 'slack'],
+    requiredBindings: ['phone', 'email', 'slack', 'sheets', 'calendar', 'ecommerce_platform'],
   },
 
   {
@@ -7605,7 +7677,7 @@ export const SPARKS = [
     ],
     tags: ['restaurant', 'food service', 'procurement', 'supply chain', 'food cost'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['sheets', 'email'],
+    requiredBindings: ['sheets', 'email', 'slack', 'accounting', 'calendar'],
   },
 
   {
@@ -7623,7 +7695,7 @@ export const SPARKS = [
     ],
     tags: ['consulting', 'agency', 'projects', 'billing', 'client management'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['sheets', 'email', 'slack'],
+    requiredBindings: ['sheets', 'email', 'slack', 'accounting', 'calendar'],
   },
 
   {
@@ -7641,7 +7713,7 @@ export const SPARKS = [
     ],
     tags: ['property management', 'landlord', 'leases', 'tenants', 'real estate'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['sheets', 'email', 'phone'],
+    requiredBindings: ['sheets', 'email', 'phone', 'crm'],
   },
 
   {
@@ -7659,7 +7731,7 @@ export const SPARKS = [
     ],
     tags: ['healthcare', 'medical', 'dental', 'patients', 'clinic'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['email', 'phone', 'sheets'],
+    requiredBindings: ['email', 'phone', 'sheets', 'calendar', 'crm'],
   },
 
   {
@@ -7677,7 +7749,7 @@ export const SPARKS = [
     ],
     tags: ['construction', 'contractors', 'job costing', 'budget', 'invoicing'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['sheets', 'email', 'slack'],
+    requiredBindings: ['sheets', 'email', 'slack', 'accounting', 'phone', 'calendar'],
   },
 
   {
@@ -7695,7 +7767,7 @@ export const SPARKS = [
     ],
     tags: ['wholesale', 'distribution', 'b2b', 'orders', 'fulfillment'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['email', 'sheets', 'accounting'],
+    requiredBindings: ['email', 'sheets', 'accounting', 'inventory_system', 'ecommerce_platform', 'slack', 'calendar', 'crm'],
   },
 
   {
@@ -7713,7 +7785,7 @@ export const SPARKS = [
     ],
     tags: ['franchise', 'multi-location', 'analytics', 'revenue', 'operations'],
     estimatedSetupTime: '25 min',
-    requiredBindings: ['sheets', 'email'],
+    requiredBindings: ['sheets', 'email', 'crm'],
   },
 
   // ── Solopreneur bundles ───────────────────────────────────────────────────────
@@ -7751,7 +7823,7 @@ export const SPARKS = [
     ],
     tags: ['solo', 'freelance', 'finance', 'cashflow', 'invoicing'],
     estimatedSetupTime: '20 min',
-    requiredBindings: ['accounting', 'sheets', 'email'],
+    requiredBindings: ['accounting', 'sheets', 'email', 'calendar'],
   },
   {
     id: 'spark-solo-client-relationships',
@@ -7785,7 +7857,7 @@ export const SPARKS = [
     ],
     tags: ['solo', 'content', 'brand', 'reputation', 'marketing'],
     estimatedSetupTime: '10 min',
-    requiredBindings: ['email'],
+    requiredBindings: ['email', 'review_platforms'],
   },
 
 ];

@@ -1,4 +1,4 @@
-import { supabase, isConfigured } from '../lib/supabase.js';
+import { supabase } from '../lib/supabase.js';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
 import { MARKETPLACE_SEED } from './agents.js';
@@ -189,6 +189,7 @@ function marketplaceFromDb(row) {
     author:       row.author,
     authorUid:    row.author_uid,
     authorAvatar: row.author_avatar,
+    internalOnly: row.internal_only,
     verified:     row.verified,
     likes:        row.likes,
     installs:     row.installs,
@@ -210,6 +211,7 @@ function marketplaceToDb(obj) {
     author:       obj.author,
     author_uid:   obj.authorUid,
     author_avatar: obj.authorAvatar,
+    internal_only: obj.internalOnly || false,
     verified:     obj.verified,
     likes:        obj.likes,
     installs:     obj.installs,
@@ -422,7 +424,13 @@ export async function addMarketplaceAgent(agent) {
 
 export async function getUserByTwilioNumber(fromNumber) {
   const sb = supabase();
-  if (!sb) return phoneIndex.get(fromNumber) || 'dev-user-123';
+  if (!sb) {
+    // Only fall back to the dev-bypass user when that bypass is explicitly
+    // enabled — an unconfigured Supabase client should not silently route
+    // every unmapped inbound call/SMS to a real, payment-gate-exempt account.
+    const devFallback = process.env.DEV_AUTH_BYPASS === 'true' ? 'dev-user-123' : null;
+    return phoneIndex.get(fromNumber) || devFallback;
+  }
   const { data } = await sb.from('phone_index').select('uid').eq('phone_number', fromNumber).single();
   return data?.uid || null;
 }
@@ -445,13 +453,14 @@ export async function deleteUser(uid) {
     try { const { fsDeleteUser } = await import('./fileStore.js'); await fsDeleteUser?.(uid); } catch {}
     return;
   }
-  // Cascade delete in order of foreign-key dependency
-  await sb.from('usage_log').delete().eq('uid', uid);
-  await sb.from('user_agents').delete().eq('uid', uid);
-  await sb.from('subscriptions').delete().eq('uid', uid);
-  await sb.from('credentials').delete().eq('uid', uid);
-  await sb.from('documents').delete().eq('uid', uid);
-  await sb.from('contacts').delete().eq('uid', uid);
+  // Cascade delete in order of foreign-key dependency. Most child tables
+  // (user_agents, executions, agent_memory, credentials, phone_index,
+  // contacts, goals, subscriptions) reference users(uid) on delete cascade
+  // and are cleaned up automatically once the users row is removed below.
+  // usage_logs and company_profiles have no FK/cascade defined, so they
+  // need an explicit delete or they'd silently survive account deletion.
+  await sb.from('usage_logs').delete().eq('uid', uid);
+  await sb.from('company_profiles').delete().eq('uid', uid);
   await sb.from('users').delete().eq('uid', uid);
 }
 

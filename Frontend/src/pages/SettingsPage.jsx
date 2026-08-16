@@ -75,7 +75,7 @@ function Toggle({ on, onToggle }) {
 }
 
 // ─── Inline billing panel shown when "Billing & invoices" is expanded ─────────
-function BillingPanel({ onClose }) {
+function BillingPanel() {
   const navigate = useNavigate();
   const [loading,      setLoading]      = useState(true);
   const [subscription, setSubscription] = useState(null);

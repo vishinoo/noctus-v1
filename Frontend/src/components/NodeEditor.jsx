@@ -1636,6 +1636,75 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <VarBox vars={['contactEmail', 'contactName', 'contactPhone', 'company', 'source', 'createdAt']} />
                   </>
                 )}
+
+                {/* ── Manual input fields (shown for every trigger type) ── */}
+                {(() => {
+                  const schema = selectedNode.config?.inputSchema || [];
+                  const slugify = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'field';
+                  const updateField = (i, patch) => updateConfig('inputSchema', schema.map((f, idx) => idx === i ? { ...f, ...patch } : f));
+                  const removeField = i => updateConfig('inputSchema', schema.filter((_, idx) => idx !== i));
+                  const addField = () => updateConfig('inputSchema', [...schema, { key: `field${schema.length + 1}`, label: '', type: 'text', required: false, placeholder: '' }]);
+                  return (
+                    <div style={{ marginTop: 4, paddingTop: 14, borderTop: '1px solid #1c1c1c' }}>
+                      <F label="Manual input fields" hint="Shown as a form on the Overview tab when someone runs this agent by hand — each field becomes a {{variable}} you can use in your prompts.">
+                        {schema.length === 0 && (
+                          <div style={{ fontSize: 10, color: '#444', marginBottom: 8 }}>No input fields yet.</div>
+                        )}
+                        {schema.map((f, i) => (
+                          <div key={i} style={{ marginBottom: 8, padding: 10, borderRadius: 8, background: '#161616', border: '1px solid #232323' }}>
+                            <div style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+                              <input
+                                value={f.label}
+                                onChange={e => updateField(i, { label: e.target.value, key: slugify(e.target.value) })}
+                                placeholder="Field label, e.g. Blog Topic"
+                                style={{ ...S.inp, flex: 1 }}
+                              />
+                              <button onClick={() => removeField(i)} title="Remove field"
+                                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 14, padding: '0 4px', flexShrink: 0 }}
+                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>×</button>
+                            </div>
+                            <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+                              <select value={f.type} onChange={e => updateField(i, { type: e.target.value })} style={{ ...S.sel, flex: 1 }}>
+                                <option value="text">Text</option>
+                                <option value="textarea">Long text</option>
+                                <option value="number">Number</option>
+                                <option value="date">Date</option>
+                                <option value="url">URL</option>
+                                <option value="select">Dropdown</option>
+                              </select>
+                              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#888', flexShrink: 0, cursor: 'pointer', userSelect: 'none' }}>
+                                <input type="checkbox" checked={!!f.required} onChange={e => updateField(i, { required: e.target.checked })} />
+                                Required
+                              </label>
+                            </div>
+                            {f.type === 'select' ? (
+                              <input
+                                value={(f.options || []).join(', ')}
+                                onChange={e => updateField(i, { options: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                                placeholder="Option A, Option B, Option C"
+                                style={S.inp}
+                              />
+                            ) : (
+                              <input
+                                value={f.placeholder || ''}
+                                onChange={e => updateField(i, { placeholder: e.target.value })}
+                                placeholder="Placeholder text (optional)"
+                                style={S.inp}
+                              />
+                            )}
+                            <div style={{ fontSize: 9, color: '#454545', marginTop: 5 }}>
+                              Variable: <code style={codeStyle}>{`{{${f.key}}}`}</code>
+                            </div>
+                          </div>
+                        ))}
+                        <button onClick={addField}
+                          style={{ fontSize: 10.5, padding: '6px 12px', borderRadius: 7, background: '#1a1a1a', border: '1px solid #2e2e2e', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit', width: '100%' }}>
+                          + Add input field
+                        </button>
+                      </F>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })()}

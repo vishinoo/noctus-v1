@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import NodeEditor from '../components/NodeEditor.jsx';
+import AgentInputForm from '../components/AgentInputForm.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon } from '../lib/integrationIcons.jsx';
@@ -207,6 +208,20 @@ function fmtDur(ms) {
   return ms < 1000 ? `${ms}ms` : `${(ms/1000).toFixed(1)}s`;
 }
 
+// Walk a run's steps in reverse for the last AI-generated text — that's
+// almost always the actual content the agent produced (a written email,
+// a draft, a report) as opposed to a downstream action node's status.
+function latestOutputText(log) {
+  if (!log?.steps?.length) return null;
+  for (let i = log.steps.length - 1; i >= 0; i--) {
+    const step = log.steps[i];
+    if (step.type === 'ai' && typeof step.output?.text === 'string' && step.output.text.trim()) {
+      return step.output.text.trim();
+    }
+  }
+  return null;
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function AgentDetailPage() {
   const { instanceId } = useParams();
@@ -315,7 +330,7 @@ export default function AgentDetailPage() {
     }
   }
 
-  async function handleRun() {
+  async function handleRun(inputValues) {
     if (agent.status !== 'active') return toast.error('Activate the agent first');
     const reqBindings = template?.requiredBindings || [];
     const missing = reqBindings.filter(b => !agent.bindings?.[b]);
@@ -329,7 +344,7 @@ export default function AgentDetailPage() {
     setRunning(true);
     markRunning(instanceId, { title: agent.title, category: agent.category, gradient: (CAT_THEME[agent.category] || DEFAULT_THEME).g });
     try {
-      const { data } = await api.post(`/agents/my/${instanceId}/run`);
+      const { data } = await api.post(`/agents/my/${instanceId}/run`, inputValues && Object.keys(inputValues).length ? { triggerPayload: inputValues } : undefined);
       if (data.success) toast.success(`Done in ${data.duration}ms`);
       else toast.error(data.error || 'Execution failed');
       if (data.requiresPayment) {
@@ -373,6 +388,9 @@ export default function AgentDetailPage() {
   const th        = CAT_THEME[cat] || DEFAULT_THEME;
   const reqB      = template?.requiredBindings || [];
   const missB     = reqB.filter(b => !agent.bindings?.[b]);
+  const triggerNode  = workflow?.nodes?.find(n => n.type === 'trigger');
+  const inputSchema  = triggerNode?.config?.inputSchema;
+  const latestOutput = latestOutputText(logs[0]);
 
   // Sends the user to Connections and back here automatically once they're
   // done — instead of stranding them on a generic page they have to navigate
@@ -558,6 +576,44 @@ export default function AgentDetailPage() {
               )}
             </div>
 
+            {/* ── INPUT / OUTPUT — manual-run form + latest result, bento-style ── */}
+            {(inputSchema?.length > 0 || latestOutput || logs.length > 0) && (
+              <div style={{ display: 'grid', gridTemplateColumns: inputSchema?.length > 0 ? '1fr 1fr' : '1fr', gap: T.gap, alignItems: 'start' }}>
+                {inputSchema?.length > 0 && (
+                  <AgentInputForm
+                    schema={inputSchema}
+                    instanceId={instanceId}
+                    onRun={handleRun}
+                    running={running}
+                    disabled={!isActive || missB.length > 0}
+                    disabledTitle={!isActive ? 'Activate the agent first' : missB.length > 0 ? `Connect ${missB.map(b => BINDING_META[b]?.label || b).join(', ')} first` : undefined}
+                    T={T}
+                  />
+                )}
+                <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, display: 'flex', flexDirection: 'column', gap: 10, minHeight: inputSchema?.length > 0 ? undefined : 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Output</div>
+                    {logs[0] && <span style={{ fontSize: 9.5, color: T.sub }}>{formatRel(logs[0].timestamp)}</span>}
+                  </div>
+                  {latestOutput ? (
+                    <div style={{ fontSize: 12, color: '#ccc', lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: 260, overflowY: 'auto' }}>
+                      {latestOutput}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 11.5, color: T.sub }}>
+                      {logs.length > 0 ? "This run didn't produce written content — check the run log below for what it did." : 'Run the agent to see its output here.'}
+                    </div>
+                  )}
+                  {logs.length > 0 && (
+                    <a href="#run-log" onClick={e => { e.preventDefault(); document.getElementById('run-log')?.scrollIntoView({ behavior: 'smooth' }); }}
+                      style={{ fontSize: 10.5, color: T.blue, textDecoration: 'none', marginTop: 'auto', cursor: 'pointer' }}>
+                      View full run history ↓
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* ── KPI CARDS — 4 cards, bento-style ────────────────────────────── */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: T.gap }}>
 
@@ -691,7 +747,7 @@ export default function AgentDetailPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: T.gap }}>
 
               {/* Run Log — stretches to match right column height */}
-              <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+              <div id="run-log" style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Run Log</div>
                   {logs.length > 0 && <span style={{ fontSize: 10, color: T.sub }}>{logs.length} entries</span>}

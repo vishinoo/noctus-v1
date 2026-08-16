@@ -18,7 +18,7 @@ import OpenAI from 'openai';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { readMemory, writeMemory, listMemory } from '../data/memory.js';
-import { callMcpTool } from './mcp.js';
+import { callMcpTool, assertSafeUrl, safeGet } from './mcp.js';
 
 // ---- AI NODE ----
 
@@ -818,6 +818,18 @@ function extractSpreadsheetId(raw) {
   return match ? match[1] : raw.trim();
 }
 
+// 1-indexed column number -> A1-style letters (27 -> 'AA', not a raw char-code offset,
+// which breaks past column Z / 26 fields).
+function columnLetter(n) {
+  let s = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
 function buildSheetsAuth(creds) {
   if (creds.serviceAccountKey) {
     return new google.auth.GoogleAuth({
@@ -891,7 +903,7 @@ export async function runSheetsNode(node, context, credentials) {
       const colA = existing.data.values || [];
       const rowIdx = colA.findIndex(r => r[0] === lookupValue);
       if (rowIdx !== -1) {
-        const range = `${sheetName}!A${rowIdx + 1}:${String.fromCharCode(65 + row.length - 1)}${rowIdx + 1}`;
+        const range = `${sheetName}!A${rowIdx + 1}:${columnLetter(row.length)}${rowIdx + 1}`;
         await sheets.spreadsheets.values.update({
           spreadsheetId, range, valueInputOption: 'USER_ENTERED', requestBody: { values: [row] },
         });
@@ -995,23 +1007,12 @@ export async function runScrapeNode(node, context, credentials) {
   const urls = credentials.competitor_urls?.urls || node.config?.urls || [];
   if (!urls.length) throw new Error('No competitor URLs configured.');
 
-  // Validate URLs before fetching — blocks SSRF to internal network
-  const PRIVATE_HOST_RE = /^(localhost|0\.0\.0\.0|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.)/i;
-  function isSafeUrl(raw) {
-    try {
-      const u = new URL(raw);
-      return ['http:', 'https:'].includes(u.protocol) && !PRIVATE_HOST_RE.test(u.hostname);
-    } catch { return false; }
-  }
-
   const results = [];
   for (const url of urls.slice(0, 5)) { // cap at 5 to avoid timeout
-    if (!isSafeUrl(url)) {
-      results.push({ url, error: 'Blocked: private or invalid URL' });
-      continue;
-    }
     try {
-      const resp = await axios.get(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } });
+      // Shared with mcp.js's built-in tools — validates scheme/host up front
+      // and re-validates every redirect hop (blocks SSRF to internal network).
+      const resp = await safeGet(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } });
       const $ = cheerio.load(resp.data);
       const title = $('title').text().trim();
       const h1 = $('h1').first().text().trim();

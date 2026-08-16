@@ -571,7 +571,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => { toggleTool(int.id); window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => { const wasSelected = sel; toggleTool(int.id); if (!wasSelected) window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: sel ? '#fff' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
@@ -589,7 +589,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => !i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => { toggleTool(int.id); window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => { const wasSelected = sel; toggleTool(int.id); if (!wasSelected) window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>

@@ -5,12 +5,7 @@ import toast from 'react-hot-toast';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { useStore } from '../lib/store.js';
 import AgentCard, { formatRelative } from '../components/AgentCard.jsx';
-
-function titleFromSparkId(id) {
-  // Strip custom spark timestamp suffix (last hex-like segment after spark-custom-)
-  const clean = id.replace(/^spark-custom-/, '').replace(/-[0-9a-z]{6,9}$/, '');
-  return clean.replace(/^spark-/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-}
+import { titleFromSparkId } from '../lib/sparkDisplay.js';
 
 function getSparkDisplayInfo(sId, members, sparkMap) {
   if (sparkMap[sId]) return { title: sparkMap[sId].title, category: sparkMap[sId].category };

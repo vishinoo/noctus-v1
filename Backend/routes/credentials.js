@@ -164,7 +164,7 @@ async function testCredential(bindingKey, data) {
   try {
     switch (bindingKey) {
       case 'email': {
-        const transport = nodemailer.createTransporter({
+        const transport = nodemailer.createTransport({
           host: data.host || 'smtp.gmail.com',
           port: parseInt(data.port) || 587,
           secure: false,

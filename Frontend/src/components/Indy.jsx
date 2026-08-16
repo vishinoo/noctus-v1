@@ -319,7 +319,11 @@ export default function Indy() {
 
   const sendMessage = useCallback(async (text) => {
     const content = text || input.trim();
-    if (!content) return;
+    // Guards every call site (button click, Enter key, suggested-prompt
+    // buttons) — without this, hitting Enter twice quickly before the first
+    // reply lands fires two overlapping requests and can produce out-of-
+    // order or duplicated assistant replies.
+    if (!content || loading) return;
     setInput('');
     setPendingActions([]);
 
@@ -351,7 +355,7 @@ export default function Indy() {
     } finally {
       setLoading(false);
     }
-  }, [messages, input, nodeEditorCtx]);
+  }, [messages, input, nodeEditorCtx, loading]);
 
   async function executeAction(action) {
     setPendingActions([]);

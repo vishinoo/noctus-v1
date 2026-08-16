@@ -16,7 +16,7 @@ import { supabase, isConfigured } from '../lib/supabase.js';
 import { fsGetUser, fsUpsertUser } from './fileStore.js';
 
 const DEV_UID = 'dev-user-123';
-const useFs = (uid) => uid === DEV_UID;
+const useFs = (uid) => !supabase() || uid === DEV_UID;
 
 export async function getCompany(uid) {
   if (useFs(uid)) {

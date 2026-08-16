@@ -5,12 +5,8 @@ import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { useStore } from '../lib/store.js';
 import AgentCard, { formatRelative } from '../components/AgentCard.jsx';
 import { CardBrandMark, formatCardLabel } from '../lib/cardBrand.jsx';
+import { titleFromSparkId, getChips } from '../lib/sparkDisplay.js';
 import toast from 'react-hot-toast';
-
-function titleFromSparkId(id) {
-  const clean = id.replace(/^spark-custom-/, '').replace(/-[0-9a-z]{6,9}$/, '');
-  return clean.replace(/^spark-/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-}
 
 function extractKpis(outcome) {
   if (!outcome) return [];
@@ -19,23 +15,6 @@ function extractKpis(outcome) {
     .map(s => s.trim().replace(/\.$/, ''))
     .filter(s => s.length > 8 && s.length < 72)
     .slice(0, 3);
-}
-
-function getChips(agent) {
-  const ACTION_CHIP = { email:'Gmail', crm:'HubSpot', sms:'SMS', slack:'Slack', sheets:'Sheets', shopify:'Shopify', scrape:'Web', generic:'API' };
-  const TRIGGER_CHIP = { missed_call:'Missed Call', cron:'Schedule', email_received:'Email', webhook:'Webhook' };
-  const nodes = agent.workflow?.nodes || [];
-  const seen = new Set();
-  const chips = [];
-  const trigger = nodes.find(n => n.type === 'trigger');
-  if (trigger) { const l = TRIGGER_CHIP[trigger.triggerType] || 'Trigger'; if (!seen.has(l)) { seen.add(l); chips.push(l); } }
-  for (const n of nodes.filter(n => n.type === 'action')) {
-    const l = ACTION_CHIP[n.actionType] || null;
-    if (l && !seen.has(l)) { seen.add(l); chips.push(l); }
-    if (chips.length >= 3) break;
-  }
-  if (nodes.some(n => n.type === 'ai') && !seen.has('AI') && chips.length < 3) chips.push('AI');
-  return chips.slice(0, 3);
 }
 
 export default function SparkDetailPage() {

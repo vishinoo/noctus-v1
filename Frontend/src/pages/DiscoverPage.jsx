@@ -2,59 +2,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
+import { getChips } from '../lib/sparkDisplay.js';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = [
-  'All','Sales','Communication','Finance','Marketing','Support',
+  'All','Solopreneur','Sales','Communication','Finance','Marketing','Support',
   'E-Commerce','Reputation','HR','Analytics','Strategy','Scheduling',
   'Content','Operations','CX','Healthcare','Legal','Real Estate',
   'Trades','Fitness','Insurance','Research','Productivity','Engineering',
   'Food','Consulting','SaaS',
 ];
-
-const ACTION_CHIP = {
-  email:        'Gmail',
-  calendar:     'Calendar',
-  crm:          'HubSpot',
-  sms:          'SMS',
-  slack:        'Slack',
-  sheets:       'Sheets',
-  shopify:      'Shopify',
-  scrape:       'Web',
-  save_contact: 'Contacts',
-  escalate:     'Human',
-  wait:         'Delay',
-  generic:      'API',
-};
-const TRIGGER_CHIP = {
-  missed_call:              'Missed Call',
-  inbound_voice:            'Inbound Call',
-  inbound_message:          'SMS',
-  email_received:           'Email',
-  cron:                     'Schedule',
-  shopify_cart_abandoned:   'Shopify',
-  shopify_order_delivered:  'Shopify',
-  webhook:                  'Webhook',
-};
-
-function getChips(agent) {
-  const nodes = agent.workflow?.nodes || [];
-  const seen  = new Set();
-  const chips = [];
-
-  const trigger = nodes.find(n => n.type === 'trigger');
-  if (trigger) {
-    const lbl = TRIGGER_CHIP[trigger.triggerType] || 'Trigger';
-    if (!seen.has(lbl)) { seen.add(lbl); chips.push(lbl); }
-  }
-  for (const n of nodes.filter(n => n.type === 'action')) {
-    const lbl = ACTION_CHIP[n.actionType] || null;
-    if (lbl && !seen.has(lbl)) { seen.add(lbl); chips.push(lbl); }
-    if (chips.length >= 3) break;
-  }
-  if (nodes.some(n => n.type === 'ai') && !seen.has('AI') && chips.length < 3) chips.push('AI');
-  return chips.slice(0, 3);
-}
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DiscoverPage() {
@@ -63,15 +20,15 @@ export default function DiscoverPage() {
   const [loading,   setLoading]   = useState(true);
   const [search,    setSearch]    = useState('');
   const [category,  setCategory]  = useState('All');
-  const [soloOnly,  setSoloOnly]  = useState(false);
   const [activeTab, setActiveTab] = useState('agents');
   const [canScrollLeft,  setCanScrollLeft]  = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const navigate = useNavigate();
   const catRefs = useRef({});
   const catScrollRef = useRef(null);
+  const loadSeq = useRef(0);
 
-  useEffect(() => { load(); }, [search, category, soloOnly]);
+  useEffect(() => { load(); }, [search, category]);
 
   function updateCatScrollState() {
     const el = catScrollRef.current;
@@ -91,30 +48,36 @@ export default function DiscoverPage() {
   }
 
   async function load() {
+    // Every keystroke re-triggers this via the effect above with no debounce,
+    // so an earlier (shorter) query's response can resolve after a later
+    // one's and overwrite fresher results with stale ones. Tag each call with
+    // a sequence number and only commit state if it's still the latest.
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
       const params = {};
-      if (search)              params.search   = search;
-      if (category !== 'All') params.category = category;
-      if (soloOnly)            params.tag      = 'solo';
+      if (search) params.search = search;
+      if (category === 'Solopreneur') params.tag = 'solo';
+      else if (category !== 'All') params.category = category;
       const [agentRes, sparkRes] = await Promise.allSettled([
         api.get('/agents/marketplace', { params }),
         api.get('/agents/sparks'),
       ]);
+      if (seq !== loadSeq.current) return; // a newer request has since started
       if (agentRes.status === 'fulfilled') setAgents(agentRes.value.data.agents || []);
       if (sparkRes.status === 'fulfilled') setSparks(sparkRes.value.data.sparks || []);
     } catch {}
-    finally { setLoading(false); }
+    finally { if (seq === loadSeq.current) setLoading(false); }
   }
 
   const visibleSparks = sparks.filter(s => {
-    if (soloOnly && !(s.tags || []).some(t => t.toLowerCase() === 'solo')) return false;
+    if (category === 'Solopreneur' && !(s.tags || []).some(t => t.toLowerCase() === 'solo')) return false;
     if (search) return (
       s.title.toLowerCase().includes(search.toLowerCase()) ||
       s.description.toLowerCase().includes(search.toLowerCase()) ||
       (s.tags || []).some(t => t.toLowerCase().includes(search.toLowerCase()))
     );
-    if (category !== 'All') return s.category === category || (s.tags || []).some(t => t.toLowerCase().includes(category.toLowerCase()));
+    if (category !== 'All' && category !== 'Solopreneur') return s.category === category || (s.tags || []).some(t => t.toLowerCase().includes(category.toLowerCase()));
     return true;
   });
 
@@ -215,20 +178,6 @@ export default function DiscoverPage() {
             }}
           >All</button>
 
-          <button
-            onClick={() => setSoloOnly(v => !v)}
-            className="cat-pill"
-            title="Built specifically for one-person businesses and freelancers"
-            style={{
-              flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20,
-              fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
-              fontWeight: soloOnly ? 600 : 500,
-              border: `1px solid ${soloOnly ? 'rgba(76,217,122,0.4)' : '#1a1a1a'}`,
-              background: soloOnly ? 'rgba(76,217,122,0.12)' : 'transparent',
-              color: soloOnly ? '#4cd97a' : 'rgba(255,255,255,0.45)',
-            }}
-          >🌱 Solopreneur</button>
-
           <div style={{ width: 1, height: 16, background: '#1a1a1a', flexShrink: 0 }} />
 
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
@@ -251,6 +200,7 @@ export default function DiscoverPage() {
                   key={c}
                   ref={el => catRefs.current[c] = el}
                   className="cat-pill"
+                  title={c === 'Solopreneur' ? 'Built specifically for one-person businesses and freelancers' : undefined}
                   onClick={() => { setCategory(c); catRefs.current[c]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }}
                   style={{
                     flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20, scrollSnapAlign: 'start',

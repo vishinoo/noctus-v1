@@ -383,7 +383,7 @@ function PlatformCard({ feature }) {
 }
 
 // ── Integration card ──────────────────────────────────────────────────────────
-function IntCard({ int, openKey, connected, disconnecting, oauthProviders, setOpenKey, setConnected, setRequiredKeys, onDisconnect, isRequired, returnTo }) {
+function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnected, setRequiredKeys, onDisconnect, isRequired, returnTo }) {
   const [shopDomain, setShopDomain] = useState('');
   const isOpen = openKey === int.key;
   const isConnected = int.subKeys
@@ -553,7 +553,6 @@ export default function ConnectionsPage() {
   const [openKey, setOpenKey]             = useState(null);
   const [disconnecting, setDisconnecting] = useState(null);
   const [requiredKeys, setRequiredKeys]   = useState(new Set());
-  const [oauthProviders, setOauthProviders] = useState({});
   const navigate  = useNavigate();
   const location  = useLocation();
   const isSetupMode = new URLSearchParams(location.search).get('setup') === 'true';
@@ -591,7 +590,6 @@ export default function ConnectionsPage() {
 
   useEffect(() => {
     loadAll();
-    api.get('/oauth/providers').then(r => setOauthProviders(r.data)).catch(() => {});
   }, []);
 
   async function loadAll() {
@@ -647,7 +645,7 @@ export default function ConnectionsPage() {
   const availableList = INTEGRATIONS.filter(i => !isIntConnected(i) && !isIntRequired(i));
 
   const cardProps = {
-    openKey, connected, disconnecting, oauthProviders,
+    openKey, connected, disconnecting,
     setOpenKey, setConnected, setRequiredKeys,
     onDisconnect: handleDisconnect, returnTo,
   };
