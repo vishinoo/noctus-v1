@@ -674,6 +674,12 @@ nav.scrolled{border-radius:20px;box-shadow:0 10px 34px rgba(0,0,0,0.35)}
 }
 .pr-card:hover{border-color:var(--glass-line-h) !important}
 .pr-card>*:not(.orb):not(.pr-pop){position:relative;z-index:1}
+/* the badge used to straddle the card's top border (top:-12px) — fine
+   with overflow:visible, but the orb above needs overflow:hidden to stay
+   clipped to the rounded corners, so pull the badge fully inside instead
+   of fighting that clip. */
+.pr-card.pop{padding-top:46px}
+.pr-pop{top:14px !important;z-index:1}
 .orb{position:absolute;border-radius:50%;filter:blur(40px);pointer-events:none;z-index:0}
 .orb-2{background:radial-gradient(circle at 38% 38%,var(--g-violet),var(--g-pink) 60%,transparent 78%);opacity:0.42}
 .gt2{background:linear-gradient(100deg,var(--g-blue),var(--g-violet) 55%,var(--g-pink));-webkit-background-clip:text;background-clip:text;color:transparent}
