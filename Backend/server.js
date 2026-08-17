@@ -145,6 +145,14 @@ if (process.env.NODE_ENV === 'production') {
     if (req.query.code || req.query.token_hash) return res.redirect('http://localhost:5173/');
     res.sendFile(landingPath);
   });
+
+  // Dev-only preview of the in-progress redesign draft — not linked from
+  // anywhere, not part of the real routing, just so it can be opened
+  // same-origin (its /Noctus_logo.png etc. references only resolve that way).
+  // Remove this route once a decision is made on the redesign.
+  app.get('/preview-redesign', (req, res) => {
+    res.sendFile(join(__dir, '../site v0/noctus_landing_up.html'));
+  });
 }
 
 // Global error handler — never expose stack traces to the client

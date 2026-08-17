@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
-import { getAgentInstance, getExecutionLogs, getRecentActivity, getUserAgents, getUser } from '../data/store.js';
+import { getAgentInstance, getExecutionLogs, getRecentActivity, getUser } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { getCompany } from '../data/company.js';
 import { readMemory, writeMemory, listMemory, deleteMemory, clearAllMemory } from '../data/memory.js';
@@ -32,99 +32,6 @@ workflowRoutes.get('/activity', verifyToken, async (req, res) => {
   try {
     const logs = await getRecentActivity(req.user.uid, 15);
     res.json({ logs });
-  } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
-  }
-});
-
-// ---- DAILY RECAP ----
-// The dashboard's answer to "instead of a to-do list, a briefing" — turns
-// the last 24h of raw execution logs into plain-English highlights, and
-// surfaces real problems (agents stuck on a missing integration, agents
-// that failed) instead of just a raw activity dump.
-
-const RECAP_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-// Distinguishes each action node's output shape (from engine/integrations.js)
-// by its most unique field(s) — ordered so no earlier, looser match can
-// swallow a later, more specific one (e.g. save_contact's {contactId} is
-// checked before the generic HubSpot-contact {contactId} fallback).
-function summarizeStep(step) {
-  if (step.type !== 'action' || step.status !== 'success') return null;
-  const o = step.output;
-  if (!o || typeof o !== 'object' || o.skipped || o.executed === false) return null;
-
-  if (o.callId !== undefined) return `Called ${o.to || 'a contact'}`;
-  if (o.sid !== undefined || o.chatFallback !== undefined) return `Texted ${o.to || 'a contact'}`;
-  if (o.messageId !== undefined && o.subject !== undefined) return `Emailed ${o.to || 'a contact'}: "${o.subject}"`;
-  if (o.eventLink !== undefined) return `Booked an appointment`;
-  if (o.rowsAdded !== undefined) return `Logged a new row to Sheets`;
-  if (o.rowsUpdated !== undefined) return `Updated a row in Sheets`;
-  if (o.ok !== undefined && o.channel !== undefined) return `Posted an update to Slack`;
-  if (o.lowStockFound !== undefined) return o.lowStockFound ? `Flagged ${o.lowStock?.length || 'some'} low-stock item${o.lowStock?.length === 1 ? '' : 's'}` : `Checked inventory — all good`;
-  if (o.dealId !== undefined) return `${o.action === 'updated' ? 'Updated' : 'Created'} deal "${o.dealName || ''}"`.trim();
-  if (o.invoiceId !== undefined) return `Sent an invoice to ${o.customerName || 'a customer'}`;
-  if (o.tagged !== undefined) return `Tagged ${o.email || 'a contact'}${o.tags?.length ? ` — ${o.tags.join(', ')}` : ''}`;
-  if (o.sent !== undefined && o.sections !== undefined) return `Sent a report to ${o.to || 'you'}`;
-  if (o.saved !== undefined && o.contactId !== undefined) return `Saved contact ${o.name || o.email || ''}`.trim();
-  if (o.contactId !== undefined) return `Added ${o.email || 'a contact'} to HubSpot`;
-  return null; // unrecognized shape — skip rather than show raw JSON
-}
-
-function buildNeedsAttention(agents, failures) {
-  const items = [];
-  for (const a of agents) {
-    if (a.status === 'pending_setup' && a.requiredBindings?.length) {
-      items.push({ type: 'setup', agentTitle: a.title, instanceId: a.instanceId, bindings: a.requiredBindings });
-    }
-  }
-  const byAgent = new Map();
-  for (const f of failures) {
-    const entry = byAgent.get(f.agentTitle) || { type: 'failure', agentTitle: f.agentTitle, count: 0, lastError: null };
-    entry.count++;
-    entry.lastError = f.error || entry.lastError;
-    byAgent.set(f.agentTitle, entry);
-  }
-  items.push(...byAgent.values());
-  return items;
-}
-
-workflowRoutes.get('/recap', verifyToken, async (req, res) => {
-  try {
-    const uid = req.user.uid;
-    const [agents, activity] = await Promise.all([
-      getUserAgents(uid),
-      getRecentActivity(uid, 200),
-    ]);
-
-    const since = Date.now() - RECAP_WINDOW_MS;
-    const recent = activity.filter(a => a.timestamp && new Date(a.timestamp).getTime() >= since);
-
-    const highlights = [];
-    for (const run of recent) {
-      if (!run.success) continue;
-      for (const step of run.steps || []) {
-        const text = summarizeStep(step);
-        if (text) highlights.push({ text, agentTitle: run.agentTitle, agentIcon: run.agentIcon, timestamp: run.timestamp });
-      }
-    }
-
-    const failures = recent
-      .filter(r => !r.success)
-      .map(r => ({
-        agentTitle: r.agentTitle,
-        error: r.error || r.steps?.find(s => s.status === 'error')?.error || 'Unknown error',
-        timestamp: r.timestamp,
-      }));
-
-    res.json({
-      windowHours: 24,
-      runsToday: recent.length,
-      succeeded: recent.filter(r => r.success).length,
-      failed: failures.length,
-      highlights: highlights.slice(0, 25),
-      needsAttention: buildNeedsAttention(agents, failures),
-    });
   } catch (err) {
     res.status(500).json({ error: safeErrorMessage(err) });
   }
