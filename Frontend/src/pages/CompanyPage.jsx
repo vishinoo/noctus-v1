@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 const FIELD_GROUPS = [
   {
@@ -27,14 +28,14 @@ const FIELD_GROUPS = [
 
 function Field({ field, value, onChange }) {
   const inputStyle = {
-    width: '100%', background: '#070707', border: '1px solid #1a1a1a', borderRadius: 8,
+    width: '100%', background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
     padding: '9px 12px', color: '#fff', fontSize: 13, fontFamily: 'inherit',
     outline: 'none', transition: 'border-color 0.15s', boxSizing: 'border-box',
   };
 
   return (
     <div>
-      <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#555', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+      <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: GT.sub, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
         {field.label}
       </label>
       {field.type === 'textarea' ? (
@@ -70,7 +71,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
         onChange={e => onChange(idx, 'name', e.target.value)}
         placeholder="Service name (e.g. Panel Upgrade)"
         style={{
-          flex: 2, background: '#070707', border: '1px solid #1a1a1a', borderRadius: 8,
+          flex: 2, background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
           padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
         }}
         onFocus={e => e.target.style.borderColor = '#333'}
@@ -84,7 +85,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
           placeholder="Avg price"
           type="number"
           style={{
-            width: '100%', background: '#070707', border: '1px solid #1a1a1a', borderRadius: 8,
+            width: '100%', background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
             padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
           }}
           onFocus={e => e.target.style.borderColor = '#333'}
@@ -153,20 +154,21 @@ export default function CompanyPage() {
   })();
 
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: '#000', color: '#333' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: BG_GRADIENT, color: GT.sub }}>
       <div style={{ width: 14, height: 14, border: '1.5px solid #222', borderTopColor: '#444', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#000', color: '#fff' }}>
-      <div style={{ maxWidth: 640, margin: '0 auto', padding: '48px 24px 80px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', position: 'relative', background: BG_GRADIENT, color: '#fff' }}>
+      <NightSky />
+      <div style={{ maxWidth: 640, margin: '0 auto', padding: '48px 24px 80px', position: 'relative', zIndex: 1 }}>
 
         {/* Header */}
         <div style={{ marginBottom: 40 }}>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>Company Context</h1>
-          <p style={{ margin: '0 0 16px', fontSize: 14, color: '#555' }}>
+          <p style={{ margin: '0 0 16px', fontSize: 14, color: GT.sub }}>
             This information is injected into every agent execution. The more you fill in, the more personalized every AI response will be.
           </p>
 
@@ -182,7 +184,7 @@ export default function CompanyPage() {
         <form onSubmit={save}>
           {FIELD_GROUPS.map(group => (
             <div key={group.label} style={{ marginBottom: 36 }}>
-              <h2 style={{ margin: '0 0 16px', fontSize: 11, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <h2 style={{ margin: '0 0 16px', fontSize: 11, fontWeight: 700, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 {group.label}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -195,7 +197,7 @@ export default function CompanyPage() {
 
           {/* Services */}
           <div style={{ marginBottom: 36 }}>
-            <h2 style={{ margin: '0 0 16px', fontSize: 11, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <h2 style={{ margin: '0 0 16px', fontSize: 11, fontWeight: 700, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Services Offered
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 export default function QuickCreatePage() {
   const [prompt, setPrompt]   = useState('');
@@ -47,16 +48,17 @@ export default function QuickCreatePage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000', fontFamily: "system-ui, -apple-system, sans-serif" }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: BG_GRADIENT, position: 'relative', fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <NightSky />
 
       {/* Header bar */}
-      <div style={{ padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ padding: '14px 20px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 1 }}>
         <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#fff' }}>Create</h1>
         <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: '#fff', letterSpacing: '0.05em' }}>PRO</span>
       </div>
 
       {/* Scrollable body */}
-      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 24px 32px', gap: 32 }}>
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 24px 32px', gap: 32, position: 'relative', zIndex: 1 }}>
         <div style={{ width: '100%', maxWidth: 620 }}>
 
           {/* Hero explainer */}
@@ -75,7 +77,7 @@ export default function QuickCreatePage() {
             <h2 style={{ fontSize: 22, fontWeight: 800, color: '#fff', margin: '0 0 10px', letterSpacing: '-0.03em', lineHeight: 1.2 }}>
               Describe it. We build it.
             </h2>
-            <p style={{ fontSize: 13, color: '#555', margin: 0, lineHeight: 1.6, maxWidth: 440, marginInline: 'auto' }}>
+            <p style={{ fontSize: 13, color: GT.sub, margin: 0, lineHeight: 1.6, maxWidth: 440, marginInline: 'auto' }}>
               Write what you want your agent to do in plain language. A powerful AI model designs the full workflow — triggers, logic, and actions — wired together and ready to configure.
             </p>
           </div>
@@ -87,20 +89,20 @@ export default function QuickCreatePage() {
             disabled={loading}
             placeholder="Example: Monitor my Gmail for inbound leads, score them with AI based on company size and urgency, add qualified leads to my CRM, and send me a Slack alert with a summary of each one…"
             style={{
-              width: '100%', minHeight: 160, background: '#0a0a0a',
-              border: `1px solid ${loading ? '#1a1a1a' : '#252525'}`,
+              width: '100%', minHeight: 160, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
+              border: `1px solid ${loading ? GT.glassLine : GT.glassLineHover}`,
               borderRadius: 14, padding: '18px 20px', color: '#fff', fontSize: 13,
               fontFamily: 'inherit', outline: 'none', resize: 'vertical',
               lineHeight: 1.65, boxSizing: 'border-box', transition: 'border-color 0.15s',
               opacity: loading ? 0.5 : 1, display: 'block',
             }}
             onFocus={e => { if (!loading) e.target.style.borderColor = 'rgba(91,138,255,0.4)'; }}
-            onBlur={e => { e.target.style.borderColor = loading ? '#1a1a1a' : '#252525'; }}
+            onBlur={e => { e.target.style.borderColor = loading ? GT.glassLine : GT.glassLineHover; }}
             onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleCreate(); }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, marginBottom: 16 }}>
-            <span style={{ fontSize: 11, color: '#2e2e2e' }}>{prompt.length}/2000</span>
-            <span style={{ fontSize: 11, color: '#2e2e2e' }}>⌘ Enter</span>
+            <span style={{ fontSize: 11, color: GT.sub }}>{prompt.length}/2000</span>
+            <span style={{ fontSize: 11, color: GT.sub }}>⌘ Enter</span>
           </div>
 
           {/* Action area */}
@@ -120,8 +122,8 @@ export default function QuickCreatePage() {
               disabled={!prompt.trim()}
               style={{
                 width: '100%', padding: '14px', borderRadius: 11, fontSize: 13.5, fontWeight: 700,
-                background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : '#111',
-                color: prompt.trim() ? '#fff' : '#2e2e2e',
+                background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : 'rgba(255,255,255,0.08)',
+                color: prompt.trim() ? '#fff' : GT.sub,
                 border: 'none', cursor: prompt.trim() ? 'pointer' : 'not-allowed',
                 fontFamily: 'inherit',
                 boxShadow: prompt.trim() ? '0 4px 28px rgba(91,138,255,0.28)' : 'none',
@@ -154,10 +156,10 @@ export default function QuickCreatePage() {
                   sub: 'Appears in My Agents — just connect your tools',
                 },
               ].map((f, i) => (
-                <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: '#080808', border: '1px solid #1a1a1a' }}>
+                <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: GT.glass, backdropFilter: 'blur(14px) saturate(150%)', WebkitBackdropFilter: 'blur(14px) saturate(150%)', border: `1px solid ${GT.glassLine}` }}>
                   <div style={{ marginBottom: 8 }}>{f.icon}</div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', marginBottom: 4 }}>{f.title}</div>
-                  <div style={{ fontSize: 11, color: '#444', lineHeight: 1.5 }}>{f.sub}</div>
+                  <div style={{ fontSize: 11, color: GT.sub, lineHeight: 1.5 }}>{f.sub}</div>
                 </div>
               ))}
             </div>
@@ -182,7 +184,7 @@ function NodePill({ color, icon, label }) {
       }}>
         {icon}
       </div>
-      <span style={{ fontSize: 9.5, fontWeight: 600, color: '#444', letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>
+      <span style={{ fontSize: 9.5, fontWeight: 600, color: GT.sub, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>
     </div>
   );
 }
@@ -190,9 +192,9 @@ function NodePill({ color, icon, label }) {
 function Arrow() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', paddingBottom: 18 }}>
-      <div style={{ width: 20, height: 1, background: '#222' }} />
+      <div style={{ width: 20, height: 1, background: GT.glassLine }} />
       <svg width="6" height="9" viewBox="0 0 6 9" fill="none">
-        <path d="M1 1l4 3.5L1 8" stroke="#2a2a2a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M1 1l4 3.5L1 8" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </div>
   );

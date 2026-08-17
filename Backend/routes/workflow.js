@@ -30,7 +30,14 @@ export const workflowRoutes = Router();
 
 workflowRoutes.get('/activity', verifyToken, async (req, res) => {
   try {
-    const logs = await getRecentActivity(req.user.uid, 15);
+    // Default 15 suits the Activity-feed sidebar (~12 rows). The dashboard's
+    // 7-day chart needs the same endpoint but with real day-level coverage —
+    // a busy account can log more than 15 runs today alone, which would
+    // otherwise starve every earlier day in the chart down to zero. Callers
+    // that need the fuller picture pass ?limit=; clamped so this can't turn
+    // into an unbounded query.
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 15, 1), 300);
+    const logs = await getRecentActivity(req.user.uid, limit);
     res.json({ logs });
   } catch (err) {
     res.status(500).json({ error: safeErrorMessage(err) });

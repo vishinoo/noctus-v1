@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 const STATUS_COLOR = {
   draft:     { bg: '#1a1400', text: '#a07800', dot: '#a07800' },
@@ -30,7 +31,7 @@ function StepRow({ step, idx }) {
         width: 24, height: 24, borderRadius: '50%', background: step.agentId ? '#0a1a0a' : '#111',
         border: `1px solid ${step.agentId ? '#2a4a2a' : '#222'}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 10, fontWeight: 700, color: step.agentId ? '#4a9e4a' : '#444', flexShrink: 0,
+        fontSize: 10, fontWeight: 700, color: step.agentId ? '#4a9e4a' : GT.sub, flexShrink: 0,
       }}>
         {step.step ?? idx + 1}
       </div>
@@ -44,7 +45,7 @@ function StepRow({ step, idx }) {
             <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 4, background: '#1a1400', color: '#a07800', border: '1px solid #3a2800', fontWeight: 700 }}>MANUAL</span>
           )}
         </div>
-        <p style={{ margin: 0, fontSize: 11, color: '#555', lineHeight: 1.4 }}>{step.description}</p>
+        <p style={{ margin: 0, fontSize: 11, color: GT.sub, lineHeight: 1.4 }}>{step.description}</p>
       </div>
     </div>
   );
@@ -53,7 +54,7 @@ function StepRow({ step, idx }) {
 function PlanCard({ plan }) {
   if (!plan) return null;
   return (
-    <div style={{ background: '#080808', border: '1px solid #1a1a1a', borderRadius: 12, overflow: 'hidden', marginTop: 12 }}>
+    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', marginTop: 12 }}>
       <div style={{ padding: '16px 20px', borderBottom: '1px solid #111' }}>
         <p style={{ margin: '0 0 8px', fontSize: 13, color: '#aaa', lineHeight: 1.5 }}>{plan.objectiveSummary}</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -81,7 +82,7 @@ function PlanCard({ plan }) {
 
       {plan.successMetric && (
         <div style={{ padding: '12px 20px', borderTop: '1px solid #111' }}>
-          <span style={{ fontSize: 10, color: '#555', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Success metric </span>
+          <span style={{ fontSize: 10, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Success metric </span>
           <span style={{ fontSize: 11, color: '#888' }}>{plan.successMetric}</span>
         </div>
       )}
@@ -107,7 +108,7 @@ function GoalItem({ goal, onActivate }) {
   }
 
   return (
-    <div style={{ background: '#050505', border: '1px solid #1a1a1a', borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
+    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
       <button
         onClick={() => setExpanded(v => !v)}
         style={{
@@ -118,7 +119,7 @@ function GoalItem({ goal, onActivate }) {
       >
         <span style={{ flex: 1, fontSize: 13, fontWeight: 500, lineHeight: 1.3 }}>{goal.objective}</span>
         <StatusPill status={goal.status} />
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#444" strokeWidth="1.5"
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke={GT.sub} strokeWidth="1.5"
           style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }}>
           <path d="M2 4l4 4 4-4" />
         </svg>
@@ -133,7 +134,7 @@ function GoalItem({ goal, onActivate }) {
               disabled={activating}
               style={{
                 marginTop: 12, width: '100%', padding: '11px 0', borderRadius: 8,
-                background: activating ? '#111' : '#fff', color: activating ? '#555' : '#000',
+                background: activating ? 'rgba(255,255,255,0.08)' : '#fff', color: activating ? GT.sub : '#000',
                 border: 'none', fontSize: 13, fontWeight: 600, cursor: activating ? 'not-allowed' : 'pointer',
                 transition: 'background 0.15s, color 0.15s',
               }}
@@ -145,7 +146,7 @@ function GoalItem({ goal, onActivate }) {
             <div style={{ marginTop: 12, padding: '10px 12px', background: '#0a0f0a', borderRadius: 8, border: '1px solid #1a3a1a' }}>
               <p style={{ margin: '0 0 6px', fontSize: 10, color: '#3d9e3d', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Installed agents</p>
               {goal.installedAgents.map(a => (
-                <div key={a.instanceId} style={{ fontSize: 11, color: '#555', padding: '2px 0' }}>✓ {a.title}</div>
+                <div key={a.instanceId} style={{ fontSize: 11, color: GT.sub, padding: '2px 0' }}>✓ {a.title}</div>
               ))}
             </div>
           )}
@@ -211,23 +212,24 @@ export default function GoalsPage() {
   }
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#000', color: '#fff' }}>
-      <div style={{ maxWidth: 740, margin: '0 auto', padding: '48px 24px 80px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', background: BG_GRADIENT, color: '#fff', position: 'relative' }}>
+      <NightSky />
+      <div style={{ maxWidth: 740, margin: '0 auto', padding: '48px 24px 80px', position: 'relative', zIndex: 1 }}>
 
         {/* Header */}
         <div style={{ marginBottom: 40 }}>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>Noctus Core</h1>
-          <p style={{ margin: 0, fontSize: 14, color: '#555' }}>Tell Noctus what you want to achieve — it builds the plan and activates the right agents.</p>
+          <p style={{ margin: 0, fontSize: 14, color: GT.sub }}>Tell Noctus what you want to achieve — it builds the plan and activates the right agents.</p>
         </div>
 
         {/* Composer */}
         <form onSubmit={submit}>
           <div style={{
-            background: '#070707', border: '1px solid #222', borderRadius: 12, overflow: 'hidden',
+            background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden',
             transition: 'border-color 0.15s',
           }}
-            onFocusCapture={e => e.currentTarget.style.borderColor = '#333'}
-            onBlurCapture={e => e.currentTarget.style.borderColor = '#222'}
+            onFocusCapture={e => e.currentTarget.style.borderColor = GT.glassLineHover}
+            onBlurCapture={e => e.currentTarget.style.borderColor = GT.glassLine}
           >
             <textarea
               ref={textareaRef}
@@ -249,11 +251,11 @@ export default function GoalsPage() {
                 {SUGGESTIONS.slice(0, 3).map(s => (
                   <button key={s} type="button" onClick={() => setObjective(s)} style={{
                     fontSize: 10, padding: '3px 8px', borderRadius: 20,
-                    background: 'transparent', border: '1px solid #222', color: '#444',
+                    background: 'transparent', border: `1px solid ${GT.glassLine}`, color: GT.sub,
                     cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, color 0.15s',
                   }}
-                    onMouseOver={e => { e.currentTarget.style.borderColor = '#444'; e.currentTarget.style.color = '#888'; }}
-                    onMouseOut={e => { e.currentTarget.style.borderColor = '#222'; e.currentTarget.style.color = '#444'; }}
+                    onMouseOver={e => { e.currentTarget.style.borderColor = GT.glassLineHover; e.currentTarget.style.color = '#ccc'; }}
+                    onMouseOut={e => { e.currentTarget.style.borderColor = GT.glassLine; e.currentTarget.style.color = GT.sub; }}
                   >
                     {s.split(' ').slice(0, 5).join(' ')}…
                   </button>
@@ -264,8 +266,8 @@ export default function GoalsPage() {
                 disabled={loading || !objective.trim()}
                 style={{
                   padding: '8px 16px', borderRadius: 8, fontWeight: 600, fontSize: 12,
-                  background: loading || !objective.trim() ? '#111' : '#fff',
-                  color: loading || !objective.trim() ? '#444' : '#000',
+                  background: loading || !objective.trim() ? 'rgba(255,255,255,0.08)' : '#fff',
+                  color: loading || !objective.trim() ? GT.sub : '#000',
                   border: 'none', cursor: loading || !objective.trim() ? 'not-allowed' : 'pointer',
                   transition: 'background 0.15s, color 0.15s', fontFamily: 'inherit',
                 }}
@@ -279,19 +281,19 @@ export default function GoalsPage() {
         {/* Goals list */}
         <div style={{ marginTop: 40 }}>
           {fetching ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#333', fontSize: 12 }}>
-              <div style={{ width: 12, height: 12, border: '1.5px solid #222', borderTopColor: '#444', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: GT.sub, fontSize: 12 }}>
+              <div style={{ width: 12, height: 12, border: `1.5px solid ${GT.glassLine}`, borderTopColor: GT.sub, borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
               Loading goals…
               <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
             </div>
           ) : goals.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: '#333' }}>
+            <div style={{ textAlign: 'center', padding: '60px 0', color: GT.sub }}>
               <div style={{ fontSize: 32, marginBottom: 12 }}>🎯</div>
               <p style={{ margin: 0, fontSize: 13 }}>No goals yet. Type your first objective above.</p>
             </div>
           ) : (
             <>
-              <h2 style={{ margin: '0 0 16px', fontSize: 13, fontWeight: 600, color: '#444', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Your Goals</h2>
+              <h2 style={{ margin: '0 0 16px', fontSize: 13, fontWeight: 600, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Your Goals</h2>
               {goals.map(g => <GoalItem key={g.id} goal={g} onActivate={fetchGoals} />)}
             </>
           )}

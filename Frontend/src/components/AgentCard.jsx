@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
+import { GT } from '../lib/theme.jsx';
 
 export function formatRelative(iso) {
   if (!iso) return null;
@@ -43,9 +44,15 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
   return (
     <div
       onClick={onClick}
-      style={{ background: '#0a0a0a', border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : '#1a1a1a'}`, borderRadius: 12, overflow: 'visible', cursor: 'pointer', position: 'relative', transition: 'border-color 0.2s, transform 0.15s, box-shadow 0.15s', boxShadow: isRunning ? '0 0 20px rgba(91,138,255,0.08)' : 'none', ...style }}
-      onMouseOver={e => { e.currentTarget.style.borderColor = isRunning ? 'rgba(91,138,255,0.5)' : '#282828'; if (!compact) e.currentTarget.style.transform='translateY(-2px)'; e.currentTarget.style.boxShadow = isRunning ? '0 0 28px rgba(91,138,255,0.15)' : (compact ? 'none' : '0 8px 24px rgba(0,0,0,0.5)'); }}
-      onMouseOut={e => { e.currentTarget.style.borderColor = isRunning ? 'rgba(91,138,255,0.3)' : (compact ? 'transparent' : '#1a1a1a'); e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow = isRunning ? '0 0 20px rgba(91,138,255,0.08)' : 'none'; }}
+      style={{
+        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
+        border: `1px solid ${isRunning ? 'rgba(91,138,255,0.35)' : GT.glassLine}`, borderRadius: 12, overflow: 'visible', cursor: 'pointer', position: 'relative',
+        transition: 'border-color 0.2s, transform 0.15s, box-shadow 0.15s',
+        boxShadow: isRunning ? '0 0 20px rgba(91,138,255,0.1), ' + GT.glint : GT.glint,
+        ...style,
+      }}
+      onMouseOver={e => { e.currentTarget.style.borderColor = isRunning ? 'rgba(91,138,255,0.5)' : GT.glassLineHover; if (!compact) e.currentTarget.style.transform='translateY(-2px)'; }}
+      onMouseOut={e => { e.currentTarget.style.borderColor = isRunning ? 'rgba(91,138,255,0.35)' : (compact ? 'transparent' : GT.glassLine); e.currentTarget.style.transform='none'; }}
     >
       {/* Gradient top bar */}
       <div style={{ height: isRunning ? 4 : 3, background: `linear-gradient(${th.g})`, borderRadius: compact ? '0' : '12px 12px 0 0', overflow: 'hidden', position: 'relative', transition: 'height 0.25s cubic-bezier(0.16,1,0.3,1)' }}>
@@ -77,16 +84,16 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
                 Running {elapsed > 0 ? `${elapsed}s` : '…'}
               </div>
             ) : (
-              <div style={{ fontSize: 9, color: '#3a3a3a', marginTop: 2, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category || 'Agent'}</div>
+              <div style={{ fontSize: 9, color: GT.sub, marginTop: 2, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category || 'Agent'}</div>
             )}
           </div>
 
           <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setMenuOpen(v => !v)}
-              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? '#2a2a2a' : 'transparent'}`, background: menuOpen ? '#111' : 'none', color: '#444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
+              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? '#2a2a2a' : 'transparent'}`, background: menuOpen ? '#111' : 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
               onMouseOver={e => { e.currentTarget.style.borderColor='#2a2a2a'; e.currentTarget.style.background='#111'; e.currentTarget.style.color='#fff'; }}
-              onMouseOut={e => { if (!menuOpen) { e.currentTarget.style.borderColor='transparent'; e.currentTarget.style.background='none'; e.currentTarget.style.color='#444'; } }}>
+              onMouseOut={e => { if (!menuOpen) { e.currentTarget.style.borderColor='transparent'; e.currentTarget.style.background='none'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
               </svg>
@@ -112,21 +119,21 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
           </div>
         )}
 
-        <div style={{ fontSize: 10, color: '#555', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', marginBottom: 12 }}>
+        <div style={{ fontSize: 10, color: GT.sub, lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', marginBottom: 12 }}>
           {agent.description}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <div style={{ fontSize: 9.5, color: '#3a3a3a', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 9.5, color: GT.sub, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {runs.toLocaleString()} run{runs !== 1 ? 's' : ''}
-            {agent.lastRunAt && <span style={{ color: '#252525' }}> · {formatRelative(agent.lastRunAt)}</span>}
+            {agent.lastRunAt && <span style={{ color: 'rgba(255,255,255,0.28)' }}> · {formatRelative(agent.lastRunAt)}</span>}
           </div>
           <button
             onClick={e => { e.stopPropagation(); if (!isRunning && isActive) onRun(e); }}
             title={isRunning ? 'Running…' : isActive ? 'Run now' : 'Activate first'}
-            style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : '#222'}`, background: isRunning ? 'rgba(91,138,255,0.1)' : '#111', color: isRunning ? '#5B8AFF' : '#555', cursor: isActive && !isRunning ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s', opacity: !isActive ? 0.3 : 1 }}
+            style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : '#222'}`, background: isRunning ? 'rgba(91,138,255,0.1)' : '#111', color: isRunning ? '#5B8AFF' : 'rgba(255,255,255,0.4)', cursor: isActive && !isRunning ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s', opacity: !isActive ? 0.3 : 1 }}
             onMouseOver={e => { if (isActive && !isRunning) { e.currentTarget.style.borderColor='rgba(91,138,255,0.5)'; e.currentTarget.style.background='rgba(91,138,255,0.12)'; e.currentTarget.style.color='#5B8AFF'; } }}
-            onMouseOut={e => { if (!isRunning) { e.currentTarget.style.borderColor='#222'; e.currentTarget.style.background='#111'; e.currentTarget.style.color='#555'; } }}>
+            onMouseOut={e => { if (!isRunning) { e.currentTarget.style.borderColor='#222'; e.currentTarget.style.background='#111'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
             {isRunning
               ? <div style={{ width: 10, height: 10, border: '1.5px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
               : <svg width="8" height="9" viewBox="0 0 8 9" fill="currentColor"><path d="M1.5 1.5l5 3-5 3V1.5z"/></svg>
@@ -136,7 +143,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
             onClick={e => { e.stopPropagation(); if (!toggling) onToggle(e); }}
             style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: toggling ? 'default' : 'pointer', userSelect: 'none', flexShrink: 0 }}
           >
-            <span style={{ fontSize: 9, fontWeight: 600, color: isActive ? '#4cd97a' : '#444' }}>
+            <span style={{ fontSize: 9, fontWeight: 600, color: isActive ? '#4cd97a' : 'rgba(255,255,255,0.4)' }}>
               {toggling ? '…' : isActive ? 'Active' : 'Paused'}
             </span>
             <div style={{ position: 'relative', width: 26, height: 14, borderRadius: 7, background: toggling ? '#2a2a2a' : isActive ? '#4cd97a' : '#1a1a1a', transition: 'background 0.2s', flexShrink: 0 }}>

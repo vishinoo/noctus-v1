@@ -4,6 +4,7 @@ import { useStore } from '../lib/store.js';
 import { logout } from '../lib/supabase.js';
 import toast from 'react-hot-toast';
 import Indy from './Indy.jsx';
+import { GT, RAIL_GRADIENT } from '../lib/theme.jsx';
 
 function displayName(user) {
   if (!user) return 'You';
@@ -34,10 +35,15 @@ export default function AppShell() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#000' }}>
-      {/* Sidebar */}
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#03040a' }}>
+      {/* Sidebar — same night-sky family as every page so the seam between
+          them doesn't read as two different surfaces (this rail is shared
+          across the whole app, a page's own richer gradient is not, so this
+          stays a subtler version rather than trying to sync with each one). */}
       <aside style={{
-        width: 176, flexShrink: 0, background: '#000', borderRight: '1px solid #1a1a1a',
+        width: 176, flexShrink: 0,
+        background: RAIL_GRADIENT,
+        borderRight: '1px solid #1a1a1a',
         display: 'flex', flexDirection: 'column', padding: '16px 0', position: 'relative', zIndex: 10,
       }}>
         {/* User area */}
@@ -57,18 +63,20 @@ export default function AppShell() {
               <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {displayName(user)}
               </div>
-              <div style={{ fontSize: 10, color: '#555', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontSize: 10, color: GT.sub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {user?.companyName || user?.email || ''}
               </div>
             </div>
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: '#555', flexShrink: 0 }}>
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: GT.sub, flexShrink: 0 }}>
               <path d="M2 4l4 4 4-4" />
             </svg>
           </button>
           {ddOpen && (
             <div style={{
               position: 'absolute', top: 52, left: 10, right: 10, borderRadius: 10, overflow: 'hidden',
-              zIndex: 100, background: '#0a0a0a', border: '1px solid #1a1a1a',
+              zIndex: 100, background: 'linear-gradient(165deg, #16171f, #0a0a0e)',
+              backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
+              border: `1px solid ${GT.glassLine}`,
               boxShadow: '0 8px 32px #00000080',
             }} onClick={() => setDdOpen(false)}>
               <button className="dd-item" onClick={() => navigate('/profile')} style={ddItemStyle}>Edit Profile</button>

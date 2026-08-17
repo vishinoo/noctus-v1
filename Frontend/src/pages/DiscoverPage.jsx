@@ -4,6 +4,7 @@ import api from '../lib/api.js';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { getChips } from '../lib/sparkDisplay.js';
 import toast from 'react-hot-toast';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 const CATEGORIES = [
   'All','Solopreneur','Sales','Communication','Finance','Marketing','Support',
@@ -107,30 +108,31 @@ export default function DiscoverPage() {
   const pinnedSparks = category !== 'All' ? visibleSparks : [];
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000' }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
+      <NightSky />
 
       {/* Header */}
-      <div style={{ padding: '14px 20px 10px', borderBottom: '1px solid #1a1a1a', flexShrink: 0 }}>
+      <div style={{ padding: '14px 20px 10px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
-            <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Discover</h1>
-            <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>Agents and Spark bundles for your business</div>
+            <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>Discover</h1>
+            <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>Agents and Spark bundles for your business</div>
           </div>
         </div>
 
         {/* Search */}
         <div style={{ position: 'relative', maxWidth: 380, marginBottom: 10 }}>
-          <svg style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#444', pointerEvents: 'none' }}
+          <svg style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.35)', pointerEvents: 'none' }}
             width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/>
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search agents and sparks…"
-            style={{ width: '100%', background: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: 20,
+            style={{ width: '100%', background: GT.glass, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${GT.glassLine}`, borderRadius: 20,
               padding: '7px 14px 7px 34px', color: '#fff', fontSize: 12, outline: 'none',
               fontFamily: 'inherit', boxSizing: 'border-box' }}
-            onFocus={e => e.target.style.borderColor='#333'}
-            onBlur={e => e.target.style.borderColor='#1a1a1a'} />
+            onFocus={e => e.target.style.borderColor=GT.glassLineHover}
+            onBlur={e => e.target.style.borderColor=GT.glassLine} />
         </div>
 
         {/* Tabs */}
@@ -226,7 +228,7 @@ export default function DiscoverPage() {
       </div>
 
       {/* Main scrollable area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
             <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -331,19 +333,19 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
     <div
       onClick={onViewDetails}
       style={{
-        background: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: 14,
+        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14,
         overflow: 'hidden', cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
         display: 'flex', flexDirection: 'column',
         opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards`,
       }}
       onMouseOver={e => {
-        e.currentTarget.style.borderColor = '#2e2e2e';
+        e.currentTarget.style.borderColor = GT.glassLineHover;
         e.currentTarget.style.transform = 'translateY(-2px)';
         e.currentTarget.style.boxShadow = '0 10px 28px rgba(0,0,0,0.6)';
       }}
       onMouseOut={e => {
-        e.currentTarget.style.borderColor = '#1a1a1a';
+        e.currentTarget.style.borderColor = GT.glassLine;
         e.currentTarget.style.transform = 'none';
         e.currentTarget.style.boxShadow = 'none';
       }}
@@ -406,7 +408,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
         }}>{spark.title}</div>
 
         <div style={{
-          fontSize: 10, color: '#555', lineHeight: 1.5,
+          fontSize: 10, color: GT.sub, lineHeight: 1.5,
           overflow: 'hidden', display: '-webkit-box',
           WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           flex: 1, marginBottom: 8,
@@ -428,11 +430,11 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
             {chips.length > 0 ? chips.map(chip => (
               <span key={chip} style={{
                 fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5,
-                background: '#111', border: '1px solid #222', color: '#666',
+                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)',
                 whiteSpace: 'nowrap', letterSpacing: '0.02em',
               }}>{chip}</span>
             )) : (
-              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: '#111', border: '1px solid #222', color: '#444' }}>AI Bundle</span>
+              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>AI Bundle</span>
             )}
           </div>
           <button
@@ -442,11 +444,11 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
               width: 22, height: 22, borderRadius: 6, flexShrink: 0,
               background: '#141414', border: '1px solid #222',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#555', cursor: installing ? 'not-allowed' : 'pointer',
+              color: 'rgba(255,255,255,0.4)', cursor: installing ? 'not-allowed' : 'pointer',
               transition: 'all 0.15s',
             }}
             onMouseOver={e => { if (!installing) { e.currentTarget.style.background='rgba(91,138,255,0.08)'; e.currentTarget.style.borderColor='rgba(91,138,255,0.3)'; e.currentTarget.style.color='#5B8AFF'; } }}
-            onMouseOut={e => { if (!installing) { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='#555'; } }}
+            onMouseOut={e => { if (!installing) { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}
           >
             {installing
               ? <div style={{ width: 8, height: 8, border: '1.5px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -474,19 +476,19 @@ function AgentCard({ agent, onClick, style }) {
     <div
       onClick={onClick}
       style={{
-        background: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: 14,
+        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14,
         overflow: 'hidden', cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
         display: 'flex', flexDirection: 'column',
         ...style,
       }}
       onMouseOver={e => {
-        e.currentTarget.style.borderColor  = '#2e2e2e';
+        e.currentTarget.style.borderColor  = GT.glassLineHover;
         e.currentTarget.style.transform    = 'translateY(-2px)';
         e.currentTarget.style.boxShadow   = '0 10px 28px rgba(0,0,0,0.6)';
       }}
       onMouseOut={e => {
-        e.currentTarget.style.borderColor  = '#1a1a1a';
+        e.currentTarget.style.borderColor  = GT.glassLine;
         e.currentTarget.style.transform    = 'none';
         e.currentTarget.style.boxShadow   = 'none';
       }}
@@ -547,7 +549,7 @@ function AgentCard({ agent, onClick, style }) {
         }}>{agent.title}</div>
 
         <div style={{
-          fontSize: 10, color: '#555', lineHeight: 1.5,
+          fontSize: 10, color: GT.sub, lineHeight: 1.5,
           overflow: 'hidden', display: '-webkit-box',
           WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           flex: 1, marginBottom: 10,
@@ -558,21 +560,21 @@ function AgentCard({ agent, onClick, style }) {
             {chips.length > 0 ? chips.map(chip => (
               <span key={chip} style={{
                 fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5,
-                background: '#111', border: '1px solid #222', color: '#666',
+                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)',
                 whiteSpace: 'nowrap', letterSpacing: '0.02em',
               }}>{chip}</span>
             )) : (
-              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: '#111', border: '1px solid #222', color: '#444' }}>Automation</span>
+              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>Automation</span>
             )}
           </div>
           <div style={{
             width: 22, height: 22, borderRadius: 6, flexShrink: 0,
             background: '#141414', border: '1px solid #222',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#555', transition: 'all 0.15s',
+            color: 'rgba(255,255,255,0.4)', transition: 'all 0.15s',
           }}
             onMouseOver={e => { e.currentTarget.style.background='#1e1e1e'; e.currentTarget.style.borderColor='#333'; e.currentTarget.style.color='#aaa'; }}
-            onMouseOut={e => { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='#555'; }}>
+            onMouseOut={e => { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; }}>
             <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M5 10h10M13 7l3 3-3 3"/>
             </svg>
@@ -586,16 +588,16 @@ function AgentCard({ agent, onClick, style }) {
 // ── Empty state ───────────────────────────────────────────────────────────────
 function EmptyState({ icon, message, sub }) {
   return (
-    <div style={{ textAlign: 'center', padding: '64px 0', color: '#555' }}>
-      <div style={{ width: 48, height: 48, borderRadius: 14, border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', color: '#333' }}>
+    <div style={{ textAlign: 'center', padding: '64px 0', color: GT.sub }}>
+      <div style={{ width: 48, height: 48, borderRadius: 14, border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', color: GT.sub }}>
         {icon === 'spark' ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg>
         ) : (
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/></svg>
         )}
       </div>
-      <p style={{ fontSize: 13, margin: '0 0 4px', color: '#666' }}>{message}</p>
-      {sub && <p style={{ fontSize: 11, color: '#333', margin: 0 }}>{sub}</p>}
+      <p style={{ fontSize: 13, margin: '0 0 4px', color: 'rgba(255,255,255,0.65)' }}>{message}</p>
+      {sub && <p style={{ fontSize: 11, color: GT.sub, margin: 0 }}>{sub}</p>}
     </div>
   );
 }

@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.js';
 import { logout } from '../lib/supabase.js';
 import toast from 'react-hot-toast';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 import api from '../lib/api.js';
 
 const PLANS = {
-  free:     { label: 'Free',     color: '#444',   bg: '#111',    canQuickCreate: false },
+  free:     { label: 'Free',     color: 'rgba(255,255,255,0.38)',   bg: '#111',    canQuickCreate: false },
   starter:  { label: 'Starter',  color: '#5B8AFF', bg: '#0e1a30', canQuickCreate: false },
   pro:      { label: 'Pro',      color: '#a78bfa', bg: '#1e1232', canQuickCreate: true  },
   business: { label: 'Business', color: '#f59e0b', bg: '#1c1508', canQuickCreate: true  },
@@ -15,8 +16,8 @@ const PLANS = {
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 24 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: '#333', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
-      <div style={{ background: '#080808', border: '1px solid #141414', borderRadius: 14, overflow: 'hidden' }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
+      <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
         {children}
       </div>
     </div>
@@ -45,7 +46,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: danger ? '#f06060' : '#ccc' }}>{label}</div>
-        {sublabel && <div style={{ fontSize: 11, color: '#333', marginTop: 1, lineHeight: 1.4 }}>{sublabel}</div>}
+        {sublabel && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 1, lineHeight: 1.4 }}>{sublabel}</div>}
       </div>
       {right}
       {onClick && !right && (
@@ -156,28 +157,28 @@ function BillingPanel() {
           <div style={{ display: 'grid', gridTemplateColumns: subscription ? '1fr 1fr 1fr' : '1fr 1fr', gap: 8 }}>
             {subscription && (
               <div style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid rgba(167,139,250,0.15)', borderRadius: 10, padding: '10px 12px' }}>
-                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>Plan</div>
+                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>Plan</div>
                 <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: '#ccc' }}>{subscription.planName || subscription.planId}</div>
-                <div style={{ fontSize: 9, color: '#333', marginTop: 2, textTransform: 'capitalize' }}>{subscription.status || 'active'}</div>
+                <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2, textTransform: 'capitalize' }}>{subscription.status || 'active'}</div>
               </div>
             )}
             <div style={{ background: 'rgba(91,138,255,0.05)', border: '1px solid rgba(91,138,255,0.12)', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>This week</div>
+              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>This week</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc', fontVariantNumeric: 'tabular-nums' }}>${(weekTotal / 100).toFixed(2)}</div>
-              <div style={{ fontSize: 9, color: '#333', marginTop: 2 }}>{weekRuns} executions</div>
+              <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{weekRuns} executions</div>
             </div>
             <div style={{ background: 'rgba(251,191,36,0.04)', border: '1px solid rgba(251,191,36,0.1)', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#555', marginBottom: 4 }}>Invoices</div>
+              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>Invoices</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc' }}>{invoices.length}</div>
-              <div style={{ fontSize: 9, color: '#333', marginTop: 2 }}>total issued</div>
+              <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>total issued</div>
             </div>
           </div>
 
           {/* Invoice list */}
-          <div style={{ background: '#080808', border: '1px solid #0e0e0e', borderRadius: 10, overflow: 'hidden' }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
+          <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
             {invoices.length === 0 ? (
-              <div style={{ padding: '20px 14px', fontSize: 11, color: '#333', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
+              <div style={{ padding: '20px 14px', fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
             ) : (
               <div>
                 {invoices.slice(0, 6).map((inv, i) => {
@@ -189,7 +190,7 @@ function BillingPanel() {
                         <div style={{ fontSize: 11, color: '#aaa', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {inv.number || inv.description || 'Agent executions'}
                         </div>
-                        <div style={{ fontSize: 9, color: '#333', marginTop: 1 }}>
+                        <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 1 }}>
                           {new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </div>
                       </div>
@@ -212,7 +213,7 @@ function BillingPanel() {
           {/* Footer actions */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6 }}>
             <button onClick={() => navigate('/billing?tab=invoices')} style={{ fontSize: 11, color: '#5B8AFF', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>View all charges →</button>
-            <button onClick={() => navigate('/billing')} style={{ fontSize: 11, color: '#555', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>Manage billing →</button>
+            <button onClick={() => navigate('/billing')} style={{ fontSize: 11, color: GT.sub, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>Manage billing →</button>
           </div>
 
           {/* Cancel / resume plan — this is the only place the cancel action lives */}
@@ -243,7 +244,7 @@ function BillingPanel() {
       {cancelOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => !cancelling && setCancelOpen(false)}>
-          <div style={{ background: '#080808', border: '1px solid #1a1a1a', borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4, color: '#fff' }}>Cancel your plan?</div>
             <div style={{ fontSize: 12, color: '#666', marginBottom: 18, lineHeight: 1.5 }}>Choose when this takes effect.</div>
@@ -324,14 +325,14 @@ function PromoAdminSection() {
         {expanded && redemptions !== null && (
           <div style={{ marginTop: 10 }}>
             {redemptions.length === 0 ? (
-              <div style={{ fontSize: 12, color: '#444' }}>No redemptions yet.</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)' }}>No redemptions yet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {redemptions.map((r, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#888', padding: '6px 0', borderBottom: i < redemptions.length - 1 ? '1px solid #0e0e0e' : 'none' }}>
                     <span style={{ color: '#ccc', minWidth: 180 }}>{r.email || r.uid}</span>
                     <span style={{ color: '#a78bfa', fontWeight: 600 }}>{r.code}</span>
-                    <span style={{ color: '#555' }}>{r.redeemed_at ? new Date(r.redeemed_at).toLocaleDateString() : '—'}</span>
+                    <span style={{ color: GT.sub }}>{r.redeemed_at ? new Date(r.redeemed_at).toLocaleDateString() : '—'}</span>
                   </div>
                 ))}
               </div>
@@ -387,18 +388,19 @@ export default function SettingsPage() {
   }
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: '#000' }}>
+    <div style={{ height: '100%', overflowY: 'auto', position: 'relative', background: BG_GRADIENT }}>
+      <NightSky />
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '28px 24px 60px' }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32 }}>
-          <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#444', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}>
+          <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.38)', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div style={{ flex: 1 }}>
             <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Settings</h1>
             {user?.name && !user.name.includes('@') && (
-              <div style={{ fontSize: 11, color: '#333', marginTop: 2 }}>{user.name}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{user.name}</div>
             )}
           </div>
           {(user?.avatar || user?.name) && (
@@ -479,7 +481,7 @@ export default function SettingsPage() {
                 onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); }}
                 onKeyDown={e => e.key === 'Enter' && handlePromoRedeem()}
                 style={{
-                  flex: 1, background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: 8,
+                  flex: 1, background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
                   color: '#ccc', fontSize: 13, padding: '9px 12px', outline: 'none',
                   fontFamily: 'inherit', letterSpacing: '0.04em',
                 }}
@@ -610,7 +612,7 @@ export default function SettingsPage() {
       {showConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => setShowConfirm(false)}>
-          <div style={{ background: '#080808', border: '1px solid #1a1a1a', borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
               <div style={{ width: 36, height: 36, borderRadius: 10, background: '#1a0808', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f06060' }}>
@@ -618,10 +620,10 @@ export default function SettingsPage() {
               </div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#f06060' }}>Delete account?</div>
-                <div style={{ fontSize: 11, color: '#555', marginTop: 1 }}>This cannot be undone.</div>
+                <div style={{ fontSize: 11, color: GT.sub, marginTop: 1 }}>This cannot be undone.</div>
               </div>
             </div>
-            <p style={{ fontSize: 12, color: '#444', lineHeight: 1.6, marginBottom: 22 }}>
+            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', lineHeight: 1.6, marginBottom: 22 }}>
               All your agents, connections, and data will be permanently deleted. This action is irreversible.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>

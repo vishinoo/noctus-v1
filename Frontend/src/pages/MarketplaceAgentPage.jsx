@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon, IntegrationChip, INTEGRATION_DEFS } from '../lib/integrationIcons.jsx';
 import { CardBrandMark, formatCardLabel } from '../lib/cardBrand.jsx';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 // ── Integration badge metadata for confirm modal ──────────────────────────────
 const BINDING_META = {
@@ -232,35 +233,35 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 400 }} />
       <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 401, padding: 20, pointerEvents: 'none' }}>
-        <div style={{ width: '100%', maxWidth: 340, background: '#0c0c0e', borderRadius: 22, border: '1px solid #1a1a1a', boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
+        <div style={{ width: '100%', maxWidth: 340, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', borderRadius: 22, border: `1px solid ${GT.glassLine}`, boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
           {/* Title */}
           <div style={{ padding: '22px 24px 16px' }}>
             <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 4 }}>Confirm Transaction</div>
-            <div style={{ fontSize: 12, color: '#444' }}>{agent.title}</div>
+            <div style={{ fontSize: 12, color: GT.sub }}>{agent.title}</div>
           </div>
 
-          <div style={{ height: 1, background: '#111' }} />
+          <div style={{ height: 1, background: GT.glassLine }} />
 
           {/* Charge */}
           <div style={{ padding: '16px 24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 9 }}>
-              <span style={{ fontSize: 11, color: '#555', fontWeight: 600 }}>Estimated Charge (per usage)</span>
-              <div style={{ width: 14, height: 14, borderRadius: '50%', border: '1px solid #2a2a2a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: '#444' }}>i</div>
+              <span style={{ fontSize: 11, color: GT.sub, fontWeight: 600 }}>Estimated Charge (per usage)</span>
+              <div style={{ width: 14, height: 14, borderRadius: '50%', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: GT.sub }}>i</div>
             </div>
             <div style={{ fontSize: 28, fontWeight: 700 }}>
               ${agent.price > 0 ? agent.price.toFixed(2) : '0.00'}
-              <span style={{ fontSize: 13, fontWeight: 400, color: '#444' }}> per 1 use</span>
+              <span style={{ fontSize: 13, fontWeight: 400, color: GT.sub }}> per 1 use</span>
             </div>
             {agent.price === 0 && <div style={{ fontSize: 11, color: '#4cd97a', marginTop: 4 }}>This agent is completely free to run</div>}
           </div>
 
-          <div style={{ height: 1, background: '#111' }} />
+          <div style={{ height: 1, background: GT.glassLine }} />
 
           {/* Connects */}
           {bindings.length > 0 && (
             <>
               <div style={{ padding: '14px 24px' }}>
-                <div style={{ fontSize: 11, color: '#555', fontWeight: 600, marginBottom: 12 }}>Connects</div>
+                <div style={{ fontSize: 11, color: GT.sub, fontWeight: 600, marginBottom: 12 }}>Connects</div>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   {bindings.map(b => {
                     const def = INTEGRATION_DEFS[b];
@@ -268,35 +269,35 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
                     return (
                       <div key={b} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                         <IntegrationIcon type={b} size={42} />
-                        <span style={{ fontSize: 9, color: '#444' }}>{label}</span>
+                        <span style={{ fontSize: 9, color: GT.sub }}>{label}</span>
                       </div>
                     );
                   })}
                 </div>
               </div>
-              <div style={{ height: 1, background: '#111' }} />
+              <div style={{ height: 1, background: GT.glassLine }} />
             </>
           )}
 
           {/* Payment */}
           <div style={{ padding: '14px 24px' }}>
-            <div style={{ fontSize: 11, color: '#555', fontWeight: 600, marginBottom: 12 }}>Payment</div>
+            <div style={{ fontSize: 11, color: GT.sub, fontWeight: 600, marginBottom: 12 }}>Payment</div>
             <div
               onClick={() => stripeConnected === false && connectStripe()}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px',
-                borderRadius: 12, background: stripeConnected ? 'rgba(52,211,153,0.06)' : '#080808',
-                border: `1px solid ${stripeConnected ? 'rgba(52,211,153,0.18)' : '#141414'}`,
+                borderRadius: 12, background: stripeConnected ? 'rgba(52,211,153,0.06)' : GT.glass,
+                border: `1px solid ${stripeConnected ? 'rgba(52,211,153,0.18)' : GT.glassLine}`,
                 cursor: stripeConnected ? 'default' : 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {card ? <CardBrandMark brand={card.brand} size={16} /> : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? '#333' : stripeConnected ? '#34d399' : '#555'} strokeWidth="1.8" strokeLinecap="round">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stripeConnected === null ? 'rgba(255,255,255,0.3)' : stripeConnected ? '#34d399' : GT.sub} strokeWidth="1.8" strokeLinecap="round">
                     <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
                   </svg>
                 )}
-                <span style={{ fontSize: 12, color: stripeConnected === null ? '#444' : stripeConnected ? '#34d399' : '#666', fontWeight: 500 }}>
+                <span style={{ fontSize: 12, color: stripeConnected === null ? GT.sub : stripeConnected ? '#34d399' : 'rgba(255,255,255,0.55)', fontWeight: 500 }}>
                   {card ? formatCardLabel(card) : stripeConnected === null ? 'Checking payment method…' : stripeConnected ? 'Payment method connected' : 'No payment method'}
                 </span>
               </div>
@@ -309,18 +310,18 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
             </div>
           </div>
 
-          <div style={{ height: 1, background: '#111' }} />
+          <div style={{ height: 1, background: GT.glassLine }} />
 
           {/* Buttons */}
           <div style={{ display: 'flex', gap: 10, padding: '16px 24px' }}>
             <button onClick={onClose}
-              style={{ flex: 1, padding: '13px', borderRadius: 14, border: '1px solid #1a1a1a', background: 'transparent', color: '#555', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.1s' }}
-              onMouseOver={e => { e.currentTarget.style.background='#0a0a0a'; e.currentTarget.style.color='#aaa'; }}
-              onMouseOut={e => { e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#555'; }}>
+              style={{ flex: 1, padding: '13px', borderRadius: 14, border: `1px solid ${GT.glassLine}`, background: 'transparent', color: GT.sub, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.1s' }}
+              onMouseOver={e => { e.currentTarget.style.background='rgba(255,255,255,0.06)'; e.currentTarget.style.color='#aaa'; }}
+              onMouseOut={e => { e.currentTarget.style.background='transparent'; e.currentTarget.style.color=GT.sub; }}>
               Cancel
             </button>
             <button onClick={onConfirm} disabled={!!installing}
-              style={{ flex: 2, padding: '13px', borderRadius: 14, border: 'none', background: installing ? '#1a1a2a' : 'linear-gradient(135deg, #7c3aed, #4f46e5)', color: installing ? '#444' : '#fff', fontSize: 13, fontWeight: 700, cursor: installing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'opacity 0.15s' }}>
+              style={{ flex: 2, padding: '13px', borderRadius: 14, border: 'none', background: installing ? '#1a1a2a' : 'linear-gradient(135deg, #7c3aed, #4f46e5)', color: installing ? 'rgba(255,255,255,0.3)' : '#fff', fontSize: 13, fontWeight: 700, cursor: installing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'opacity 0.15s' }}>
               {installing ? 'Installing…' : 'Confirm'}
             </button>
           </div>
@@ -374,7 +375,7 @@ export default function MarketplaceAgentPage() {
   }
 
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, background: '#000' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, background: BG_GRADIENT }}>
       <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -387,21 +388,22 @@ export default function MarketplaceAgentPage() {
   const rating = agent.rating ? Number(agent.rating).toFixed(1) : '4.8';
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000' }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: BG_GRADIENT, position: 'relative' }}>
+      <NightSky />
       {/* Back bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 18px', borderBottom: '1px solid #111', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 18px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <button onClick={() => navigate('/discover')}
-          style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#555', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
-          onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color='#555'}>
+          style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: GT.sub, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
+          onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=GT.sub}>
           <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
           Discover
         </button>
         <span style={{ color: '#1a1a1a', fontSize: 13 }}>›</span>
-        <span style={{ fontSize: 12, color: '#333' }}>{agent.title}</span>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>{agent.title}</span>
       </div>
 
       {/* Scrollable body */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <div style={{ flex: 1, overflowY: 'auto', position: 'relative', zIndex: 1 }}>
 
         {/* ── Hero ──────────────────────────────────────────────────────── */}
         <div style={{ position: 'relative', height: 260, background: headerBg, overflow: 'hidden', flexShrink: 0 }}>
@@ -444,16 +446,16 @@ export default function MarketplaceAgentPage() {
         </div>
 
         {/* ── KPI strip ─────────────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: '1px solid #0f0f0f' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
           {[
             { v: (agent.installs || 0).toLocaleString(), l: 'Installs'    },
             { v: (agent.likes || 0).toLocaleString(),    l: 'Likes'       },
             { v: agent.timeSaved    || '—',              l: 'Time Saved'  },
             { v: agent.revenueImpact || (agent.price > 0 ? `$${agent.price}/run` : 'Free'), l: 'Revenue Impact' },
           ].map((k, i) => (
-            <div key={i} style={{ padding: '18px 24px', borderRight: i < 3 ? '1px solid #0f0f0f' : 'none' }}>
+            <div key={i} style={{ padding: '18px 24px', borderRight: i < 3 ? `1px solid ${GT.glassLine}` : 'none' }}>
               <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 3 }}>{k.v}</div>
-              <div style={{ fontSize: 10, color: '#444', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>{k.l}</div>
+              <div style={{ fontSize: 10, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>{k.l}</div>
             </div>
           ))}
         </div>
@@ -461,18 +463,18 @@ export default function MarketplaceAgentPage() {
         {/* ── About (readme-style) ──────────────────────────────────────── */}
         <div style={{ maxWidth: 760, padding: '40px 40px 0' }}>
           <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 12px', letterSpacing: '-0.02em' }}>What it does</h2>
-          <p style={{ fontSize: 13.5, color: '#666', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
+          <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
 
           {agent.idealFor && (
             <>
               <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 8px', color: '#aaa' }}>Built for</h3>
-              <p style={{ fontSize: 13, color: '#555', lineHeight: 1.6, margin: '0 0 24px' }}>{agent.idealFor}</p>
+              <p style={{ fontSize: 13, color: GT.sub, lineHeight: 1.6, margin: '0 0 24px' }}>{agent.idealFor}</p>
             </>
           )}
 
           {agent.tags?.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 32 }}>
-              {agent.tags.map(t => <span key={t} style={{ fontSize: 11, padding: '4px 11px', borderRadius: 20, background: '#0a0a0a', border: '1px solid #141414', color: '#444' }}>#{t}</span>)}
+              {agent.tags.map(t => <span key={t} style={{ fontSize: 11, padding: '4px 11px', borderRadius: 20, background: GT.glass, backdropFilter: 'blur(8px)', border: `1px solid ${GT.glassLine}`, color: GT.sub }}>#{t}</span>)}
             </div>
           )}
 
@@ -497,14 +499,14 @@ export default function MarketplaceAgentPage() {
           )}
 
           {/* Billing info */}
-          <div style={{ padding: '20px 22px', borderRadius: 14, background: '#080810', border: '1px solid #0f0f1a', marginBottom: 40 }}>
+          <div style={{ padding: '20px 22px', borderRadius: 14, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, marginBottom: 40 }}>
             <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 10px', color: '#aaa' }}>Pricing</h3>
             <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>
               {agent.price > 0 ? `$${agent.price.toFixed(2)}` : 'Free'}
-              {agent.price > 0 && <span style={{ fontSize: 13, fontWeight: 400, color: '#444' }}> per execution</span>}
+              {agent.price > 0 && <span style={{ fontSize: 13, fontWeight: 400, color: GT.sub }}> per execution</span>}
             </div>
             {agent.price > 0 ? (
-              <div style={{ fontSize: 12, color: '#444', lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, color: GT.sub, lineHeight: 1.6 }}>
                 ~${(agent.price * 100).toFixed(2)}/month at 100 runs · billed weekly to your payment method
               </div>
             ) : (
@@ -517,7 +519,7 @@ export default function MarketplaceAgentPage() {
         <div style={{ padding: '0 24px 32px' }}>
           <div style={{ maxWidth: 760, margin: '0 auto 16px', padding: '0 16px' }}>
             <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0, letterSpacing: '-0.01em' }}>Workflow</h2>
-            <p style={{ fontSize: 12, color: '#444', marginTop: 4, marginBottom: 0 }}>Scroll to zoom · drag to pan</p>
+            <p style={{ fontSize: 12, color: GT.sub, marginTop: 4, marginBottom: 0 }}>Scroll to zoom · drag to pan</p>
           </div>
           <div style={{ maxWidth: 760, margin: '0 auto', padding: '0 16px' }}>
             <PanZoomViewer workflow={agent.workflow} />
@@ -525,7 +527,7 @@ export default function MarketplaceAgentPage() {
           {/* Node type legend */}
           <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 12 }}>
             {[['#7c3aed','Trigger'],['#4f46e5','AI'],['#d97706','Condition'],['#059669','Action']].map(([c,l]) => (
-              <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#333' }}>
+              <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>
                 <div style={{ width: 8, height: 8, borderRadius: 2, background: c }} />
                 {l}
               </div>
@@ -536,11 +538,11 @@ export default function MarketplaceAgentPage() {
         {/* ── Install CTA ──────────────────────────────────────────────── */}
         <div style={{ padding: '0 40px 48px' }}>
           <div style={{ maxWidth: 760, margin: '0 auto' }}>
-            <div style={{ height: 1, background: '#0f0f0f', marginBottom: 32 }} />
+            <div style={{ height: 1, background: GT.glassLine, marginBottom: 32 }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>Ready to install?</div>
-                <div style={{ fontSize: 12, color: '#555' }}>Installs in seconds · {agent.requiredBindings?.length ? 'connect integrations in Settings' : 'no integrations required'}</div>
+                <div style={{ fontSize: 12, color: GT.sub }}>Installs in seconds · {agent.requiredBindings?.length ? 'connect integrations in Settings' : 'no integrations required'}</div>
               </div>
               <button onClick={() => setShowConfirm(true)} disabled={installing}
                 style={{ padding: '14px 36px', borderRadius: 14, border: 'none', background: '#fff', color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s,transform 0.1s', flexShrink: 0 }}

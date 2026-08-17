@@ -6,6 +6,7 @@ import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { useStore } from '../lib/store.js';
 import AgentCard, { formatRelative } from '../components/AgentCard.jsx';
 import { titleFromSparkId } from '../lib/sparkDisplay.js';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 function getSparkDisplayInfo(sId, members, sparkMap) {
   if (sparkMap[sId]) return { title: sparkMap[sId].title, category: sparkMap[sId].category };
@@ -129,11 +130,12 @@ export default function MyAgentsPage() {
   const groupIds = Object.keys(sparkGroups);
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0 }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
+      <NightSky />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div>
-          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>My Team</h1>
-          <div style={{ fontSize: 11, color: '#555', marginTop: 2 }}>
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>My Team</h1>
+          <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>
             {loading ? '—' : `${active} active · ${agents.length} agents${groupIds.length > 0 ? ` · ${groupIds.length} spark${groupIds.length !== 1 ? 's' : ''}` : ''}`}
           </div>
         </div>
@@ -144,14 +146,14 @@ export default function MyAgentsPage() {
         </button>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 20, position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
             <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
           </div>
         ) : agents.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 0', textAlign: 'center', gap: 16 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 16, border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333' }}>
+            <div style={{ width: 56, height: 56, borderRadius: 16, border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: GT.sub }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -159,7 +161,7 @@ export default function MyAgentsPage() {
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 600 }}>No team yet</div>
-              <div style={{ fontSize: 12, color: '#555', marginTop: 4 }}>Add sparks or individual agents from the marketplace</div>
+              <div style={{ fontSize: 12, color: GT.sub, marginTop: 4 }}>Add sparks or individual agents from the marketplace</div>
             </div>
             <button onClick={() => navigate('/discover')}
               style={{ background: '#fff', color: '#111', border: 'none', borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -303,7 +305,7 @@ export default function MyAgentsPage() {
                   {/* Agent grid inside group */}
                   <div style={{
                     display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '1px',
-                    background: '#161616', border: '1px solid #161616',
+                    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.06)',
                     borderTop: 'none', borderRadius: '0 0 12px 12px', overflow: 'hidden',
                   }}>
                     {members.map(agent => (
@@ -319,7 +321,7 @@ export default function MyAgentsPage() {
                         onRemove={e => handleRemove(e, agent)}
                         onRun={e => handleRun(e, agent)}
                         onClick={() => navigate(`/my-agents/${agent.instanceId}`)}
-                        style={{ borderRadius: 0, border: 'none', background: '#0a0a0a' }}
+                        style={{ borderRadius: 0, border: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', boxShadow: 'none' }}
                       />
                     ))}
                   </div>
@@ -331,7 +333,7 @@ export default function MyAgentsPage() {
             {ungrouped.length > 0 && (
               <div>
                 {groupIds.length > 0 && (
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#333', marginBottom: 10, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: GT.sub, marginBottom: 10, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                     Individual Agents
                   </div>
                 )}

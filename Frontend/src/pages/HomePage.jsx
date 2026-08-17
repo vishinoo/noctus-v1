@@ -3,39 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { useStore } from '../lib/store.js';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
-// ── Design tokens — pure black Noctus palette ─────────────────────────────────
-const T = {
-  bg:      '#000',
-  card:    '#0a0a0a',
-  card2:   '#111',
-  border:  '#1a1a1a',
-  muted:   '#0d0d0d',
-  text:    '#f8fafc',
-  sub:     '#555',
-  dim:     '#1e1e1e',
-  blue:    '#5B8AFF',
-  blueGlow:'rgba(91,138,255,0.12)',
-  green:   '#22c55e',
-  red:     '#ef4444',
-  amber:   '#f59e0b',
-  purple:  '#8b5cf6',
-  font:    "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
-  // Glass card surface — translucent gradient + soft top-edge glint instead of
-  // flat T.card, meant to sit over the nebula bg below so there's something
-  // real for the blur to reveal.
-  glass:     'linear-gradient(165deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))',
-  glassLine: 'rgba(255,255,255,0.09)',
-  glint:     'inset 0 1px 0 rgba(255,255,255,0.07), 0 16px 40px rgba(0,0,0,0.35)',
-};
-
-// Page-wide nebula backdrop, same visual language as the marketing site —
-// applied once behind everything so every glass card has real depth to blur.
-const BG_GRADIENT =
-  'radial-gradient(1000px 560px at 14% -10%, rgba(91,109,240,0.10), transparent 60%),' +
-  'radial-gradient(800px 500px at 88% 0%, rgba(139,92,246,0.08), transparent 58%),' +
-  'radial-gradient(1000px 600px at 50% 115%, rgba(56,70,180,0.07), transparent 60%),' +
-  '#000';
+// This page's local alias for the shared token set — kept as `T` since every
+// style below already refers to it that way; new pages should import GT
+// directly instead of introducing another local alias.
+const T = GT;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatRelative(iso) {
@@ -89,9 +62,9 @@ function AreaChart({ data, labels, color = T.blue, gradId = 'ag1', H = 90, showD
   const gridYs = [0.25, 0.5, 0.75].map(f => pad.t + f * (H - pad.t - pad.b));
 
   return (
-    <div style={{ width: '100%' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
-        style={{ width: '100%', height: H, display: 'block', overflow: 'visible' }}>
+        style={{ width: '100%', flex: 1, minHeight: 0, display: 'block', overflow: 'visible' }}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity={isEmpty ? 0 : 0.32} />
@@ -134,7 +107,7 @@ function AreaChart({ data, labels, color = T.blue, gradId = 'ag1', H = 90, showD
         )}
       </svg>
       {labels && (
-        <div style={{ display: 'flex', marginTop: 4 }}>
+        <div style={{ display: 'flex', marginTop: 4, flexShrink: 0 }}>
           {labels.map((l, i) => (
             <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 9,
               fontWeight: i === labels.length - 1 ? 600 : 400, color: i === labels.length - 1 ? color : T.sub }}>
@@ -224,7 +197,8 @@ function Spark({ data, color, id }) {
         </linearGradient>
       </defs>
       <path d={`${line} L ${pts[n - 1][0]} ${H} L ${pts[0][0]} ${H} Z`} fill={`url(#${gid})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.4" strokeOpacity="0.85" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.8" strokeOpacity="1" strokeLinecap="round" strokeLinejoin="round"
+        style={{ filter: `drop-shadow(0 0 3px ${color}99)` }} />
       <circle cx={pts[n - 1][0]} cy={pts[n - 1][1]} r="2.5" fill={color} />
     </svg>
   );
@@ -262,7 +236,10 @@ export default function HomePage() {
   useEffect(() => {
     Promise.all([
       api.get('/agents/my'),
-      api.get('/workflow/activity').catch(() => ({ data: { logs: [] } })),
+      // 200, not the endpoint's small default — the 7-day chart below buckets
+      // this list by day, so a busy "today" shouldn't be able to starve the
+      // rest of the week out of the response entirely.
+      api.get('/workflow/activity?limit=200').catch(() => ({ data: { logs: [] } })),
       api.get('/agents/sparks').catch(() => ({ data: { sparks: [] } })),
     ]).then(([ar, actr, sr]) => {
       setAgents(ar.data.agents || []);
@@ -342,11 +319,14 @@ export default function HomePage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden',
-      background: BG_GRADIENT, fontFamily: T.font }}>
+      position: 'relative', background: BG_GRADIENT, fontFamily: T.font }}>
+
+      <NightSky />
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '13px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0,
+        position: 'relative', zIndex: 1,
         background: 'rgba(10,10,10,0.6)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: T.text }}>
@@ -372,6 +352,7 @@ export default function HomePage() {
 
       {/* ── Scrollable body ─────────────────────────────────────────────────── */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px',
+        position: 'relative', zIndex: 1,
         display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* ── KPI row ─────────────────────────────────────────────────────── */}
@@ -447,7 +428,14 @@ export default function HomePage() {
                 <span style={{ fontSize: 10, fontWeight: 600, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   {k.label}
                 </span>
-                <span style={{ color: k.color, opacity: 0.7 }}>{k.icon}</span>
+                {/* Solid badge behind the icon — a bare colored glyph at low
+                    opacity loses contrast against a colored glass card, a
+                    dark badge underneath keeps it readable regardless of
+                    what's showing through the glass. */}
+                <span style={{ width: 24, height: 24, borderRadius: 8, flexShrink: 0,
+                  background: 'rgba(0,0,0,0.28)', border: `1px solid ${k.color}33`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: k.color, opacity: 1 }}>{k.icon}</span>
               </div>
 
               <div style={{ fontSize: 26, fontWeight: 800, color: T.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
@@ -472,7 +460,7 @@ export default function HomePage() {
         <RunningNowModule runningAgents={runningAgents} agents={agents} navigate={navigate} />
 
         {/* ── Main row: insights card + execution chart ─────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2.3fr)', gap: 12, height: 260, flexShrink: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2.3fr)', gap: 12, height: 280, flexShrink: 0 }}>
 
           {/* AI Insights card */}
           <div style={{
@@ -547,7 +535,7 @@ export default function HomePage() {
           {/* Executions chart */}
           <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
             border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 12px',
-            display: 'flex', flexDirection: 'column', boxShadow: T.glint }}>
+            display: 'flex', flexDirection: 'column', boxShadow: T.glint, minHeight: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Executions</div>
@@ -560,7 +548,7 @@ export default function HomePage() {
                 <div style={{ fontSize: 10, color: T.sub }}>total runs</div>
               </div>
             </div>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end' }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
               <AreaChart data={execsByDay} labels={dayLabels} color={T.blue} H={150} showDots />
             </div>
             {/* Bottom stats */}
@@ -675,7 +663,7 @@ function SparkWorkerCard({ sparkId, members, meta, navigate }) {
     <div
       onClick={() => navigate(`/my-agents/spark/${sparkId}`, { state: { spark: meta } })}
       style={{
-        borderRadius: 12, overflow: 'hidden',
+        borderRadius: 12, overflow: 'hidden', flexShrink: 0,
         border: `1px solid ${T.border}`, cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s',
       }}
@@ -777,7 +765,7 @@ function SparkWorkersPanel({ sparkGroups, ungroupedAgents, sparksCatalog, naviga
             );
           })}
           {ungroupedAgents.length > 0 && (
-            <div>
+            <div style={{ flexShrink: 0 }}>
               {sparkIds.length > 0 && (
                 <div style={{ fontSize: 9.5, fontWeight: 600, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5, marginTop: 4 }}>
                   Individual

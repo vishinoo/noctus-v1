@@ -4,6 +4,7 @@ import api from '../lib/api.js';
 import { useStore } from '../lib/store.js';
 import toast from 'react-hot-toast';
 import { IntegrationIcon } from '../lib/integrationIcons.jsx';
+import { BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 // ── Brand SVG Icons ──────────────────────────────────────────────────────────
 
@@ -373,7 +374,8 @@ function PlatformCard({ feature }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px',
-      background: 'rgba(91,138,255,0.04)', border: '1px solid rgba(91,138,255,0.12)',
+      background: 'rgba(91,138,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+      border: '1px solid rgba(91,138,255,0.12)',
       borderRadius: 12,
     }}>
       <div style={{
@@ -437,7 +439,8 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.025)', border: `1px solid ${borderColor}`,
+      background: 'rgba(255,255,255,0.045)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+      border: `1px solid ${borderColor}`,
       borderRadius: 12, overflow: 'hidden', transition: 'border-color 0.15s',
     }}>
       {/* Main row */}
@@ -661,9 +664,10 @@ export default function ConnectionsPage() {
   };
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#050506' }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
+      <NightSky />
       {/* Header */}
-      <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+      <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {returnTo && (
           <button onClick={() => navigate(returnTo)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, marginBottom: 8 }}
             onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
@@ -679,7 +683,7 @@ export default function ConnectionsPage() {
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px', position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
             <div style={{ width: 20, height: 20, border: '2px solid rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.5)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -725,7 +729,7 @@ export default function ConnectionsPage() {
 
             {/* Empty state */}
             {connectedList.length === 0 && requiredList.length === 0 && (
-              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Start connecting your tools</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>
                   Gmail, Slack, HubSpot, and more — connect once and your agents handle the rest.

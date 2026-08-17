@@ -8,6 +8,7 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 const TABS = ['Overview', 'Knowledge', 'Node Editor'];
 
@@ -30,14 +31,12 @@ const BINDING_META = {
   competitor_urls:    { label: 'Competitor URLs',   color: '#6366F1' },
 };
 
-// ─── Design tokens ────────────────────────────────────────────────────────────
+// ─── Design tokens — shared glass/night-sky set, plus this page's own layout
+// tokens (r/pad/gap) and a couple of accent colors tuned slightly brighter
+// than GT's for the charts below (green/red/amber/purple already existed
+// here before the shared module did, kept as-is so the charts don't shift). ──
 const T = {
-  card:   '#0a0a0a',
-  border: '#1a1a1a',
-  text:   '#f1f5f9',
-  sub:    '#555',
-  dim:    '#222',
-  blue:   '#5B8AFF',
+  ...GT,
   green:  '#4ade80',
   red:    '#f87171',
   amber:  '#fbbf24',
@@ -104,7 +103,7 @@ function StackedBars({ successData, failData, labels, height = 110 }) {
               {sH > 0 && <div style={{ width: '100%', height: sH, background: isEmpty ? '#1a1a1a' : isToday ? T.green : `${T.green}55`, borderRadius: fH > 0 ? '0' : '3px 3px 0 0', flexShrink: 0 }} />}
               {isEmpty && <div style={{ width: '100%', height: 2, background: '#1a1a1a', borderRadius: '1px 1px 0 0', flexShrink: 0 }} />}
             </div>
-            <span style={{ fontSize: 7, color: isToday ? T.sub : '#2a2a2a', marginTop: 5, lineHeight: 1 }}>{labels?.[i] || ''}</span>
+            <span style={{ fontSize: 7, color: isToday ? T.sub : 'rgba(255,255,255,0.28)', marginTop: 5, lineHeight: 1 }}>{labels?.[i] || ''}</span>
           </div>
         );
       })}
@@ -156,7 +155,7 @@ function HourlyBars({ logs, height = 60 }) {
             style={{ width: '100%', height: Math.max(v === 0 ? 2 : 3, (v / max) * height),
               borderRadius: '2px 2px 0 0', transition: 'height 0.4s ease',
               background: i === peak && v > 0 ? T.blue : v === 0 ? '#111' : `${T.blue}44` }} />
-          {LABEL[i] && <span style={{ fontSize: 6, color: '#2a2a2a', lineHeight: 1 }}>{LABEL[i]}</span>}
+          {LABEL[i] && <span style={{ fontSize: 6, color: 'rgba(255,255,255,0.28)', lineHeight: 1 }}>{LABEL[i]}</span>}
         </div>
       ))}
     </div>
@@ -167,7 +166,7 @@ function HourlyBars({ logs, height = 60 }) {
 function DurationBars({ logs, n = 14 }) {
   const items = logs.filter(l => l.duration).slice(0, n).reverse();
   if (!items.length) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 60, color: '#333', fontSize: 11 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 60, color: T.sub, fontSize: 11 }}>
       No data yet
     </div>
   );
@@ -376,7 +375,7 @@ export default function AgentDetailPage() {
   }
 
   if (!agent) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, background: '#000' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, background: BG_GRADIENT }}>
       <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
@@ -428,10 +427,11 @@ export default function AgentDetailPage() {
   const gradStyle = `linear-gradient(135deg, ${th.g.replace('135deg,', '')})`;
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#000' }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
+      <NightSky />
 
       {/* ── Top bar ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <button onClick={() => navigate('/my-agents')}
           style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: T.sub, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', transition: 'color .15s' }}
           onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=T.sub}>
@@ -452,9 +452,9 @@ export default function AgentDetailPage() {
           {running ? 'Running…' : 'Run now'}
         </button>
         <button onClick={handleExport}
-          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 20, border: `1px solid ${T.border}`, background: T.card, color: T.sub, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 20, border: `1px solid ${T.glassLine}`, background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', color: T.sub, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s' }}
           onMouseOver={e => { e.currentTarget.style.color='#fff'; e.currentTarget.style.borderColor=T.dim; }}
-          onMouseOut={e => { e.currentTarget.style.color=T.sub; e.currentTarget.style.borderColor=T.border; }}>
+          onMouseOut={e => { e.currentTarget.style.color=T.sub; e.currentTarget.style.borderColor=T.glassLine; }}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
           Export
         </button>
@@ -469,7 +469,7 @@ export default function AgentDetailPage() {
 
       {/* ── Missing connections banner ── */}
       {missB.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 20px', background: 'rgba(251,191,36,0.05)', borderBottom: '1px solid rgba(251,191,36,0.12)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 20px', background: 'rgba(251,191,36,0.05)', borderBottom: '1px solid rgba(251,191,36,0.12)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
@@ -485,7 +485,7 @@ export default function AgentDetailPage() {
       )}
 
       {/* ── Agent title header ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div style={{ width: 28, height: 28, borderRadius: 7, background: th.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <AgentSvgIcon category={cat} size={14} color="#fff" />
         </div>
@@ -497,7 +497,7 @@ export default function AgentDetailPage() {
       </div>
 
       {/* ── Tabs ── */}
-      <div style={{ display: 'flex', padding: '0 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0 }}>
+      <div style={{ display: 'flex', padding: '0 20px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)} style={{
             padding: '10px 14px', fontSize: 12, fontWeight: tab === t ? 600 : 400,
@@ -508,14 +508,14 @@ export default function AgentDetailPage() {
       </div>
 
       {/* ── Content ── */}
-      <div style={{ flex: 1, overflow: tab === 'Node Editor' ? 'hidden' : 'auto' }}>
+      <div style={{ flex: 1, overflow: tab === 'Node Editor' ? 'hidden' : 'auto', position: 'relative', zIndex: 1 }}>
 
         {/* ════════════════════════════════ OVERVIEW ══════════════════════════════ */}
         {tab === 'Overview' && (
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: T.gap }}>
 
             {/* ── HERO BANNER ─────────────────────────────────────────────────── */}
-            <div style={{ borderRadius: T.r, overflow: 'hidden', border: `1px solid ${T.border}` }}>
+            <div style={{ borderRadius: T.r, overflow: 'hidden', border: `1px solid ${T.glassLine}` }}>
               <div style={{ position: 'relative', height: 130, background: gradStyle }}>
                 {/* Watermark */}
                 <svg style={{ position: 'absolute', right: -18, top: -18, opacity: 0.06, pointerEvents: 'none' }}
@@ -568,9 +568,9 @@ export default function AgentDetailPage() {
               </div>
               {/* Tags row */}
               {template?.tags?.length > 0 && (
-                <div style={{ background: T.card, padding: '10px 18px', display: 'flex', gap: 5, flexWrap: 'wrap', borderTop: `1px solid ${T.border}` }}>
+                <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', padding: '10px 18px', display: 'flex', gap: 5, flexWrap: 'wrap', borderTop: `1px solid ${T.glassLine}` }}>
                   {template.tags.slice(0, 8).map(tag => (
-                    <span key={tag} style={{ fontSize: 9, padding: '2px 8px', borderRadius: 12, background: '#111', border: `1px solid ${T.border}`, color: T.sub }}>#{tag}</span>
+                    <span key={tag} style={{ fontSize: 9, padding: '2px 8px', borderRadius: 12, background: '#111', border: `1px solid ${T.glassLine}`, color: T.sub }}>#{tag}</span>
                   ))}
                 </div>
               )}
@@ -590,7 +590,7 @@ export default function AgentDetailPage() {
                     T={T}
                   />
                 )}
-                <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, display: 'flex', flexDirection: 'column', gap: 10, minHeight: inputSchema?.length > 0 ? undefined : 0 }}>
+                <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, display: 'flex', flexDirection: 'column', gap: 10, minHeight: inputSchema?.length > 0 ? undefined : 0 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Output</div>
                     {logs[0] && <span style={{ fontSize: 9.5, color: T.sub }}>{formatRel(logs[0].timestamp)}</span>}
@@ -618,7 +618,7 @@ export default function AgentDetailPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: T.gap }}>
 
               {/* Total Runs */}
-              <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.blue, opacity: .06, filter: 'blur(22px)' }} />
                 <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Total Runs</div>
                 <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, marginBottom: 10 }}>{totalRuns.toLocaleString()}</div>
@@ -627,7 +627,7 @@ export default function AgentDetailPage() {
               </div>
 
               {/* Success Rate */}
-              <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: srColor, opacity: .07, filter: 'blur(22px)' }} />
                 <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Success Rate</div>
                 <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, color: srColor, marginBottom: 10 }}>{sr}%</div>
@@ -638,7 +638,7 @@ export default function AgentDetailPage() {
               </div>
 
               {/* Avg Duration */}
-              <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.purple, opacity: .06, filter: 'blur(22px)' }} />
                 <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Avg Duration</div>
                 <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontFamily: 'monospace', marginBottom: 10 }}>
@@ -649,7 +649,7 @@ export default function AgentDetailPage() {
               </div>
 
               {/* Week delta */}
-              <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.amber, opacity: .06, filter: 'blur(22px)' }} />
                 <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>This Week</div>
                 <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, marginBottom: 10 }}>{thisWeek}</div>
@@ -658,7 +658,7 @@ export default function AgentDetailPage() {
                     <span style={{ fontSize: 11, fontWeight: 700, color: weekDelta >= 0 ? T.green : T.red }}>
                       {weekDelta >= 0 ? '↑' : '↓'}{Math.abs(weekDelta)}%
                     </span>
-                  ) : <span style={{ fontSize: 10, color: '#333' }}>—</span>}
+                  ) : <span style={{ fontSize: 10, color: T.sub }}>—</span>}
                   <span style={{ fontSize: 10, color: T.sub }}>vs last week</span>
                 </div>
                 <div style={{ fontSize: 10, color: T.sub }}>~${thisWeek * 12} est. saved</div>
@@ -671,7 +671,7 @@ export default function AgentDetailPage() {
               gridTemplateAreas: '"exec exec gauge" "hour dur gauge"' }}>
 
               {/* Execution timeline — wide card */}
-              <div style={{ gridArea: 'exec', background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad }}>
+              <div style={{ gridArea: 'exec', background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Execution Timeline</div>
@@ -684,15 +684,15 @@ export default function AgentDetailPage() {
                       </div>
                     ))}
                     <button onClick={loadLogs} title="Refresh"
-                      style={{ fontSize: 12, color: '#333', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1, transition: 'color .1s' }}
-                      onMouseOver={e => e.currentTarget.style.color=T.sub} onMouseOut={e => e.currentTarget.style.color='#333'}>↻</button>
+                      style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1, transition: 'color .1s' }}
+                      onMouseOver={e => e.currentTarget.style.color=T.sub} onMouseOut={e => e.currentTarget.style.color='rgba(255,255,255,0.3)'}>↻</button>
                   </div>
                 </div>
                 <StackedBars successData={sCounts} failData={fCounts} labels={dayLabels} height={110} />
               </div>
 
               {/* Reliability gauge — tall, spans 2 rows */}
-              <div style={{ gridArea: 'gauge', background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad,
+              <div style={{ gridArea: 'gauge', background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad,
                 display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <div style={{ width: '100%', marginBottom: 8 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Reliability</div>
@@ -705,7 +705,7 @@ export default function AgentDetailPage() {
                     {sr >= 90 ? 'Excellent reliability' : sr >= 70 ? 'Needs attention' : 'Critical — check errors'}
                   </div>
                 </div>
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
+                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.glassLine}` }}>
                   {[
                     [T.green,  succCount.toLocaleString(),   'Successful runs'],
                     [T.red,    failCount.toLocaleString(),   'Failed runs'],
@@ -724,19 +724,19 @@ export default function AgentDetailPage() {
               </div>
 
               {/* Hourly activity */}
-              <div style={{ gridArea: 'hour', background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad }}>
+              <div style={{ gridArea: 'hour', background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 4 }}>Hourly Pattern</div>
                 <div style={{ fontSize: 10, color: T.sub, marginBottom: 14 }}>When this agent runs</div>
                 {logs.length > 0
                   ? <HourlyBars logs={logs} height={60} />
-                  : <div style={{ height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: 11 }}>No runs yet</div>}
+                  : <div style={{ height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.sub, fontSize: 11 }}>No runs yet</div>}
               </div>
 
               {/* Duration bars */}
-              <div style={{ gridArea: 'dur', background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad }}>
+              <div style={{ gridArea: 'dur', background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 4 }}>Execution Speed</div>
                 <div style={{ fontSize: 10, color: T.sub, marginBottom: 14 }}>
-                  Last runs{avgDur ? <span style={{ marginLeft: 6, color: '#333' }}>avg {fmtDur(avgDur)}</span> : ''}
+                  Last runs{avgDur ? <span style={{ marginLeft: 6, color: 'rgba(255,255,255,0.3)' }}>avg {fmtDur(avgDur)}</span> : ''}
                 </div>
                 <DurationBars logs={logs} n={14} />
               </div>
@@ -747,8 +747,8 @@ export default function AgentDetailPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: T.gap }}>
 
               {/* Run Log — stretches to match right column height */}
-              <div id="run-log" style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+              <div id="run-log" style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Run Log</div>
                   {logs.length > 0 && <span style={{ fontSize: 10, color: T.sub }}>{logs.length} entries</span>}
                 </div>
@@ -762,7 +762,7 @@ export default function AgentDetailPage() {
                       </svg>
                     </div>
                     <div style={{ fontSize: 12, color: T.sub }}>No runs yet</div>
-                    <div style={{ fontSize: 10, color: '#333', marginTop: 4 }}>Hit "Run now" above to trigger manually</div>
+                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>Hit "Run now" above to trigger manually</div>
                   </div>
                 ) : logs.slice(0, 20).map((log, i) => (
                   <div key={log.id || i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 20px',
@@ -793,7 +793,7 @@ export default function AgentDetailPage() {
                       </div>
                     </div>
                     {log.duration && (
-                      <span style={{ fontSize: 9.5, color: '#444', fontFamily: 'monospace', flexShrink: 0 }}>{fmtDur(log.duration)}</span>
+                      <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.35)', fontFamily: 'monospace', flexShrink: 0 }}>{fmtDur(log.duration)}</span>
                     )}
                   </div>
                 ))}
@@ -805,7 +805,7 @@ export default function AgentDetailPage() {
 
                 {/* Error panel — only when failures exist */}
                 {failCount > 0 && (
-                  <div style={{ background: T.card, border: '1px solid rgba(248,113,113,0.14)', borderRadius: T.r, overflow: 'hidden' }}>
+                  <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: '1px solid rgba(248,113,113,0.14)', borderRadius: T.r, overflow: 'hidden' }}>
                     <div style={{ padding: '13px 16px', borderBottom: '1px solid rgba(248,113,113,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: '#c06060' }}>Errors</div>
                       <span style={{ fontSize: 9, color: '#7a3030' }}>{failCount} failed</span>
@@ -822,8 +822,8 @@ export default function AgentDetailPage() {
                 )}
 
                 {/* Integrations */}
-                <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, overflow: 'hidden' }}>
-                  <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, overflow: 'hidden' }}>
+                  <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: T.text }}>Integrations</div>
                     <span style={{ fontSize: 9, color: missB.length === 0 && reqB.length > 0 ? '#2a6a3a' : missB.length > 0 ? '#c06060' : T.sub }}>
                       {reqB.length === 0 ? 'Built-in' : missB.length === 0 ? 'All connected' : `${missB.length} missing`}
@@ -860,7 +860,7 @@ export default function AgentDetailPage() {
                 </div>
 
                 {/* Agent details */}
-                <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad }}>
+                <div style={{ background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
                   <div style={{ fontSize: 9, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 14 }}>Details</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
                     {[
@@ -891,20 +891,20 @@ export default function AgentDetailPage() {
               <div style={{ fontSize: 11, color: T.sub, lineHeight: 1.6 }}>Upload files this agent will reference when generating responses — product info, FAQs, pricing sheets, scripts.</div>
             </div>
             <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '32px 20px', borderRadius: T.r,
-              cursor: uploading ? 'default' : 'pointer', border: `1px dashed ${T.border}`, background: T.card, transition: 'border-color .15s', opacity: uploading ? 0.6 : 1 }}
+              cursor: uploading ? 'default' : 'pointer', border: `1px dashed ${T.glassLine}`, background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', transition: 'border-color .15s', opacity: uploading ? 0.6 : 1 }}
               onMouseOver={e => { if (!uploading) e.currentTarget.style.borderColor = T.dim; }}
-              onMouseOut={e => e.currentTarget.style.borderColor = T.border}>
+              onMouseOut={e => e.currentTarget.style.borderColor = T.glassLine}>
               <input type="file" accept=".txt,.md,.csv,.json" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
               {uploading
-                ? <div style={{ width: 18, height: 18, border: `2px solid ${T.border}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+                ? <div style={{ width: 18, height: 18, border: `2px solid ${T.glassLine}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
                 : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
               <div style={{ fontSize: 12, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>{uploading ? 'Uploading…' : 'Click to upload'}</div>
-              <div style={{ fontSize: 10, color: '#333' }}>.txt · .md · .csv · .json</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>.txt · .md · .csv · .json</div>
             </label>
             {knowledgeFiles.length > 0 && (
               <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {knowledgeFiles.map(f => (
-                  <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: T.card, border: `1px solid ${T.border}` }}>
+                  <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.glassLine}` }}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
