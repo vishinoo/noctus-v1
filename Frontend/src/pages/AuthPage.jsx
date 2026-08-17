@@ -4,6 +4,7 @@ import { supabase, sendMagicLink, signInWithGoogle } from '../lib/supabase.js';
 import { useStore } from '../lib/store.js';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
+import NoctusSpinner from '../components/NoctusSpinner.jsx';
 
 // screens: 'landing' | 'confirm'
 export default function AuthPage() {
@@ -20,14 +21,20 @@ export default function AuthPage() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // A callback signal in the URL means Supabase is mid-exchange (OAuth code
+  // or magic-link token) and App.jsx's SIGNED_IN handler is about to navigate
+  // us away as soon as it resolves onboarding status. Rendering the login
+  // form during that window is what caused the "flashes back to login" bug —
+  // render a loading state instead, all the way through to the redirect.
+  const hasCallback = window.location.hash.includes('access_token') ||
+                      window.location.hash.includes('token_hash') ||
+                      new URLSearchParams(window.location.search).has('code');
+
   // If user lands on /auth already logged in (direct visit, not a callback in
-  // progress), send them home. Skip this when the URL carries an OAuth/magic-link
-  // callback signal — App.jsx's SIGNED_IN handler owns navigation for those,
-  // since it needs to check onboarding status first.
+  // progress), send them home. Skip this when the URL carries a callback
+  // signal — App.jsx's SIGNED_IN handler owns navigation for those, since it
+  // needs to check onboarding status first.
   useEffect(() => {
-    const hasCallback = window.location.hash.includes('access_token') ||
-                        window.location.hash.includes('token_hash') ||
-                        new URLSearchParams(window.location.search).has('code');
     if (hasCallback) return;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) navigate('/home', { replace: true });
@@ -85,6 +92,14 @@ export default function AuthPage() {
       toast.error(err.message || 'Google sign in failed');
       setLoading(false);
     }
+  }
+
+  if (hasCallback) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <NoctusSpinner />
+      </div>
+    );
   }
 
   return (

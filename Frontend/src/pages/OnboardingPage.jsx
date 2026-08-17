@@ -61,6 +61,15 @@ const INTEGRATIONS = [
   { id: 'quickbooks',         name: 'QuickBooks',      iconType: 'quickbooks',         free: false },
 ];
 
+// Tiles that map to a real OAuth provider go straight to that provider's own
+// login/consent screen and land back on the dashboard when done — the rest
+// (Shopify needs a shop domain first, Twilio/Stripe are key-paste-only,
+// Notion/Calendly aren't wired up yet) fall back to opening Connections.
+const TOOL_OAUTH_MAP = {
+  email: 'google', sheets: 'google', calendar: 'google',
+  slack: 'slack', crm: 'hubspot', quickbooks: 'quickbooks',
+};
+
 const EXAMPLES = [
   "I'm a plumber in Austin starting a residential plumbing company. I do drain clearing, water heater installs, and leak repairs. Just me right now, trying to get my first 20 customers.",
   "I run a marketing agency with 4 employees. We manage social media and paid ads for small businesses. Need to automate client reporting and stop losing leads.",
@@ -162,49 +171,49 @@ function SparkStyleCard({ spark, selected, onClick }) {
       onMouseOut={e => { if (!selected) e.currentTarget.style.borderColor = '#1a1a1a'; }}
     >
       {/* Gradient header */}
-      <div style={{ position: 'relative', height: 80, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
+      <div style={{ position: 'relative', height: 92, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
         {/* Agent count pill */}
-        <div style={{ position: 'absolute', top: 8, left: 8, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', backdropFilter: 'blur(4px)' }}>
           {agentCount} agents
         </div>
         {/* SPARK badge */}
-        <div style={{ position: 'absolute', top: 8, right: 8, fontSize: 8, fontWeight: 700, padding: '2px 7px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, right: 10, fontSize: 9, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>
           SPARK
         </div>
         {/* Center icon */}
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-60%)', width: 32, height: 32, borderRadius: 9, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <AgentSvgIcon category={spark.category} size={15} color="#fff" />
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-60%)', width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <AgentSvgIcon category={spark.category} size={18} color="#fff" />
         </div>
         {/* Title overlay */}
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '4px 8px 6px', background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{spark.title}</div>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '6px 12px 9px', background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{spark.title}</div>
         </div>
         {/* Selected check */}
         {selected && (
-          <div style={{ position: 'absolute', top: 7, right: 54, width: 16, height: 16, borderRadius: 4, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg>
+          <div style={{ position: 'absolute', top: 9, right: 66, width: 18, height: 18, borderRadius: 4, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg>
           </div>
         )}
       </div>
 
       {/* Outcome — the result this spark actually sells, front and center */}
       {spark.outcome && (
-        <div style={{ margin: '8px 10px 0', padding: '8px 9px', borderRadius: 8, background: `linear-gradient(${th.g})` }}>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1.5, opacity: 0.9 }}>
+        <div style={{ margin: '12px 14px 0', padding: '11px 13px', borderRadius: 10, background: `linear-gradient(${th.g})` }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1.5, opacity: 0.9 }}>
               <path d="M13 2L3 14h9l-2 8L21 10h-9z" />
             </svg>
-            <p style={{ margin: 0, fontSize: 10.5, fontWeight: 600, color: '#fff', lineHeight: 1.4 }}>{spark.outcome}</p>
+            <p style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: '#fff', lineHeight: 1.45 }}>{spark.outcome}</p>
           </div>
         </div>
       )}
 
-      {/* KPIs this spark moves */}
+      {/* KPIs this spark moves — top 2, not a wall of chips */}
       {(spark.kpiLabels || []).length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '9px 10px 0' }}>
-          {spark.kpiLabels.map((kpi, i) => (
-            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.18)', color: '#4cd97a' }}>
-              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M23 6l-9.5 9.5-5-5L1 18" /><path d="M17 6h6v6" /></svg>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 14px 0' }}>
+          {spark.kpiLabels.slice(0, 2).map((kpi, i) => (
+            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '5px 12px', borderRadius: 20, background: 'rgba(76,217,122,0.08)', border: '1px solid rgba(76,217,122,0.18)', color: '#4cd97a' }}>
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M23 6l-9.5 9.5-5-5L1 18" /><path d="M17 6h6v6" /></svg>
               {kpi}
             </span>
           ))}
@@ -212,14 +221,14 @@ function SparkStyleCard({ spark, selected, onClick }) {
       )}
 
       {/* Description */}
-      <div style={{ padding: '8px 10px 6px' }}>
-        <p style={{ margin: '0 0 6px', fontSize: 9.5, color: 'rgba(255,255,255,0.3)', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+      <div style={{ padding: '12px 14px 10px' }}>
+        <p style={{ margin: '0 0 9px', fontSize: 12, color: 'rgba(255,255,255,0.35)', lineHeight: 1.55, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {spark.description}
         </p>
         {chips.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
             {chips.map((chip, i) => (
-              <span key={i} style={{ fontSize: 8, fontWeight: 600, padding: '1px 6px', borderRadius: 20, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.28)' }}>
+              <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.32)' }}>
                 {chip}
               </span>
             ))}
@@ -229,26 +238,26 @@ function SparkStyleCard({ spark, selected, onClick }) {
 
       {/* Agent previews */}
       {agentPreviews.length > 0 && (
-        <div style={{ borderTop: '1px solid #111', padding: '7px 10px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.18)', marginBottom: 2 }}>
+        <div style={{ borderTop: '1px solid #111', padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.2)', marginBottom: 2 }}>
             Agents included
           </div>
           {agentPreviews.slice(0, 3).map((agent, i) => {
             const agTh = CAT_THEME[agent.category] || DEFAULT_THEME;
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 16, height: 16, borderRadius: 4, background: agTh.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <AgentSvgIcon category={agent.category} size={8} color="#fff" />
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 20, height: 20, borderRadius: 5, background: agTh.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <AgentSvgIcon category={agent.category} size={10} color="#fff" />
                 </div>
-                <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{agent.title}</span>
+                <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.5)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{agent.title}</span>
                 {agent.timeSaved && (
-                  <span style={{ fontSize: 8, color: 'rgba(76,217,122,0.6)', flexShrink: 0, whiteSpace: 'nowrap' }}>saves {agent.timeSaved}</span>
+                  <span style={{ fontSize: 10, color: 'rgba(76,217,122,0.6)', flexShrink: 0, whiteSpace: 'nowrap' }}>saves {agent.timeSaved}</span>
                 )}
               </div>
             );
           })}
           {agentPreviews.length > 3 && (
-            <div style={{ fontSize: 8.5, color: 'rgba(255,255,255,0.2)', paddingLeft: 22 }}>+{agentPreviews.length - 3} more</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.22)', paddingLeft: 28 }}>+{agentPreviews.length - 3} more</div>
           )}
         </div>
       )}
@@ -303,6 +312,23 @@ export default function OnboardingPage() {
   }
   function toggleTool(id) {
     setSelectedTools(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+
+  async function handleToolClick(int) {
+    const wasSelected = selectedTools.has(int.id);
+    toggleTool(int.id);
+    if (wasSelected) return; // deselecting — nothing to connect
+
+    const oauthKey = TOOL_OAUTH_MAP[int.id];
+    if (!oauthKey) { window.open('/connections', '_blank'); return; }
+
+    try {
+      const { data } = await api.get(`/oauth/${oauthKey}/url?returnTo=${encodeURIComponent('/my-agents')}`);
+      window.location.href = data.url;
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not start login flow');
+      window.open('/connections', '_blank');
+    }
   }
 
   async function handleActivate() {
@@ -441,7 +467,7 @@ export default function OnboardingPage() {
       {/* ── RIGHT PANEL ─────────────────────────────────────────────────────── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', background: '#050506' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: step === 0 ? 'center' : 'flex-start', padding: step === 0 ? '48px 40px' : '48px 40px 80px' }}>
-          <div style={{ width: '100%', maxWidth: 520 }}>
+          <div style={{ width: '100%', maxWidth: step === 1 ? 640 : 520 }}>
 
             {/* ── STEP 0: Describe your business ── */}
             {step === 0 && (
@@ -571,7 +597,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => { const wasSelected = sel; toggleTool(int.id); if (!wasSelected) window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: sel ? '#fff' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
@@ -589,7 +615,7 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => !i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => { const wasSelected = sel; toggleTool(int.id); if (!wasSelected) window.open('/connections', '_blank'); }} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>

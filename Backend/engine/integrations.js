@@ -821,7 +821,8 @@ function buildEmailBody(node, context) {
 
 // Accepts either a bare spreadsheet ID or a full Google Sheets URL (the node
 // editor's "Spreadsheet URL" field expects a pasted URL) and returns the ID.
-function extractSpreadsheetId(raw) {
+// Exported — also used by the sheets_row_added poller in triggers.js.
+export function extractSpreadsheetId(raw) {
   if (!raw) return null;
   const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   return match ? match[1] : raw.trim();
@@ -839,7 +840,8 @@ function columnLetter(n) {
   return s;
 }
 
-function buildSheetsAuth(creds) {
+// Exported — also used by the sheets_row_added poller in triggers.js.
+export function buildSheetsAuth(creds) {
   if (creds.serviceAccountKey) {
     return new google.auth.GoogleAuth({
       credentials: JSON.parse(creds.serviceAccountKey),

@@ -19,7 +19,11 @@ import { PLANS } from './billing.js';
 
 export const quickCreateRoutes = Router();
 
-const VALID_TRIGGER_TYPES = ['missed_call','inbound_voice','inbound_message','email_received','cron','shopify_cart_abandoned','shopify_order_delivered','webhook'];
+// Must match the exact strings the trigger dispatcher (engine/triggers.js) and
+// the Node Editor's own trigger-type dropdown use — a value the AI invents
+// here (e.g. a generic "cron") would install an agent that can never
+// actually fire, since nothing in the runtime matches on anything but these.
+const VALID_TRIGGER_TYPES = ['missed_call','inbound_voice','inbound_message','email_received','cron_hourly','cron_daily','cron_daily_check','cron_daily_schedule','cron_weekly','cron_midweek','cron_monthly','shopify_cart_abandoned','shopify_order_delivered','form_submit','webhook'];
 const VALID_ACTION_TYPES  = ['email','calendar','crm','sms','slack','sheets','shopify','scrape','save_contact','escalate','wait','generic'];
 
 function buildQuickCreatePrompt(userPrompt) {
@@ -40,7 +44,7 @@ Generate a JSON object with this EXACT structure (no markdown, just raw JSON):
   "requiredBindings": ["email", "crm"],
   "workflow": {
     "nodes": [
-      { "id": "n1", "type": "trigger", "triggerType": "cron", "label": "Daily Schedule", "x": 0, "y": 160, "config": { "cronExpr": "0 9 * * 1-5" } },
+      { "id": "n1", "type": "trigger", "triggerType": "cron_daily", "label": "Daily Schedule", "x": 0, "y": 160, "config": {} },
       { "id": "n2", "type": "ai", "label": "Analyze Data", "x": 340, "y": 160, "config": { "script": "Detailed AI instruction here..." } },
       { "id": "n3", "type": "action", "actionType": "email", "label": "Send Report", "x": 680, "y": 160, "config": {} },
       { "id": "n4", "type": "condition", "conditionType": "generic", "label": "Check Threshold", "x": 1020, "y": 160, "config": {} },
@@ -61,7 +65,7 @@ CRITICAL RULES:
 1. Every node must be reachable from the trigger node via edges — no disconnected nodes.
 2. Use 4-8 nodes for a rich, detailed workflow. More complex requests warrant more nodes.
 3. Node types: "trigger" (exactly one, must be first), "ai" (for AI processing steps), "action" (for integrations), "condition" (for branching), "loop" (for iteration).
-4. Valid triggerType values: ${VALID_TRIGGER_TYPES.join(', ')}
+4. Valid triggerType values: ${VALID_TRIGGER_TYPES.join(', ')}. These are fixed schedule slots, not custom cron expressions — there is no config field for a custom schedule, so pick whichever cron_* slot best matches the requested cadence.
 5. Valid actionType values: ${VALID_ACTION_TYPES.join(', ')}
 6. For "ai" nodes, write a detailed, specific "script" in config — 2-4 sentences describing exactly what the AI should do at that step.
 7. Space nodes horizontally at 340px increments; branch nodes vertically at ±90px from center (y=160).

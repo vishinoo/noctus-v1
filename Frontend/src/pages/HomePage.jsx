@@ -245,11 +245,87 @@ function RatioBar({ pct, color }) {
 const statusColor = s => s === 'active' ? T.green : s === 'pending_setup' ? T.amber : T.sub;
 const statusLabel = s => s === 'active' ? 'Active' : s === 'pending_setup' ? 'Setup' : 'Paused';
 
+// ── Today's Recap — the dashboard's briefing: what got done, and what needs
+// you, in plain English, pulled from real execution logs (GET /workflow/recap).
+function DailyRecapSection({ recap, navigate }) {
+  if (!recap || (!recap.runsToday && !recap.needsAttention?.length)) return null;
+  const { runsToday, succeeded, failed, highlights, needsAttention } = recap;
+
+  return (
+    <div style={{
+      background: `linear-gradient(180deg, ${T.card2}, ${T.card})`,
+      border: `1px solid ${T.border}`, borderRadius: 16, padding: '18px 20px 16px',
+      display: 'flex', flexDirection: 'column', gap: 14, flexShrink: 0,
+    }}>
+      <div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: T.text, letterSpacing: '-0.02em' }}>Today's Recap</div>
+        <div style={{ fontSize: 11.5, color: T.sub, marginTop: 3, lineHeight: 1.5 }}>
+          {runsToday > 0 ? (
+            <>Your team ran <strong style={{ color: T.text }}>{runsToday}</strong> time{runsToday !== 1 ? 's' : ''} in the last 24 hours
+              {' — '}<span style={{ color: T.green, fontWeight: 600 }}>{succeeded} done</span>
+              {failed > 0 && <>, <span style={{ color: T.red, fontWeight: 600 }}>{failed} need a look</span></>}.
+            </>
+          ) : 'Nothing has run in the last 24 hours yet.'}
+        </div>
+      </div>
+
+      {highlights?.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+          {highlights.map((h, i) => (
+            <div key={i} style={{
+              flexShrink: 0, minWidth: 190, maxWidth: 230, background: T.muted, border: `1px solid ${T.border}`,
+              borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 7,
+            }}>
+              <div style={{ fontSize: 12, color: T.text, lineHeight: 1.4 }}>{h.text}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ fontSize: 10, color: T.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.agentTitle}</span>
+                <span style={{ fontSize: 10, color: T.sub, flexShrink: 0 }}>{formatRelative(h.timestamp)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {needsAttention?.length > 0 && (
+        <div style={{
+          display: 'flex', flexDirection: 'column', gap: 6,
+          paddingTop: highlights?.length ? 12 : 0,
+          borderTop: highlights?.length ? `1px solid ${T.border}` : 'none',
+        }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            Needs attention
+          </div>
+          {needsAttention.map((item, i) => (
+            <div key={i}
+              onClick={() => navigate(item.type === 'setup' ? `/my-agents/${item.instanceId}` : '/my-agents')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+                background: item.type === 'failure' ? 'rgba(239,68,68,0.06)' : 'rgba(245,158,11,0.06)',
+                border: `1px solid ${item.type === 'failure' ? 'rgba(239,68,68,0.25)' : 'rgba(245,158,11,0.25)'}`,
+                borderRadius: 10, padding: '8px 12px', transition: 'border-color 0.15s',
+              }}>
+              <div style={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
+                background: item.type === 'failure' ? T.red : T.amber }} />
+              <span style={{ fontSize: 11.5, color: T.text, flex: 1, lineHeight: 1.4 }}>
+                {item.type === 'setup'
+                  ? <><strong>{item.agentTitle}</strong> is waiting on {item.bindings.join(', ')}</>
+                  : <><strong>{item.agentTitle}</strong> failed {item.count > 1 ? `${item.count} times` : 'once'} today — {item.lastError}</>}
+              </span>
+              <span style={{ fontSize: 12, color: T.sub, flexShrink: 0 }}>&rarr;</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [agents,        setAgents]        = useState([]);
   const [activity,      setActivity]      = useState([]);
   const [sparksCatalog, setSparksCatalog] = useState([]);
+  const [recap,         setRecap]         = useState(null);
   const [loading,       setLoading]       = useState(true);
   const { user, runningAgents } = useStore();
   const navigate = useNavigate();
@@ -259,10 +335,12 @@ export default function HomePage() {
       api.get('/agents/my'),
       api.get('/workflow/activity').catch(() => ({ data: { logs: [] } })),
       api.get('/agents/sparks').catch(() => ({ data: { sparks: [] } })),
-    ]).then(([ar, actr, sr]) => {
+      api.get('/workflow/recap').catch(() => ({ data: null })),
+    ]).then(([ar, actr, sr, rcr]) => {
       setAgents(ar.data.agents || []);
       setActivity(actr.data.logs || []);
       setSparksCatalog(sr.data.sparks || []);
+      setRecap(rcr.data);
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
@@ -461,6 +539,9 @@ export default function HomePage() {
           ))}
         </div>
         )}
+
+        {/* ── Today's Recap — plain-English briefing + real problems to fix ──── */}
+        <DailyRecapSection recap={recap} navigate={navigate} />
 
         {/* ── Running Now module ──────────────────────────────────────────────── */}
         <RunningNowModule runningAgents={runningAgents} agents={agents} navigate={navigate} />

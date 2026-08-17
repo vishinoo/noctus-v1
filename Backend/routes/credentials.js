@@ -11,6 +11,7 @@
 
 import { Router } from 'express';
 import nodemailer from 'nodemailer';
+import Stripe from 'stripe';
 import { WebClient as SlackClient } from '@slack/web-api';
 import { verifyToken } from '../middleware/auth.js';
 import { storeCredential, getConnectedBindings, deleteCredential } from '../data/credentials.js';
@@ -60,6 +61,7 @@ export const credentialRoutes = Router();
 //   review_platforms:   { googlePlaceId, yelpBusinessId, apiKey }
 //   hr_system:          { apiKey, platform }
 //   accounting:         { accessToken, platform }
+//   stripe:             { secretKey }  (the user's own Stripe account, for the stripe_payment trigger — separate from platform billing)
 
 credentialRoutes.post('/:bindingKey', verifyToken, async (req, res) => {
   try {
@@ -165,6 +167,10 @@ function validateCredential(bindingKey, data) {
       }
       break;
     }
+    case 'stripe':
+      if (!data.secretKey) return 'Stripe secret key is required.';
+      if (!/^(sk|rk)_(test|live)_/.test(data.secretKey)) return 'That doesn\'t look like a Stripe secret or restricted key (should start with sk_ or rk_).';
+      break;
   }
   return null;
 }
@@ -221,6 +227,11 @@ async function testCredential(bindingKey, data) {
           headers: { Authorization: `Bearer ${data.accessToken}` },
         });
         if (!r.ok) throw new Error('Could not access spreadsheet — check token and ID');
+        return { ok: true };
+      }
+      case 'stripe': {
+        const stripe = new Stripe(data.secretKey);
+        await stripe.balance.retrieve();
         return { ok: true };
       }
       default:

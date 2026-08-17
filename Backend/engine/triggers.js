@@ -16,9 +16,14 @@ import { Router } from 'express';
 import cron from 'node-cron';
 import crypto from 'crypto';
 import twilio from 'twilio';
+import Stripe from 'stripe';
+import axios from 'axios';
+import { google } from 'googleapis';
 import { getUserByTwilioNumber, getActiveAgentsByTriggerType, getUserAgents } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
+import { readMemory, writeMemory } from '../data/memory.js';
 import { runAgentWorkflow } from './executor.js';
+import { buildSheetsAuth, extractSpreadsheetId } from './integrations.js';
 import { safeErrorMessage } from '../lib/errors.js';
 
 // ── Shopify HMAC verification ─────────────────────────────────────────────────
@@ -51,7 +56,7 @@ function verifyTelnyxSignature(req) {
 }
 
 // ── Inbound-email shared-secret verification ──────────────────────────────────
-// This endpoint fans out to every active email_inbound agent across every
+// This endpoint fans out to every active email_received agent across every
 // tenant (see below) — unlike the Telnyx check above, there's no safe
 // "skip if unconfigured" fallback here, since an un-configured secret would
 // mean anyone on the internet can fire every tenant's automation with
@@ -175,7 +180,7 @@ triggerRoutes.post('/twilio/sms', async (req, res) => {
       if (a.status !== 'active') return false;
       const triggerNode = a.workflow?.nodes?.find(n => n.type === 'trigger');
       if (!triggerNode) return false;
-      return triggerNode.triggerType === 'sms'
+      return triggerNode.triggerType === 'inbound_message'
         || (!triggerNode.triggerType && triggerNode.label.toLowerCase().includes('sms'));
     });
 
@@ -266,7 +271,7 @@ triggerRoutes.post('/telnyx/sms', async (req, res) => {
       if (a.status !== 'active') return false;
       const triggerNode = a.workflow?.nodes?.find(n => n.type === 'trigger');
       if (!triggerNode) return false;
-      return triggerNode.triggerType === 'sms'
+      return triggerNode.triggerType === 'inbound_message'
         || (!triggerNode.triggerType && triggerNode.label.toLowerCase().includes('sms'));
     });
 
@@ -371,7 +376,9 @@ triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
 // ---- INBOUND EMAIL WEBHOOK ----
 // Accepts parsed email from Mailgun, SendGrid, Postmark, or any provider that POSTs to a URL.
 // Configure your provider's inbound routing to POST to: /triggers/email/inbound
-// Agents opt-in by setting triggerType: 'email_inbound' on their trigger node.
+// Agents opt-in by setting triggerType: 'email_received' on their trigger node
+// (the value the Node Editor's "Email received (Gmail)" option and every
+// built-in email-triggered agent template actually use).
 
 triggerRoutes.post('/email/inbound', async (req, res) => {
   if (!verifyEmailInboundSecret(req)) return res.sendStatus(403);
@@ -387,7 +394,7 @@ triggerRoutes.post('/email/inbound', async (req, res) => {
   if (!from) return;
 
   try {
-    const agents = await getActiveAgentsByTriggerType('email_inbound');
+    const agents = await getActiveAgentsByTriggerType('email_received');
     const payload = {
       from, to, subject, body, html,
       text: body,              // alias so {{text}} works in script nodes
@@ -462,7 +469,16 @@ export function startCronTriggers() {
     firedAt: new Date().toISOString(),
   }));
 
-  console.log('[triggers] Cron jobs registered: hourly, daily (8am/9am/10am), weekly (Mon 8am), midweek (Wed 8am), monthly (1st 9am)');
+  // Every 10 minutes: poll for events with no native push webhook —
+  // Sheets row additions, Stripe payments, HubSpot deal/contact changes.
+  cron.schedule('*/10 * * * *', () => {
+    pollSheetsRowAdded().catch(err => console.error('[triggers/poll] Sheets poller crashed:', err.message));
+    pollStripePayments().catch(err => console.error('[triggers/poll] Stripe poller crashed:', err.message));
+    pollHubspotDeals().catch(err => console.error('[triggers/poll] HubSpot deal poller crashed:', err.message));
+    pollHubspotContacts().catch(err => console.error('[triggers/poll] HubSpot contact poller crashed:', err.message));
+  });
+
+  console.log('[triggers] Cron jobs registered: hourly, daily (8am/9am/10am), weekly (Mon 8am), midweek (Wed 8am), monthly (1st 9am), event poller (every 10min)');
 }
 
 async function fireCronTrigger(triggerType, payload) {
@@ -483,5 +499,184 @@ async function fireCronTrigger(triggerType, payload) {
     }
   } catch (err) {
     console.error(`[triggers] Cron trigger "${triggerType}" error:`, err.message);
+  }
+}
+
+// ---- EVENT POLLERS ----
+// For services with no inbound webhook wired up (or, for Stripe, no
+// per-user public endpoint to register one against), poll on the shared
+// 10-minute tick above instead. Each agent's own "have I seen this before"
+// bookmark lives in its existing per-instance memory store — no new tables —
+// under a `__poll:<triggerType>` key so it can't collide with a user's own
+// memory-node keys. On an agent's first poll, the bookmark is seeded to
+// "now" rather than firing for that connection's entire history at once.
+
+async function pollSheetsRowAdded() {
+  const agents = await getActiveAgentsByTriggerType('sheets_row_added');
+  if (!agents.length) return;
+
+  const getCreds = credentialsCache();
+  for (const agent of agents) {
+    try {
+      const credentials = await getCreds(agent.uid);
+      const creds = credentials.sheets || credentials.crm || credentials.data_sources;
+      if (!creds?.serviceAccountKey && !creds?.accessToken) continue;
+
+      const triggerNode = agent.workflow?.nodes?.find(n => n.type === 'trigger');
+      const spreadsheetId = extractSpreadsheetId(creds.spreadsheetId || triggerNode?.config?.spreadsheetId || triggerNode?.config?.sheetId);
+      if (!spreadsheetId) continue;
+      const sheetName = triggerNode?.config?.sheetTab || triggerNode?.config?.sheetName || 'Sheet1';
+
+      const sheets = google.sheets({ version: 'v4', auth: buildSheetsAuth(creds) });
+      const resp = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${sheetName}!A:Z` });
+      const rows = resp.data.values || [];
+      const rowCount = rows.length;
+
+      const state = await readMemory(agent.instanceId, '__poll:sheets_row_added');
+      const lastCount = state?.value?.rowCount ?? rowCount; // first poll — baseline, don't fire for existing rows
+
+      if (rowCount > lastCount) {
+        const headers = rows[0] || [];
+        const newRows = rows.slice(lastCount).map(r => Object.fromEntries(headers.map((h, i) => [h || `col${i + 1}`, r[i] ?? ''])));
+        const payload = { newRows, addedCount: rowCount - lastCount, rowCount, sheetName };
+        runAgentWorkflow(agent, payload, credentials).catch(err =>
+          console.error(`[triggers/poll] Sheets agent ${agent.instanceId} failed:`, err.message)
+        );
+      }
+
+      await writeMemory(agent.instanceId, '__poll:sheets_row_added', { rowCount, checkedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error(`[triggers/poll] Sheets poll failed for agent ${agent.instanceId}:`, err.message);
+    }
+  }
+}
+
+async function pollStripePayments() {
+  const agents = await getActiveAgentsByTriggerType('stripe_payment');
+  if (!agents.length) return;
+
+  const getCreds = credentialsCache();
+  for (const agent of agents) {
+    try {
+      const credentials = await getCreds(agent.uid);
+      const creds = credentials.stripe;
+      if (!creds?.secretKey) continue;
+
+      const stripe = new Stripe(creds.secretKey);
+      const state = await readMemory(agent.instanceId, '__poll:stripe_payment');
+      const sinceTs = state?.value?.lastSeenCreated ?? Math.floor(Date.now() / 1000); // baseline — skip pre-connection history
+
+      const charges = await stripe.charges.list({ limit: 20, created: { gt: sinceTs } });
+      const succeeded = charges.data.filter(c => c.status === 'succeeded').sort((a, b) => a.created - b.created);
+
+      let maxSeen = sinceTs;
+      for (const charge of succeeded) {
+        maxSeen = Math.max(maxSeen, charge.created);
+        const payload = {
+          chargeId:      charge.id,
+          amount:        charge.amount / 100,
+          currency:      charge.currency,
+          customerEmail: charge.billing_details?.email || charge.receipt_email || '',
+          customerName:  charge.billing_details?.name || '',
+          paidAt:        new Date(charge.created * 1000).toISOString(),
+        };
+        runAgentWorkflow(agent, payload, credentials).catch(err =>
+          console.error(`[triggers/poll] Stripe agent ${agent.instanceId} failed:`, err.message)
+        );
+      }
+
+      await writeMemory(agent.instanceId, '__poll:stripe_payment', { lastSeenCreated: maxSeen, checkedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error(`[triggers/poll] Stripe poll failed for agent ${agent.instanceId}:`, err.message);
+    }
+  }
+}
+
+async function pollHubspotDeals() {
+  const agents = await getActiveAgentsByTriggerType('hubspot_deal_changed');
+  if (!agents.length) return;
+
+  const getCreds = credentialsCache();
+  for (const agent of agents) {
+    try {
+      const credentials = await getCreds(agent.uid);
+      const token = credentials.crm?.accessToken || credentials.crm?.apiKey;
+      if (!token) continue;
+
+      const state = await readMemory(agent.instanceId, '__poll:hubspot_deal_changed');
+      const lastCheckedAt = state?.value?.lastCheckedAt || new Date().toISOString(); // baseline
+
+      const resp = await axios.post(
+        'https://api.hubapi.com/crm/v3/objects/deals/search',
+        {
+          filterGroups: [{ filters: [{ propertyName: 'hs_lastmodifieddate', operator: 'GT', value: new Date(lastCheckedAt).getTime() }] }],
+          sorts: [{ propertyName: 'hs_lastmodifieddate', direction: 'DESCENDING' }],
+          properties: ['dealname', 'amount', 'dealstage', 'pipeline', 'hs_lastmodifieddate'],
+          limit: 20,
+        },
+        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+      );
+
+      for (const deal of resp.data?.results || []) {
+        const payload = {
+          dealId:   deal.id,
+          dealName: deal.properties?.dealname || '',
+          amount:   deal.properties?.amount || 0,
+          stage:    deal.properties?.dealstage || '',
+          pipeline: deal.properties?.pipeline || '',
+        };
+        runAgentWorkflow(agent, payload, credentials).catch(err =>
+          console.error(`[triggers/poll] HubSpot deal agent ${agent.instanceId} failed:`, err.message)
+        );
+      }
+
+      await writeMemory(agent.instanceId, '__poll:hubspot_deal_changed', { lastCheckedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error(`[triggers/poll] HubSpot deal poll failed for agent ${agent.instanceId}:`, err.message);
+    }
+  }
+}
+
+async function pollHubspotContacts() {
+  const agents = await getActiveAgentsByTriggerType('new_contact_added');
+  if (!agents.length) return;
+
+  const getCreds = credentialsCache();
+  for (const agent of agents) {
+    try {
+      const credentials = await getCreds(agent.uid);
+      const token = credentials.crm?.accessToken || credentials.crm?.apiKey;
+      if (!token) continue;
+
+      const state = await readMemory(agent.instanceId, '__poll:new_contact_added');
+      const lastCheckedAt = state?.value?.lastCheckedAt || new Date().toISOString(); // baseline
+
+      const resp = await axios.post(
+        'https://api.hubapi.com/crm/v3/objects/contacts/search',
+        {
+          filterGroups: [{ filters: [{ propertyName: 'createdate', operator: 'GT', value: new Date(lastCheckedAt).getTime() }] }],
+          sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
+          properties: ['email', 'firstname', 'lastname', 'phone', 'createdate'],
+          limit: 20,
+        },
+        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+      );
+
+      for (const contact of resp.data?.results || []) {
+        const payload = {
+          contactId: contact.id,
+          email:     contact.properties?.email || '',
+          name:      [contact.properties?.firstname, contact.properties?.lastname].filter(Boolean).join(' '),
+          phone:     contact.properties?.phone || '',
+        };
+        runAgentWorkflow(agent, payload, credentials).catch(err =>
+          console.error(`[triggers/poll] HubSpot contact agent ${agent.instanceId} failed:`, err.message)
+        );
+      }
+
+      await writeMemory(agent.instanceId, '__poll:new_contact_added', { lastCheckedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error(`[triggers/poll] HubSpot contact poll failed for agent ${agent.instanceId}:`, err.message);
+    }
   }
 }

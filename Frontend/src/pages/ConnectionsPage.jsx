@@ -60,6 +60,13 @@ const QuickBooksIcon = () => (
   </svg>
 );
 
+const StripeIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <rect width="24" height="24" rx="4" fill="#635BFF"/>
+    <path d="M11.05 9.87c0-.68.56-.94 1.48-.94 1.32 0 3 .4 4.32 1.11V6.24c-1.44-.57-2.87-.8-4.32-.8-3.53 0-5.88 1.84-5.88 4.92 0 4.8 6.62 4.03 6.62 6.1 0 .8-.7 1.06-1.68 1.06-1.44 0-3.3-.6-4.76-1.4v3.85c1.62.7 3.26 1 4.76 1 3.62 0 6.1-1.79 6.1-4.9 0-5.18-6.64-4.26-6.64-6.2z" fill="white"/>
+  </svg>
+);
+
 const RSSIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
     <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19.01 7.38 20 6.18 20C4.98 20 4 19.01 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z" fill="#F26522"/>
@@ -195,6 +202,15 @@ const INTEGRATIONS = [
     oauthOnly: true,
     desc: 'Pull financial data for AI-powered forecasting and bookkeeping.',
     fields: [],
+  },
+  {
+    key: 'stripe',
+    label: 'Stripe',
+    icon: StripeIcon,
+    desc: 'Fire agents automatically when a payment comes in on your own Stripe account.',
+    fields: [
+      { name: 'secretKey', label: 'Secret or restricted key', placeholder: 'sk_live_… or rk_live_…', type: 'password' },
+    ],
   },
   {
     key: 'knowledge_base',
@@ -448,12 +464,6 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.4 }}>
             {isConnected && int.sublabel ? int.sublabel : int.desc}
           </div>
-          {int.isGoogle && !isConnected && (
-            <div style={{ fontSize: 10, color: 'rgba(91,138,255,0.75)', lineHeight: 1.5, marginTop: 5, display: 'flex', gap: 5, alignItems: 'flex-start' }}>
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1.5 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              <span>Signed in with Google already? That only logs you in — Google keeps sign-in and app permissions separate, so this is a one-time extra step to let agents actually send email and manage your calendar/sheets.</span>
-            </div>
-          )}
         </div>
 
         {/* Actions */}
