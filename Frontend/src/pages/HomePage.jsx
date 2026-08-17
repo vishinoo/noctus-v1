@@ -21,7 +21,21 @@ const T = {
   amber:   '#f59e0b',
   purple:  '#8b5cf6',
   font:    "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+  // Glass card surface — translucent gradient + soft top-edge glint instead of
+  // flat T.card, meant to sit over the nebula bg below so there's something
+  // real for the blur to reveal.
+  glass:     'linear-gradient(165deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))',
+  glassLine: 'rgba(255,255,255,0.09)',
+  glint:     'inset 0 1px 0 rgba(255,255,255,0.07), 0 16px 40px rgba(0,0,0,0.35)',
 };
+
+// Page-wide nebula backdrop, same visual language as the marketing site —
+// applied once behind everything so every glass card has real depth to blur.
+const BG_GRADIENT =
+  'radial-gradient(1000px 560px at 14% -10%, rgba(91,109,240,0.10), transparent 60%),' +
+  'radial-gradient(800px 500px at 88% 0%, rgba(139,92,246,0.08), transparent 58%),' +
+  'radial-gradient(1000px 600px at 50% 115%, rgba(56,70,180,0.07), transparent 60%),' +
+  '#000';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatRelative(iso) {
@@ -57,7 +71,7 @@ function smoothPath(pts) {
 }
 
 // ── Area / Line chart — real data, 0-baseline ─────────────────────────────────
-function AreaChart({ data, color = T.blue, gradId = 'ag1', H = 90, showDots = false }) {
+function AreaChart({ data, labels, color = T.blue, gradId = 'ag1', H = 90, showDots = false }) {
   const W = 400;
   const pad = { t: 8, r: 8, b: 4, l: 8 };
   const max = Math.max(...data, 1);
@@ -70,75 +84,65 @@ function AreaChart({ data, color = T.blue, gradId = 'ag1', H = 90, showDots = fa
     ? `${linePath} L ${pts[pts.length - 1][0]} ${H} L ${pts[0][0]} ${H} Z`
     : '';
   const isEmpty = data.every(v => v === 0);
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
-      style={{ width: '100%', height: H, display: 'block' }}>
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={isEmpty ? 0 : 0.3} />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {!isEmpty && (
-        <>
-          <path d={areaPath} fill={`url(#${gradId})`} />
-          <path d={linePath} fill="none" stroke={color} strokeWidth="2"
-            strokeLinejoin="round" strokeLinecap="round" />
-          {showDots && pts.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r="3" fill={color} />
-          ))}
-        </>
-      )}
-      {isEmpty && (
-        <line x1={pad.l} y1={H - pad.b} x2={W - pad.r} y2={H - pad.b}
-          stroke={color} strokeWidth="1.5" strokeOpacity="0.2" strokeDasharray="4 4" />
-      )}
-    </svg>
-  );
-}
-
-// ── Bar chart — gradient bars, rounded tops ───────────────────────────────────
-function GradBarChart({ data, labels, color = T.blue, accentLast = true }) {
-  const H = 100, barGap = 4;
-  const max = Math.max(...data, 1);
-  const n = data.length;
-  const barW = (100 / n) - barGap / n;
+  const last = pts[pts.length - 1];
+  // Faint reference gridlines — quartered, not a full grid, so the line stays the focus.
+  const gridYs = [0.25, 0.5, 0.75].map(f => pad.t + f * (H - pad.t - pad.b));
 
   return (
     <div style={{ width: '100%' }}>
-      <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none"
-        style={{ width: '100%', height: H, display: 'block' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
+        style={{ width: '100%', height: H, display: 'block', overflow: 'visible' }}>
         <defs>
-          <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.9" />
-            <stop offset="100%" stopColor={color} stopOpacity="0.25" />
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={isEmpty ? 0 : 0.32} />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="barGradDim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.35" />
-            <stop offset="100%" stopColor={color} stopOpacity="0.08" />
-          </linearGradient>
+          <filter id={`${gradId}-glow`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" /><feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
-        {data.map((v, i) => {
-          const h = Math.max((v / max) * (H - 4), v > 0 ? 3 : 0);
-          const x = i * (100 / n) + barGap / 2;
-          const isLast = i === n - 1;
-          return (
-            <rect key={i}
-              x={x} y={H - h} width={barW} height={h} rx="2"
-              fill={accentLast && isLast ? 'url(#barGrad)' : 'url(#barGradDim)'}
-            />
-          );
-        })}
-      </svg>
-      <div style={{ display: 'flex', marginTop: 4 }}>
-        {labels.map((l, i) => (
-          <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 9,
-            fontWeight: i === labels.length - 1 ? 600 : 400, color: i === labels.length - 1 ? T.blue : T.sub }}>
-            {l}
-          </div>
+
+        {gridYs.map((y, i) => (
+          <line key={i} x1={pad.l} y1={y} x2={W - pad.r} y2={y}
+            stroke="rgba(255,255,255,0.05)" strokeWidth="1" strokeDasharray="3 4" />
         ))}
-      </div>
+
+        {!isEmpty && (
+          <>
+            <path d={areaPath} fill={`url(#${gradId})`} />
+            <path d={linePath} fill="none" stroke={color} strokeWidth="2"
+              strokeLinejoin="round" strokeLinecap="round" filter={`url(#${gradId}-glow)`} opacity="0.55" />
+            <path d={linePath} fill="none" stroke={color} strokeWidth="2"
+              strokeLinejoin="round" strokeLinecap="round" />
+            {showDots && pts.map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="2.5" fill={color} fillOpacity={i === pts.length - 1 ? 1 : 0.4} />
+            ))}
+            {last && (
+              <>
+                <circle cx={last[0]} cy={last[1]} r="7" fill={color} fillOpacity="0.18" />
+                <circle cx={last[0]} cy={last[1]} r="3" fill={color} stroke={T.bg} strokeWidth="1.5" />
+              </>
+            )}
+          </>
+        )}
+        {isEmpty && (
+          <line x1={pad.l} y1={H - pad.b} x2={W - pad.r} y2={H - pad.b}
+            stroke={color} strokeWidth="1.5" strokeOpacity="0.2" strokeDasharray="4 4" />
+        )}
+      </svg>
+      {labels && (
+        <div style={{ display: 'flex', marginTop: 4 }}>
+          {labels.map((l, i) => (
+            <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 9,
+              fontWeight: i === labels.length - 1 ? 600 : 400, color: i === labels.length - 1 ? color : T.sub }}>
+              {l}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -338,12 +342,12 @@ export default function HomePage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden',
-      background: T.bg, fontFamily: T.font }}>
+      background: BG_GRADIENT, fontFamily: T.font }}>
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '13px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0,
-        background: T.card }}>
+        background: 'rgba(10,10,10,0.6)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: T.text }}>
             {greeting}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
@@ -427,12 +431,13 @@ export default function HomePage() {
             },
           ].map((k, i) => (
             <div key={i} style={{
-              background: T.card, border: `1px solid ${T.border}`, borderRadius: 14,
+              background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+              border: `1px solid ${T.glassLine}`, borderRadius: 14,
               padding: '16px 16px 12px', position: 'relative', overflow: 'hidden',
-              cursor: 'default', transition: 'border-color 0.2s',
+              cursor: 'default', transition: 'border-color 0.2s', boxShadow: T.glint,
             }}
               onMouseOver={e => e.currentTarget.style.borderColor = k.color + '55'}
-              onMouseOut={e => e.currentTarget.style.borderColor = T.border}
+              onMouseOut={e => e.currentTarget.style.borderColor = T.glassLine}
             >
               {/* Glow */}
               <div style={{ position: 'absolute', top: -20, right: -20, width: 80, height: 80,
@@ -467,13 +472,15 @@ export default function HomePage() {
         <RunningNowModule runningAgents={runningAgents} agents={agents} navigate={navigate} />
 
         {/* ── Main row: insights card + execution chart ─────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 12, minHeight: 200, flexShrink: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2.3fr)', gap: 12, height: 260, flexShrink: 0 }}>
 
           {/* AI Insights card */}
           <div style={{
-            background: `radial-gradient(ellipse at top left, rgba(91,138,255,0.18) 0%, ${T.card} 65%)`,
-            border: `1px solid ${T.border}`, borderRadius: 14, padding: '18px 18px 14px',
+            background: `radial-gradient(ellipse at top left, rgba(91,138,255,0.16) 0%, transparent 65%), ${T.glass}`,
+            backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 14px',
             display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden',
+            boxShadow: T.glint,
           }}>
             {/* Grid texture overlay */}
             <div style={{ position: 'absolute', inset: 0, opacity: 0.04, pointerEvents: 'none',
@@ -538,8 +545,9 @@ export default function HomePage() {
           </div>
 
           {/* Executions chart */}
-          <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '18px 18px 12px',
-            display: 'flex', flexDirection: 'column' }}>
+          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 12px',
+            display: 'flex', flexDirection: 'column', boxShadow: T.glint }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Executions</div>
@@ -552,8 +560,8 @@ export default function HomePage() {
                 <div style={{ fontSize: 10, color: T.sub }}>total runs</div>
               </div>
             </div>
-            <div style={{ flex: 1 }}>
-              <GradBarChart data={execsByDay} labels={dayLabels} color={T.blue} />
+            <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end' }}>
+              <AreaChart data={execsByDay} labels={dayLabels} color={T.blue} H={150} showDots />
             </div>
             {/* Bottom stats */}
             <div style={{ display: 'flex', gap: 16, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
@@ -571,8 +579,14 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* ── Bottom row: agent health + activity feed + success gauge ─────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)', gap: 12, minHeight: 200, flexShrink: 0 }}>
+        {/* ── Bottom row: agent health + activity feed + success gauge ─────────
+             Fixed height (not minHeight) is load-bearing here — the two list
+             panels rely on flex:1 + overflowY:auto internally to cap their own
+             growth, but that chain only engages once there's a definite height
+             to constrain against. Without it they grow with content (more
+             workers, more log entries) and drag the success-rate card's
+             space-between layout into a tall, gappy mess along with them. ── */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)', gap: 12, height: 320, flexShrink: 0 }}>
 
           {/* Your Workers — spark groups */}
           <SparkWorkersPanel
@@ -583,8 +597,9 @@ export default function HomePage() {
           />
 
           {/* Success rate gauge */}
-          <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '16px 18px',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
             <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Success Rate</span>
             </div>
@@ -603,7 +618,8 @@ export default function HomePage() {
           </div>
 
           {/* Activity feed */}
-          <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '16px 18px',
+          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
             display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10, flexShrink: 0 }}>Activity</div>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -727,7 +743,9 @@ function SparkWorkersPanel({ sparkGroups, ungroupedAgents, sparksCatalog, naviga
   const hasWorkers = sparkIds.length > 0 || ungroupedAgents.length > 0;
 
   return (
-    <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: '16px 18px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+      border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
+      display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink: 0 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Your Workers</span>
         <button onClick={() => navigate('/my-agents')}
