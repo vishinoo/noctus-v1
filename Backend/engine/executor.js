@@ -141,12 +141,18 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
 
     const deadline = startedAt + EXECUTION_TIMEOUT_MS;
 
+    // Nodes downstream of a 'loop' node are executed once per item *inside*
+    // that loop's own handling below, not again here on the outer pass.
+    const loopHandledIds = new Set();
+
     for (const node of order) {
       // Hard deadline — stop launching new steps after timeout
       if (Date.now() > deadline) {
         stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'execution timed out' });
         continue;
       }
+      if (loopHandledIds.has(node.id)) continue; // logged from inside the loop's own step already
+
       // Skip nodes not reachable from the trigger on the active branch
       if (!isNodeReachable(node.id, nodes, edges, activeBranch)) {
         stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'branch not taken' });
@@ -154,56 +160,56 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
       }
 
       const stepStart = Date.now();
-      try {
-        let output;
 
-        if (node.type === 'trigger') {
-          // Trigger node just passes through the payload
-          output = { ...triggerPayload };
-        } else if (node.type === 'ai') {
-          // Merge config promptType into node so integrations.js can read it
-          const aiNode = { ...node, promptType: node.promptType ?? node.config?.promptType };
-          output = await runAiNode(aiNode, context, credentials);
-          const structured = extractJsonFields(output.text);
-          if (structured) output = { ...output, ...structured };
-        } else if (node.type === 'condition') {
-          // Merge config conditionType into node so evaluateCondition can read it
-          const condNode = { ...node, conditionType: node.conditionType ?? node.config?.conditionType };
-          const chosen = evaluateCondition(condNode, context);
-          output = { chosen };
-          activeBranch.set(condNode.id, chosen);
-        } else if (node.type === 'action') {
-          output = await dispatchAction(node, context, credentials);
-        } else if (node.type === 'loop') {
-          // Resolve the target collection from context
-          const overKey = node.config?.over;
-          let items = [];
-          if (overKey) {
-            const src = context[overKey] ?? context.triggerPayload?.[overKey];
-            if (Array.isArray(src)) items = src;
-            else if (src && typeof src === 'object') {
-              const found = Object.values(src).find(v => Array.isArray(v));
-              if (found) items = found;
-            }
-          }
-          if (!items.length) {
-            // Auto-detect: find first array in recent node outputs
-            for (const key of Object.keys(context)) {
-              if (key === 'triggerPayload' || key.startsWith('__')) continue;
-              const v = context[key];
-              if (Array.isArray(v)) { items = v; break; }
-              if (v && typeof v === 'object') {
-                const found = Object.values(v).find(x => Array.isArray(x) && x.length);
-                if (found) { items = found; break; }
+      // A 'loop' node re-runs everything downstream of it once per item in the
+      // resolved collection (e.g. once per new Google Sheets row, once per
+      // uploaded contact) — not just a single pass that exposes the first item.
+      if (node.type === 'loop') {
+        try {
+          const { items, cap } = resolveLoopItems(node, context);
+          const bodyIds = computeLoopBody(node.id, adjacency);
+          bodyIds.forEach(id => loopHandledIds.add(id));
+          const bodyNodes = order.filter(n => bodyIds.has(n.id));
+
+          let succeeded = 0, failed = 0;
+          const iterations = [];
+          for (const item of items.slice(0, cap)) {
+            if (Date.now() > deadline) break;
+            const iterContext = { ...context, current: item, triggerPayload: { ...context.triggerPayload, ...(item && typeof item === 'object' ? item : {}) } };
+            const iterActiveBranch = new Map(activeBranch);
+            const iterSteps = [];
+            let iterOk = true;
+            for (const bodyNode of bodyNodes) {
+              if (!isNodeReachable(bodyNode.id, nodes, edges, iterActiveBranch)) {
+                iterSteps.push({ nodeId: bodyNode.id, label: bodyNode.label, status: 'skipped', reason: 'branch not taken' });
+                continue;
+              }
+              try {
+                const out = await executeNode(bodyNode, iterContext, credentials, iterActiveBranch);
+                iterContext[bodyNode.id] = out;
+                iterSteps.push({ nodeId: bodyNode.id, label: bodyNode.label, type: bodyNode.type, status: 'success', output: sanitizeOutput(out) });
+              } catch (err) {
+                iterSteps.push({ nodeId: bodyNode.id, label: bodyNode.label, type: bodyNode.type, status: 'error', error: err.message });
+                iterOk = false;
               }
             }
+            iterOk ? succeeded++ : failed++;
+            // Cap logged iteration detail so a 200-row sheet doesn't bloat the execution log —
+            // the loop still actually runs every item above, this only limits what's recorded.
+            if (iterations.length < 25) iterations.push({ item: sanitizeOutput(item), steps: iterSteps, success: iterOk });
           }
-          const cap = Math.min(items.length, node.config?.maxIterations ?? 20);
-          output = { items: items.slice(0, cap), count: cap, current: items[0] ?? null, loopActive: cap > 0 };
-        } else {
-          output = { skipped: true, reason: `Unknown node type: ${node.type}` };
-        }
 
+          const output = { items: items.slice(0, cap), count: cap, succeeded, failed, iterations };
+          context[node.id] = output;
+          stepLogs.push({ nodeId: node.id, label: node.label, type: 'loop', status: 'success', duration: Date.now() - stepStart, output: sanitizeOutput(output) });
+        } catch (err) {
+          stepLogs.push({ nodeId: node.id, label: node.label, type: 'loop', status: 'error', error: err.message, duration: Date.now() - stepStart });
+        }
+        continue;
+      }
+
+      try {
+        const output = await executeNode(node, context, credentials, activeBranch);
         context[node.id] = output;
         stepLogs.push({
           nodeId: node.id,
@@ -437,6 +443,81 @@ function validateConnectivity(nodes, edges) {
       `${disconnected.length} node${disconnected.length > 1 ? 's are' : ' is'} not connected to the workflow: ${names}. Wire up all nodes before running.`
     );
   }
+}
+
+// Dispatches a single node by type — shared by the main execution pass and by
+// a loop node's per-item iteration (see 'loop' handling in runAgentWorkflow).
+// A nested loop (a 'loop' node found inside another loop's body) is not itself
+// re-iterated here — it just reports its collection info, same as this engine's
+// original single-pass behavior — real per-item repetition only happens for a
+// loop encountered on the outer pass, which is the only case that matters in
+// practice today (nobody nests loops yet, and this keeps recursion bounded).
+async function executeNode(node, context, credentials, activeBranch) {
+  if (node.type === 'trigger') {
+    return { ...context.triggerPayload };
+  } else if (node.type === 'ai') {
+    const aiNode = { ...node, promptType: node.promptType ?? node.config?.promptType };
+    let output = await runAiNode(aiNode, context, credentials);
+    const structured = extractJsonFields(output.text);
+    if (structured) output = { ...output, ...structured };
+    return output;
+  } else if (node.type === 'condition') {
+    const condNode = { ...node, conditionType: node.conditionType ?? node.config?.conditionType };
+    const chosen = await evaluateCondition(condNode, context);
+    activeBranch.set(condNode.id, chosen);
+    return { chosen };
+  } else if (node.type === 'action') {
+    return dispatchAction(node, context, credentials);
+  } else if (node.type === 'loop') {
+    const { items, cap } = resolveLoopItems(node, context);
+    return { items: items.slice(0, cap), count: cap, current: items[0] ?? null, loopActive: cap > 0 };
+  }
+  return { skipped: true, reason: `Unknown node type: ${node.type}` };
+}
+
+// Resolves the collection a 'loop' node iterates over — either the array at
+// config.over (checked on context directly, then on the trigger payload), or
+// (if unset / not found) the first array-valued field anywhere in the current
+// context, so a loop dropped right after a Sheets/list trigger works with zero
+// configuration.
+function resolveLoopItems(node, context) {
+  const overKey = node.config?.over;
+  let items = [];
+  if (overKey) {
+    const src = context[overKey] ?? context.triggerPayload?.[overKey];
+    if (Array.isArray(src)) items = src;
+    else if (src && typeof src === 'object') {
+      const found = Object.values(src).find(v => Array.isArray(v));
+      if (found) items = found;
+    }
+  }
+  if (!items.length) {
+    for (const key of Object.keys(context)) {
+      if (key === 'triggerPayload' || key.startsWith('__')) continue;
+      const v = context[key];
+      if (Array.isArray(v)) { items = v; break; }
+      if (v && typeof v === 'object') {
+        const found = Object.values(v).find(x => Array.isArray(x) && x.length);
+        if (found) { items = found; break; }
+      }
+    }
+  }
+  const cap = Math.min(items.length, node.config?.maxIterations ?? 20);
+  return { items, cap };
+}
+
+// All nodes transitively downstream of a 'loop' node — these form its "body"
+// and get executed once per item instead of once on the outer pass.
+function computeLoopBody(loopNodeId, adjacency) {
+  const body = new Set();
+  const queue = [loopNodeId];
+  while (queue.length) {
+    const id = queue.shift();
+    for (const edge of (adjacency.get(id) || [])) {
+      if (!body.has(edge.to)) { body.add(edge.to); queue.push(edge.to); }
+    }
+  }
+  return body;
 }
 
 function buildAdjacency(nodes, edges) {

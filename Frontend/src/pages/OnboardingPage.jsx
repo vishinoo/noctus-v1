@@ -5,21 +5,7 @@ import { useStore } from '../lib/store.js';
 import toast from 'react-hot-toast';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { IntegrationIcon } from '../lib/integrationIcons.jsx';
-
-// ── Noctus logo mark (inline SVG — halo ring + stem) ──────────────────────────
-function NoctusLogoMark({ size = 24, color = '#fff' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
-      <path
-        fill={color}
-        fillRule="evenodd"
-        d="M50,13 C25,13 7,24 7,36 C7,48 25,59 50,59 C75,59 93,48 93,36 C93,24 75,13 50,13 Z
-           M50,26 C31,26 20,31 20,36 C20,41 31,46 50,46 C69,46 80,41 80,36 C80,31 69,26 50,26 Z"
-      />
-      <rect x="38" y="55" width="24" height="30" rx="2" fill={color} />
-    </svg>
-  );
-}
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 // ── Integration icon boxes for the tools step ─────────────────────────────────
 // notion and calendly don't have entries in integrationIcons.jsx — handled inline
@@ -109,17 +95,18 @@ function BuildingScreen() {
   }, []);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#050506', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center', width: 400, padding: 32 }}>
-        {/* Logo mark in a dark circle */}
-        <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#111', border: '1px solid #222', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
-          <NoctusLogoMark size={34} color="#fff" />
+    <div style={{ minHeight: '100vh', background: BG_GRADIENT, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <NightSky />
+      <div style={{ textAlign: 'center', width: 400, padding: 32, position: 'relative', zIndex: 1 }}>
+        {/* Logo mark in a glass circle */}
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
+          <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 8 }} />
         </div>
 
         <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: '#fff', margin: '0 0 8px' }}>Hiring your team</h2>
         <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: '0 0 32px' }}>Building your AI workers — they start immediately</p>
 
-        <div style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: 12, padding: 20, marginBottom: 24 }}>
+        <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
           {BRAIN_PHASES.map((p, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: i < BRAIN_PHASES.length - 1 ? '1px solid #111' : 'none' }}>
               <div style={{
@@ -161,14 +148,14 @@ function SparkStyleCard({ spark, selected, onClick }) {
     <div
       onClick={onClick}
       style={{
-        position: 'relative', background: '#0a0a0a', borderRadius: 14,
-        border: `1.5px solid ${selected ? '#fff' : '#1a1a1a'}`,
+        position: 'relative', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', borderRadius: 14,
+        border: `1.5px solid ${selected ? '#fff' : GT.glassLine}`,
         overflow: 'hidden', cursor: 'pointer',
         boxShadow: selected ? '0 0 0 1px #fff' : 'none',
         transition: 'all 0.2s', display: 'flex', flexDirection: 'column',
       }}
-      onMouseOver={e => { if (!selected) e.currentTarget.style.borderColor = '#2e2e2e'; }}
-      onMouseOut={e => { if (!selected) e.currentTarget.style.borderColor = '#1a1a1a'; }}
+      onMouseOver={e => { if (!selected) e.currentTarget.style.borderColor = GT.glassLineHover; }}
+      onMouseOut={e => { if (!selected) e.currentTarget.style.borderColor = GT.glassLine; }}
     >
       {/* Gradient header */}
       <div style={{ position: 'relative', height: 92, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
@@ -238,7 +225,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
 
       {/* Agent previews */}
       {agentPreviews.length > 0 && (
-        <div style={{ borderTop: '1px solid #111', padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ borderTop: `1px solid ${GT.glassLine}`, padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.2)', marginBottom: 2 }}>
             Agents included
           </div>
@@ -371,14 +358,15 @@ export default function OnboardingPage() {
   const sparks = brain?.sparks || [];
 
   return (
-    <div style={{ height: '100vh', background: '#050506', display: 'flex', overflow: 'hidden' }}>
+    <div style={{ height: '100vh', background: BG_GRADIENT, position: 'relative', display: 'flex', overflow: 'hidden' }}>
+      <NightSky />
 
       {/* ── LEFT PANEL ──────────────────────────────────────────────────────── */}
-      <div style={{ width: '40%', minWidth: 300, position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '40px 44px', overflow: 'hidden', background: '#050506', borderRight: '1px solid #111' }}>
+      <div style={{ width: '40%', minWidth: 300, position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '40px 44px', overflow: 'hidden', borderRight: `1px solid ${GT.glassLine}` }}>
 
         {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <NoctusLogoMark size={22} color="#fff" />
+          <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 22, height: 22, objectFit: 'contain', borderRadius: 5, flexShrink: 0 }} />
           <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'rgba(255,255,255,0.4)' }}>NOCTUS</span>
         </div>
 
@@ -465,7 +453,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* ── RIGHT PANEL ─────────────────────────────────────────────────────── */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', background: '#050506' }}>
+      <div style={{ flex: 1, position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: step === 0 ? 'center' : 'flex-start', padding: step === 0 ? '48px 40px' : '48px 40px 80px' }}>
           <div style={{ width: '100%', maxWidth: step === 1 ? 640 : 520 }}>
 
@@ -486,7 +474,7 @@ export default function OnboardingPage() {
                       placeholder="Alex"
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
                     />
@@ -498,7 +486,7 @@ export default function OnboardingPage() {
                       placeholder="Owner, CEO, Manager…"
                       value={role}
                       onChange={e => setRole(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
                     />
@@ -512,7 +500,7 @@ export default function OnboardingPage() {
                   placeholder="e.g. I want to start a plumbing company in Austin. Just me to start, doing drain clearing and water heater installs. I need my first 20 customers and a way to handle leads without missing calls."
                   style={{
                     width: '100%', boxSizing: 'border-box', minHeight: 140, marginBottom: 16,
-                    background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 14, padding: '16px', color: '#fff', fontSize: 13,
                     fontFamily: 'inherit', outline: 'none', resize: 'none', lineHeight: 1.7,
                     transition: 'border-color 0.2s',
@@ -649,7 +637,7 @@ export default function OnboardingPage() {
         .tool-tile  { display:flex; align-items:center; gap:8px; padding:10px 11px; border-radius:10px; cursor:pointer; font-family:inherit; transition:all 0.2s; animation:tileIn 0.3s cubic-bezier(0.16,1,0.3,1) both; }
         .cta-btn    { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px 20px; border-radius:12px; border:none; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; color:#000; background:#fff; transition:opacity 0.2s,transform 0.15s; }
         .cta-btn:hover:not(:disabled) { transform:translateY(-1px); opacity:0.92; }
-        .back-btn   { padding:13px 18px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.45); cursor:pointer; font-family:inherit; font-size:13px; font-weight:500; transition:all 0.15s; white-space:nowrap; }
+        .back-btn   { padding:13px 18px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:rgba(255,255,255,0.45); cursor:pointer; font-family:inherit; font-size:13px; font-weight:500; transition:all 0.15s; white-space:nowrap; }
         .back-btn:hover { border-color:rgba(255,255,255,0.2); color:rgba(255,255,255,0.8); }
         ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); border-radius:2px; }
       `}</style>

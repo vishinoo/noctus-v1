@@ -9,21 +9,21 @@
 <link rel="canonical" href="https://www.noctusai.org/"/>
 <meta name="theme-color" content="#050505"/>
 
-<link rel="icon" type="image/png" href="/Noctus_logo.png"/>
-<link rel="apple-touch-icon" href="/Noctus_logo.png"/>
+<link rel="icon" type="image/png" href="/noctus_star_512.png"/>
+<link rel="apple-touch-icon" href="/noctus_star_180.png"/>
 
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="Noctus"/>
 <meta property="og:title" content="Noctus — The AI Operating System for Your Business"/>
 <meta property="og:description" content="Describe your business. Noctus installs the AI workforce that runs it — automating sales, support, and operations."/>
 <meta property="og:url" content="https://www.noctusai.org/"/>
-<meta property="og:image" content="https://www.noctusai.org/Noctus_logo.png"/>
+<meta property="og:image" content="https://www.noctusai.org/noctusg_logo2_512.png"/>
 <meta property="og:locale" content="en_US"/>
 
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Noctus — The AI Operating System for Your Business"/>
 <meta name="twitter:description" content="Describe your business. Noctus installs the AI workforce that runs it — automating sales, support, and operations."/>
-<meta name="twitter:image" content="https://www.noctusai.org/Noctus_logo.png"/>
+<meta name="twitter:image" content="https://www.noctusai.org/noctusg_logo2_512.png"/>
 
 <script type="application/ld+json">
 {
@@ -34,7 +34,7 @@
       "@id": "https://www.noctusai.org/#organization",
       "name": "Noctus",
       "url": "https://www.noctusai.org/",
-      "logo": "https://www.noctusai.org/Noctus_logo.png",
+      "logo": "https://www.noctusai.org/noctusg_logo2_512.png",
       "description": "Noctus is the AI operating system for your business — describe your company and Noctus deploys the AI workforce that runs it."
     },
     {
@@ -113,7 +113,7 @@ nav.scrolled{background:rgba(5,5,5,0.8);backdrop-filter:blur(20px);-webkit-backd
 /* ============================================================
    HERO
 ============================================================ */
-.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(56px,8vh,96px) 24px 40px}
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(108px,14vh,150px) 24px 40px}
 .hero-c{position:relative;z-index:2;max-width:960px;display:flex;flex-direction:column;align-items:center}
 .hero-badge{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:var(--txt-2);padding:8px 18px;border-radius:30px;border:1px solid var(--line-2);background:rgba(255,255,255,0.03);margin-bottom:28px;opacity:0;animation:fu 0.7s cubic-bezier(0.2,0.8,0.3,1) 0.15s forwards}
 .hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(74,222,128,0.7);animation:pdot 2s infinite}
@@ -123,18 +123,6 @@ nav.scrolled{background:rgba(5,5,5,0.8);backdrop-filter:blur(20px);-webkit-backd
 .hl:nth-child(2){animation:fu 0.8s cubic-bezier(0.2,0.8,0.3,1) 0.55s forwards}
 .hero-sub{font-size:clamp(16px,1.7vw,19px);color:var(--txt-2);line-height:1.6;margin-bottom:32px;max-width:500px;opacity:0;animation:fu 0.7s ease 0.85s forwards}
 
-/* hero mark — the glass logo is the whole top of the page; the real nav
-   only slides in once you've scrolled past it (see GLASS SYSTEM below). */
-/* the mark is clamped against viewport HEIGHT as well as width (38vh ≈ 30vh
-   of mark once the 848:664 ratio is applied) — sized on width alone it pushed
-   the sub-head and scroll cue below the fold on a laptop screen. */
-.hero-mark{position:relative;width:min(400px,64vw,42vh);margin-bottom:clamp(12px,2.4vh,26px);opacity:0;animation:markIn 1.4s cubic-bezier(0.2,0.8,0.3,1) 0.12s forwards}
-.hero-mark img{position:relative;z-index:1;display:block;width:100%;height:auto;filter:drop-shadow(0 34px 80px rgba(88,106,178,0.30));animation:markFloat 9s ease-in-out infinite}
-.hero-mark .mglow{position:absolute;left:50%;top:36%;width:126%;height:118%;transform:translate(-50%,-50%);border-radius:50%;z-index:0;pointer-events:none;filter:blur(34px);
-  background:radial-gradient(ellipse at center,rgba(126,146,214,0.22),rgba(84,100,166,0.09) 46%,transparent 70%);animation:markPulse 7s ease-in-out infinite}
-@keyframes markIn{from{opacity:0;transform:translateY(28px) scale(0.94)}to{opacity:1;transform:none}}
-@keyframes markFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-@keyframes markPulse{0%,100%{opacity:0.72}50%{opacity:1}}
 .hero .hero-sub{margin-bottom:0}
 .hero .scroll-ind{margin-top:20px}
 .hero-cta{display:flex;align-items:center;gap:11px;flex-wrap:wrap;justify-content:center;margin-top:26px;opacity:0;animation:fu 0.7s ease 1.05s forwards}
@@ -144,6 +132,32 @@ nav.scrolled{background:rgba(5,5,5,0.8);backdrop-filter:blur(20px);-webkit-backd
 .hero-cta .p svg{width:14px;height:14px}
 .hero-cta .g{font-weight:600;color:var(--txt-2);border:1px solid var(--line-2)}
 .hero-cta .g:hover{transform:translateY(-1px);color:#fff}
+/* hero demo — a small glass "product" moment: a message types itself out,
+   Noctus thinks for a beat, then the agents it assigned check in one by one.
+   Fills the space the old hero mark used to own, but earns it — it's a
+   30-second pitch for what the product actually does, not a static image. */
+.hero-demo{position:relative;width:min(440px,88vw);margin:38px auto 0;opacity:0;animation:fu 0.8s cubic-bezier(0.2,0.8,0.3,1) 0.7s forwards}
+.hd-card{position:relative;border-radius:20px;border:1px solid var(--glass-line);background:var(--glass);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--glint-lg);padding:22px 22px 24px;text-align:left;min-height:158px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.hd-row{display:flex;align-items:flex-start;gap:11px}
+.hd-av{width:26px;height:26px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:1px}
+.hd-av.u{background:rgba(255,255,255,0.1);color:#fff;border:1px solid var(--glass-line)}
+.hd-av.a{background:linear-gradient(135deg,var(--g-blue),var(--g-violet));color:#fff;font-size:13px}
+.hd-bub{flex:1;font-size:13.5px;line-height:1.55;color:rgba(255,255,255,0.88);min-width:0}
+.hd-cursor{display:inline-block;width:2px;height:14px;background:rgba(255,255,255,0.8);margin-left:2px;vertical-align:-2px;animation:hdBlink 0.9s step-end infinite}
+@keyframes hdBlink{50%{opacity:0}}
+.hd-row.a{opacity:0;transform:translateY(4px);transition:opacity 0.45s ease,transform 0.45s ease}
+.hd-row.a.on{opacity:1;transform:translateY(0)}
+.hd-think{display:flex;gap:4px;padding-top:5px}
+.hd-think span{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.45);animation:hdBounce 1.2s ease-in-out infinite}
+.hd-think span:nth-child(2){animation-delay:0.15s}.hd-think span:nth-child(3){animation-delay:0.3s}
+@keyframes hdBounce{0%,60%,100%{transform:translateY(0);opacity:0.4}30%{transform:translateY(-4px);opacity:1}}
+.hd-agents{display:flex;flex-direction:column;gap:7px}
+.hd-agent{display:flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,0.75);opacity:0;transform:translateY(4px);transition:opacity 0.35s ease,transform 0.35s ease}
+.hd-agent.on{opacity:1;transform:translateY(0)}
+.hd-agent .dot{width:16px;height:16px;border-radius:50%;background:rgba(74,222,128,0.16);border:1px solid rgba(74,222,128,0.4);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hd-agent .dot svg{width:9px;height:9px}
+@media (max-width:640px){.hero-demo{margin-top:30px}.hd-card{padding:18px 18px 20px;min-height:140px}}
+
 .hero-soc{font-size:12.5px;color:var(--txt-3);display:flex;align-items:center;justify-content:center;gap:10px;margin-top:26px;opacity:0;animation:fu 0.6s ease 1.4s forwards}
 .havs{display:flex}
 .havs span{width:22px;height:22px;border-radius:50%;background:#141414;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:7.5px;font-weight:700;color:var(--txt-2);margin-left:-6px}
@@ -707,12 +721,13 @@ body{
 .os-chrome{background:rgba(255,255,255,0.035);border-bottom-color:var(--glass-line)}
 .cta-form input:focus{border-color:var(--glass-line-h) !important;box-shadow:0 0 0 3px rgba(255,255,255,0.06)}
 
-/* ---- nav: hidden over the hero, slides in as a floating glass pill ----- */
+/* ---- nav: a floating glass pill, visible the entire time (not just after
+   scroll) — the hero mark used to own the first screen alone, but it's gone
+   now, so there's no reason to hide the nav until you scroll past it. ----- */
 nav{margin:10px auto 0;max-width:1120px;border-radius:20px;border:1px solid var(--glass-line);
   background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  transform:translateY(-150%);opacity:0;pointer-events:none;
-  transition:transform 0.55s cubic-bezier(0.2,0.8,0.3,1),opacity 0.4s ease,box-shadow 0.4s ease}
-nav.show{transform:translateY(0);opacity:1;pointer-events:auto}
+  opacity:0;animation:fu 0.6s cubic-bezier(0.2,0.8,0.3,1) 0.1s forwards;
+  transition:background 0.4s,box-shadow 0.4s ease,height 0.3s}
 nav.scrolled{height:56px;border-radius:20px;border-bottom:1px solid var(--glass-line);
   background:var(--glass-up);box-shadow:0 14px 40px rgba(0,0,0,0.42)}
 /* anchor targets have to clear the pill once it's on screen */
@@ -731,6 +746,13 @@ nav.scrolled{height:56px;border-radius:20px;border-bottom:1px solid var(--glass-
 .nd-flow{background-image:radial-gradient(circle,rgba(255,255,255,0.09) 1px,transparent 1px) !important}
 .pr-btn:not(.w):hover{background:var(--glass-up) !important;border-color:var(--glass-line-h) !important}
 .sp-card.installed{border-color:rgba(74,222,128,0.32) !important}
+
+/* .stk-c's opacity IS its depth cue in the stackCycle animation — the front
+   card sits at opacity:1, the ones behind it fade toward 0. Full site-glass
+   transparency fights that: every layer shows through at once instead of
+   reading as a stack, so the "front" card never looks solid. Give this one
+   component a much more opaque, barely-tinted fill instead. */
+.stk-c{background:linear-gradient(165deg,rgba(22,23,31,0.95),rgba(13,14,20,0.92)) !important;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
 
 /* ---- glass icon tiles — every small icon chip on the page -------------
    Two rules on purpose. The first is for neutral chips, which get the full
@@ -777,7 +799,7 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
 
 <nav id="nav">
   <div class="nl">
-    <svg viewBox="0 0 100 100" fill="none"><path fill="#fff" fill-rule="evenodd" d="M50,13 C25,13 7,24 7,36 C7,48 25,59 50,59 C75,59 93,48 93,36 C93,24 75,13 50,13 Z M50,26 C31,26 20,31 20,36 C20,41 31,46 50,46 C69,46 80,41 80,36 C80,31 69,26 50,26 Z"/><rect x="38" y="55" width="24" height="30" rx="2" fill="#fff"/></svg>
+    <img src="/noctus_star.png" alt="Noctus" width="22" height="22" style="width:22px;height:22px;object-fit:contain;flex-shrink:0"/>
     <span>NOCTUS</span>
   </div>
   <div class="nlinks">
@@ -787,8 +809,8 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
     <a href="#faq">FAQ</a>
   </div>
   <div style="display:flex;align-items:center;gap:10px">
-    <a href="/auth" style="font-size:13px;font-weight:600;color:rgba(250,250,250,0.55);text-decoration:none;padding:10px 18px;border-radius:9px;border:1px solid #2a2a2a;transition:color 0.15s,background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.07)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='rgba(250,250,250,0.55)'">Log in</a>
-    <button class="ncta" onclick="window.location.href='/auth'">Get Started</button>
+    <a href="/auth" onclick="goLogin();return false;" style="font-size:13px;font-weight:600;color:rgba(250,250,250,0.55);text-decoration:none;padding:10px 18px;border-radius:9px;border:1px solid #2a2a2a;transition:color 0.15s,background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.07)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='rgba(250,250,250,0.55)'">Log in</a>
+    <button class="ncta" onclick="goCta()">Get Started</button>
   </div>
 </nav>
 
@@ -797,10 +819,6 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
 <!-- ===================== HERO ===================== -->
 <section class="hero">
   <div class="hero-c" id="hero-c">
-    <div class="hero-mark">
-      <div class="mglow"></div>
-      <img src="glass_mark.png" width="848" height="664" alt="Noctus" fetchpriority="high" decoding="async"/>
-    </div>
     <h1>
       <span class="hl">Run your company</span>
       <span class="hl"><span class="gt">on autopilot.</span></span>
@@ -812,6 +830,22 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
       </button>
       <a class="g" href="#os">See how it works</a>
+    </div>
+
+    <div class="hero-demo">
+      <div class="hd-card">
+        <div class="hd-row u">
+          <div class="hd-av u">Y</div>
+          <div class="hd-bub"><span id="hdTyped"></span><span class="hd-cursor"></span></div>
+        </div>
+        <div class="hd-row a" id="hdRow2">
+          <div class="hd-av a">✦</div>
+          <div class="hd-bub">
+            <div class="hd-think" id="hdThink"><span></span><span></span><span></span></div>
+            <div class="hd-agents" id="hdAgents"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="hero-soc">
@@ -1299,8 +1333,8 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
     <h2 class="rev">Your company.<br><span class="gt">On autopilot.</span></h2>
     <p class="cta-p rev">Start free. No credit card required.</p>
     <div class="rev" style="display:flex;gap:12px;align-items:center;justify-content:center;margin:0 auto 16px;flex-wrap:wrap">
-      <button class="ncta" style="font-size:15px;padding:14px 32px;border-radius:11px" onclick="window.location.href='/auth'">Start building free</button>
-      <a href="/auth" style="font-size:14px;font-weight:600;color:rgba(250,250,250,0.55);text-decoration:none;padding:14px 24px;border-radius:11px;border:1px solid #2a2a2a;transition:color 0.15s,background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.07)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='rgba(250,250,250,0.55)'">Log in</a>
+      <button class="ncta" style="font-size:15px;padding:14px 32px;border-radius:11px" onclick="goCta()">Start building free</button>
+      <a href="/auth" onclick="goLogin();return false;" style="font-size:14px;font-weight:600;color:rgba(250,250,250,0.55);text-decoration:none;padding:14px 24px;border-radius:11px;border:1px solid #2a2a2a;transition:color 0.15s,background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.07)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='rgba(250,250,250,0.55)'">Log in</a>
     </div>
     <p class="cta-fine rev">Deploy your first agent in minutes.</p>
   </div>
@@ -1312,7 +1346,7 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
   <div class="foot-in">
     <div class="foot-top">
       <div class="foot-brand">
-        <div class="fl"><svg viewBox="0 0 100 100" fill="none"><path fill="#fff" fill-rule="evenodd" d="M50,13 C25,13 7,24 7,36 C7,48 25,59 50,59 C75,59 93,48 93,36 C93,24 75,13 50,13 Z M50,26 C31,26 20,31 20,36 C20,41 31,46 50,46 C69,46 80,41 80,36 C80,31 69,26 50,26 Z"/><rect x="38" y="55" width="24" height="30" rx="2" fill="#fff"/></svg><span>NOCTUS</span></div>
+        <div class="fl"><img src="/noctus_star.png" alt="Noctus" width="20" height="20" style="width:20px;height:20px;object-fit:contain;flex-shrink:0"/><span>NOCTUS</span></div>
         <p>The operating system for your business.</p>
       </div>
       <div class="foot-cols">
@@ -1340,6 +1374,43 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
 <script>
 const easeOut3=t=>1-Math.pow(1-t,3);
 const $=id=>document.getElementById(id);
+
+/* ---------- hero demo: types a request, thinks, checks agents in, loops --- */
+(function(){
+  const MSG='40 leads came in overnight — can you follow up?';
+  const AGENTS=['Lead Qualifier','Follow-up Writer','CRM Sync'];
+  const typed=$('hdTyped'),row2=$('hdRow2'),think=$('hdThink'),agentsEl=$('hdAgents');
+  if(!typed) return;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  async function run(){
+    typed.textContent='';
+    row2.classList.remove('on');
+    think.style.display='flex';
+    agentsEl.innerHTML='';
+    await sleep(650);
+    for(let i=0;i<MSG.length;i++){
+      typed.textContent=MSG.slice(0,i+1);
+      await sleep(20+Math.random()*22);
+    }
+    await sleep(550);
+    row2.classList.add('on');
+    await sleep(1150);
+    think.style.display='none';
+    for(const name of AGENTS){
+      const el=document.createElement('div');
+      el.className='hd-agent';
+      el.innerHTML='<span class="dot">'+checkSvg+'</span>'+name;
+      agentsEl.appendChild(el);
+      void el.offsetWidth;
+      el.classList.add('on');
+      await sleep(360);
+    }
+    await sleep(2800);
+    run();
+  }
+  run();
+})();
 
 /* ---------- icon set (SVG only, no emoji) ---------- */
 const P={
@@ -1441,17 +1512,15 @@ $('pr-grid').innerHTML=PLANS.map((p,k)=>`
   </div>`).join('');
 
 /* ---------- scroll + nav ----------
-   The glass logo owns the first screen on its own, so the nav stays fully
-   off-canvas until you've scrolled most of the way past it, then slides in
-   as the floating pill. The hero content is tied to the same scroll value
-   so it recedes as the nav arrives instead of the two just crossfading. */
+   The nav is a visible floating pill from the very first frame — it only
+   picks up the tighter "scrolled" glass treatment (smaller, more opaque)
+   once you've actually scrolled a little, not tied to the hero anymore. */
 const spb=$('spb'),nav=$('nav'),heroC=$('hero-c');
 function updateTop(){
   const y=window.scrollY,vh=window.innerHeight;
   const pct=y/(document.body.scrollHeight-vh)*100;
   spb.style.width=pct+'%';
-  nav.classList.toggle('show',y>vh*0.62);
-  nav.classList.toggle('scrolled',y>vh*0.62+40);
+  nav.classList.toggle('scrolled',y>40);
   if(heroC&&y<vh*1.2){
     const p=Math.min(1,y/(vh*0.8));
     heroC.style.opacity=String(1-p*0.92);
@@ -1463,7 +1532,16 @@ window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{upd
 window.addEventListener('resize',updateTop,{passive:true});
 updateTop();
 
-function goCta(){ window.location.href='/auth'; }
+// In local dev this static page is served by the backend on :4000, but the
+// signup/pricing/agent-share pages are React routes served by the Vite dev
+// server on :5173 — different origins. In production both live behind the
+// same domain, so a plain relative path is correct there.
+function appUrl(path){
+  const isLocalDev = location.hostname==='localhost' && location.port==='4000';
+  return isLocalDev ? 'http://localhost:5173'+path : path;
+}
+function goCta(){ window.location.href=appUrl('/pricing'); }
+function goLogin(){ window.location.href=appUrl('/auth'); }
 
 /* ---------- product stage tabs (sidebar highlights too) ---------- */
 (function(){

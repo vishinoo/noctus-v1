@@ -73,7 +73,7 @@ export default function ProfileSetupPage() {
     <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', animation: 'fadeUp 0.3s ease both' }}>
 
-        <img src="/Noctus_logo.png" style={{ width: 44, height: 44, objectFit: 'contain', marginBottom: 28 }} alt="Noctus" />
+        <img src="/noctusg_logo2.png" style={{ width: 44, height: 44, objectFit: 'contain', marginBottom: 28 }} alt="Noctus" />
 
         <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff', margin: '0 0 6px' }}>
           {isEdit ? 'Edit your profile' : 'Set up your profile'}

@@ -49,6 +49,51 @@ async function callOpenAICompat(baseURL, apiKey, model, prompt) {
   return completion.choices[0]?.message?.content || '';
 }
 
+// Same provider cascade as runAiNode, but for short, standalone completions
+// (condition evaluation) that shouldn't carry the company/knowledge-base
+// context a real AI step gets — those prompts are self-contained already.
+async function getAiCompletion(prompt) {
+  if (process.env.GROQ_API_KEY) {
+    try {
+      const text = await callOpenAICompat('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, 'llama-3.1-8b-instant', prompt);
+      return { text, model: 'groq:llama-3.1-8b-instant' };
+    } catch (e) { console.warn('[integrations] Groq (condition) error:', e.message); }
+  }
+  if (process.env.CEREBRAS_API_KEY) {
+    try {
+      const text = await callOpenAICompat('https://api.cerebras.ai/v1', process.env.CEREBRAS_API_KEY, 'llama3.1-8b', prompt);
+      return { text, model: 'cerebras:llama3.1-8b' };
+    } catch (e) { console.warn('[integrations] Cerebras (condition) error:', e.message); }
+  }
+  if (process.env.TOGETHER_API_KEY) {
+    try {
+      const text = await callOpenAICompat('https://api.together.xyz/v1', process.env.TOGETHER_API_KEY, 'meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo', prompt);
+      return { text, model: 'together:llama-3.1-8b' };
+    } catch (e) { console.warn('[integrations] Together AI (condition) error:', e.message); }
+  }
+  if (process.env.ANTHROPIC_API_KEY) {
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const msg = await client.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 40,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    return { text: msg.content[0]?.text || '', model: 'claude-haiku' };
+  }
+  if (process.env.OPENAI_API_KEY) {
+    const text = await callOpenAICompat(null, process.env.OPENAI_API_KEY, 'gpt-4o-mini', prompt);
+    return { text, model: 'gpt-4o-mini' };
+  }
+  try {
+    const resp = await axios.post(`${OLLAMA_BASE}/api/generate`, { model: OLLAMA_MODEL, prompt, stream: false }, { timeout: 25000 });
+    return { text: resp.data?.response || '', model: `ollama:${OLLAMA_MODEL}` };
+  } catch (ollamaErr) {
+    const isOffline = ollamaErr.code === 'ECONNREFUSED' || ollamaErr.code === 'ECONNRESET' || ollamaErr.code === 'ETIMEDOUT';
+    if (!isOffline) console.warn('[integrations] Ollama (condition) error:', ollamaErr.message);
+  }
+  return { text: '', model: 'none' };
+}
+
 function extractKnowledge(context, node) {
   const mem = context.__memory;
   if (!mem || typeof mem !== 'object') return '';
@@ -1153,8 +1198,15 @@ export async function runShopifyNode(node, context, credentials) {
 
 // ---- CONDITION EVALUATION ----
 
-export function evaluateCondition(node, context) {
+export async function evaluateCondition(node, context) {
   const conditionType = node.conditionType ?? inferConditionType(node.label);
+
+  // AI-evaluated conditions — genuinely read the free-text description(s)
+  // against live context at runtime, rather than requiring an upstream node
+  // to happen to output one of the ~20 hardcoded field names below.
+  if (conditionType === 'ai_yesno' || conditionType === 'ai_branch') {
+    return evaluateAiCondition(node, context, conditionType);
+  }
 
   if (!node.conditionType) {
     console.warn(`[integrations] Condition node "${node.label}" missing conditionType — inferred "${conditionType}".`);
@@ -1229,6 +1281,39 @@ export function evaluateCondition(node, context) {
 
   // No matching context value found — take the first outgoing edge (happy path).
   return null;
+}
+
+// Reads the condition's plain-language description(s) against live context —
+// used by 'ai_yesno' (single Yes/No question) and 'ai_branch' (a list of
+// named branches, e.g. "Interested" / "Not interested" / "Unsubscribe").
+// Falls back to null (first edge / happy path) if no AI provider is
+// configured or the model's reply doesn't match any expected label.
+async function evaluateAiCondition(node, context, conditionType) {
+  const vars = collectVars(context);
+  const summary = JSON.stringify(vars, null, 0).slice(0, 3000);
+
+  let prompt, validLabels;
+  if (conditionType === 'ai_branch') {
+    const branches = (node.config?.branches || []).filter(b => b.label?.trim());
+    if (!branches.length) return null;
+    validLabels = branches.map(b => b.label.trim());
+    const branchList = branches.map(b => `- "${b.label.trim()}": ${b.script?.trim() || '(no description)'}`).join('\n');
+    prompt = `You are the decision step in an automated workflow. Given this data:\n${summary}\n\nWhich ONE of these outcomes applies?\n${branchList}\n\nReply with ONLY the exact outcome name from the list above (matching the text in quotes), nothing else.`;
+  } else {
+    validLabels = ['Yes', 'No'];
+    const question = node.config?.script?.trim() || node.label;
+    prompt = `You are the decision step in an automated workflow. Given this data:\n${summary}\n\nDoes this hold true?\n"${question}"\n\nReply with ONLY "Yes" or "No", nothing else.`;
+  }
+
+  try {
+    const { text } = await getAiCompletion(prompt);
+    const clean = (text || '').trim().toLowerCase();
+    const match = validLabels.find(l => clean.includes(l.toLowerCase()));
+    return match || null;
+  } catch (err) {
+    console.warn(`[integrations] AI condition "${node.label}" failed:`, err.message);
+    return null;
+  }
 }
 
 // ---- MEMORY NODES ----

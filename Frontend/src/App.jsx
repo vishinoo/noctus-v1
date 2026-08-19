@@ -22,9 +22,25 @@ import GoalsPage from './pages/GoalsPage.jsx';
 import CompanyPage from './pages/CompanyPage.jsx';
 import SparkDetailPage from './pages/SparkDetailPage.jsx';
 import QuickCreatePage from './pages/QuickCreatePage.jsx';
-import LandingPage from './pages/LandingPage.jsx';
+import PublicPricingPage from './pages/PublicPricingPage.jsx';
+import PublicAgentPage from './pages/PublicAgentPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import NoctusSpinner from './components/NoctusSpinner.jsx';
+
+// The backend always intercepts "/" and serves site v0/landing_site.html
+// directly — in both dev and production — so this route should never
+// actually render for a real visitor. The one place it *can* render is local
+// dev, if someone hits the raw Vite port (5173) instead of the backend
+// (4000) that actually has the landing page. Bounce them to the real thing
+// instead of showing a blank/broken screen.
+function RootRedirect() {
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      window.location.href = 'http://localhost:4000/';
+    }
+  }, []);
+  return import.meta.env.DEV ? null : <Navigate to="/auth" replace />;
+}
 
 function PrivateRoute({ children }) {
   const { demoMode } = useStore();
@@ -124,8 +140,10 @@ export default function App() {
       )}
     >
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<RootRedirect />} />
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/pricing" element={<PublicPricingPage />} />
+      <Route path="/share/agent/:agentId" element={<PublicAgentPage />} />
       <Route path="/setup-profile" element={
         <PrivateRoute><ProfileSetupPage /></PrivateRoute>
       } />

@@ -3,14 +3,15 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import { CardBrandMark, formatCardLabel } from '../lib/cardBrand.jsx';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 const T = {
-  bg: '#050506', card: 'rgba(255,255,255,0.03)', border: 'rgba(255,255,255,0.08)',
-  text: '#fff', sub: 'rgba(255,255,255,0.38)', dim: 'rgba(255,255,255,0.10)',
+  bg: BG_GRADIENT, card: GT.glass, border: GT.glassLine,
+  text: '#fff', sub: GT.sub, dim: 'rgba(255,255,255,0.10)',
   blue: '#5B8AFF', green: '#4ade80', purple: '#a78bfa', amber: '#fbbf24', red: '#f87171',
   r: '14px', pad: '18px 20px',
 };
-const CARD = { background: T.card, border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad };
+const CARD = { background: T.card, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${T.border}`, borderRadius: T.r, padding: T.pad };
 
 // ─── Plan catalog (mirrors backend) ──────────────────────────────────────────
 const PLANS = [
@@ -81,7 +82,7 @@ function DailyChart({ data }) {
   return (
     <div style={{ position: 'relative' }}>
       {hovered !== null && data[hovered] && (
-        <div style={{ position: 'absolute', top: -8, left: `calc(${(hovered / data.length) * 100}% + 8px)`, background: '#0a0a0a', border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 10, color: T.text, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 10 }}>
+        <div style={{ position: 'absolute', top: -8, left: `calc(${(hovered / data.length) * 100}% + 8px)`, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 10, color: T.text, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 10 }}>
           <div style={{ fontWeight: 700, marginBottom: 2 }}>${(data[hovered].costCents / 100).toFixed(3)}</div>
           <div style={{ color: T.sub }}>{data[hovered].runs} runs</div>
         </div>
@@ -120,7 +121,7 @@ function KpiCard({ label, value, sub, accent }) {
 function PlanCard({ plan, isCurrent, isPending, checkingOut, onCheckout }) {
   const isFree = plan.id === 'free';
   return (
-    <div style={{ position: 'relative', background: plan.popular ? 'rgba(167,139,250,0.04)' : T.card, border: `1.5px solid ${isCurrent ? T.green : plan.popular ? 'rgba(167,139,250,0.4)' : T.border}`, borderRadius: T.r, padding: 18, display: 'flex', flexDirection: 'column', transition: 'transform 0.15s', boxShadow: plan.popular ? '0 0 32px rgba(167,139,250,0.08)' : 'none' }}
+    <div style={{ position: 'relative', background: plan.popular ? 'rgba(167,139,250,0.06)' : T.card, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1.5px solid ${isCurrent ? T.green : plan.popular ? 'rgba(167,139,250,0.4)' : T.border}`, borderRadius: T.r, padding: 18, display: 'flex', flexDirection: 'column', transition: 'transform 0.15s', boxShadow: plan.popular ? '0 0 32px rgba(167,139,250,0.08)' : 'none' }}
       onMouseOver={e => e.currentTarget.style.transform = 'translateY(-2px)'}
       onMouseOut={e => e.currentTarget.style.transform = 'none'}
     >
@@ -302,10 +303,11 @@ export default function BillingPage() {
     : 'your next billing date';
 
   return (
-    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: T.bg }}>
+    <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: T.bg, position: 'relative' }}>
+      <NightSky />
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0, gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0, gap: 12, position: 'relative', zIndex: 1 }}>
         <div>
           <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Billing</h1>
           <div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>Usage-based · billed weekly · no hidden fees</div>
@@ -324,7 +326,7 @@ export default function BillingPage() {
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px', position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
             <div style={{ width: 20, height: 20, border: `2px solid ${T.dim}`, borderTopColor: T.blue, borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -379,7 +381,7 @@ export default function BillingPage() {
                 ...CARD, display: 'flex', alignItems: 'center', gap: 14, position: 'relative', overflow: 'hidden',
                 cursor: subscription?.hasPaymentMethod ? 'default' : 'pointer',
                 border: `1px solid ${subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.25)' : T.border}`,
-                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.04)' : T.card,
+                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.04)' : T.card, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
               }}
             >
               <div style={{
@@ -570,7 +572,7 @@ export default function BillingPage() {
       {confirmPlanDef && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => !checkingOut && setConfirmPlanId(null)}>
-          <div style={{ background: '#0a0a0a', border: `1px solid ${T.border}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${T.border}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4 }}>
               {isFirstSubscribe ? `Start ${confirmPlanDef.label}` : isUpgrade ? `Upgrade to ${confirmPlanDef.label}` : `Switch to ${confirmPlanDef.label}`}

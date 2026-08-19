@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { IntegrationIcon as BrandIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
 import MentionTextarea from './MentionTextarea.jsx';
+import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 // Action types the Pro "Auto-fill with AI" button knows how to fill —
 // mirrors AUTOFILL_FIELD_GUIDE on the backend.
@@ -97,6 +98,7 @@ const PALETTE_GROUPS = [
   {
     group: 'Triggers', color: '#2d6ab8', open: true,
     items: [
+      { triggerType: 'manual',                 label: 'Manual (Run Button)',emoji: '🖐️' },
       { triggerType: 'cron_hourly',            label: 'Hourly Schedule',    emoji: '⏱' },
       { triggerType: 'cron_daily',              label: 'Daily Schedule',     emoji: '⏰' },
       { triggerType: 'cron_daily_check',        label: 'Daily Check (9am)',  emoji: '🌅' },
@@ -134,6 +136,8 @@ const PALETTE_GROUPS = [
   {
     group: 'Conditions', color: '#8a6c10', open: true,
     items: [
+      { conditionType: 'ai_yesno', label: 'If ___ (Yes/No)',  emoji: '❓' },
+      { conditionType: 'ai_branch', label: 'AI Branches',     emoji: '🌿' },
       { conditionType: 'qualified', label: 'If / Else Branch', emoji: '🔀' },
       { conditionType: 'score_check', label: 'Score Check',    emoji: '📈' },
       { conditionType: 'generic',   label: 'Custom Filter',    emoji: '⚡' },
@@ -196,6 +200,20 @@ const inputPort  = n => ({ x: (n.x||0) + PAD,          y: (n.y||0) + PAD + NODE_
 const outputPort = n => ({ x: (n.x||0) + PAD + NODE_W, y: (n.y||0) + PAD + NODE_H/2 });
 
 // Colour a condition label pill based on its text
+// Distinct, stable colors for custom branch labels (AI branch conditions,
+// or anything typed that isn't a recognized yes/no/retry keyword below) —
+// hashed from the label text so the same label always lands on the same
+// color across renders and reloads, and different branches read as visibly
+// different paths instead of all fading into one grey "other" pill.
+const CUSTOM_PILL_PALETTE = [
+  { bg: '#0a1020', stroke: '#2d4a8a', fg: '#6a9aff' },
+  { bg: '#150a20', stroke: '#5a2d8a', fg: '#b070ff' },
+  { bg: '#200a18', stroke: '#8a2d5a', fg: '#ff70b0' },
+  { bg: '#0a1a1a', stroke: '#2d7a7a', fg: '#40d0d0' },
+  { bg: '#201408', stroke: '#8a5a20', fg: '#ffa040' },
+  { bg: '#14081a', stroke: '#5a2d7a', fg: '#a070d0' },
+];
+
 function pillColor(text) {
   const t = (text || '').toLowerCase().trim();
   if (!t) return { bg: '#111', stroke: '#222', fg: '#555' };
@@ -205,7 +223,9 @@ function pillColor(text) {
     return { bg: '#150505', stroke: '#3a1010', fg: '#f06060' };
   if (['retry','skip','maybe','loop'].includes(t))
     return { bg: '#140e00', stroke: '#3a2800', fg: '#d0900a' };
-  return { bg: '#0c0c0c', stroke: '#1e1e1e', fg: '#888' };
+  let hash = 0;
+  for (let i = 0; i < t.length; i++) hash = (hash * 31 + t.charCodeAt(i)) >>> 0;
+  return CUSTOM_PILL_PALETTE[hash % CUSTOM_PILL_PALETTE.length];
 }
 
 
@@ -250,9 +270,13 @@ const NodeBox = React.memo(function NodeBox({
           onClick={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }}
           style={{
             width: NODE_W, height: NODE_H, boxSizing: 'border-box', overflow: 'hidden',
-            background: c.bg, borderRadius: 11,
-            border: `1.5px solid ${selected ? '#e8e8e8' : c.border}`,
-            boxShadow: selected ? `0 0 0 2px ${c.border}50, 0 8px 28px rgba(0,0,0,0.7)` : '0 2px 10px rgba(0,0,0,0.55)',
+            background: `linear-gradient(165deg, ${c.border}2E, ${c.bg}CC)`,
+            backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+            borderRadius: 11,
+            border: `1.5px solid ${selected ? '#e8e8e8' : c.border + 'AA'}`,
+            boxShadow: selected
+              ? `inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 2px ${c.border}50, 0 8px 28px rgba(0,0,0,0.6)`
+              : 'inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 16px rgba(0,0,0,0.45)',
             cursor: connecting ? 'crosshair' : 'grab',
             userSelect: 'none', display: 'flex', flexDirection: 'column',
           }}>
@@ -360,11 +384,11 @@ const NodeBox = React.memo(function NodeBox({
 
 // ── Panel shared styles ────────────────────────────────────────────────────────
 const S = {
-  lbl:  { display: 'block', fontSize: 9, color: '#666', fontWeight: 700, letterSpacing: '0.07em', marginBottom: 4, textTransform: 'uppercase' },
-  inp:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: '#1a1a1a', border: '1px solid #2e2e2e', color: '#ddd', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' },
-  sel:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: '#1a1a1a', border: '1px solid #2e2e2e', color: '#ddd', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' },
-  div:  { height: 1, background: '#1e1e1e', margin: '0' },
-  hint: { fontSize: 9, color: '#505050', marginTop: 4, lineHeight: 1.5 },
+  lbl:  { display: 'block', fontSize: 9, color: GT.sub, fontWeight: 700, letterSpacing: '0.07em', marginBottom: 4, textTransform: 'uppercase' },
+  inp:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: `1px solid ${GT.glassLine}`, color: '#eee', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' },
+  sel:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: `1px solid ${GT.glassLine}`, color: '#eee', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' },
+  div:  { height: 1, background: GT.glassLine, margin: '0' },
+  hint: { fontSize: 9, color: 'rgba(255,255,255,0.32)', marginTop: 4, lineHeight: 1.5 },
 };
 
 function F({ label, hint, children }) {
@@ -387,7 +411,7 @@ function ConnectBanner({ integ, navigate, instanceId, agentTitle }) {
     navigate(`/connections${qs ? `?${qs}` : ''}`);
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', background: '#141414', border: '1px solid #2a2a2a', borderRadius: 8, marginBottom: 10 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', background: 'rgba(255,255,255,0.05)', border: `1px solid ${GT.glassLine}`, borderRadius: 8, marginBottom: 10 }}>
       <BrandIcon type={integ.bindingKey} size={28} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 10, color: '#ccc', fontWeight: 600 }}>{integ.label}</div>
@@ -501,7 +525,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
     const n = {
       id: `node-${Date.now()}`, type,
       x: Math.max(10, x), y: Math.max(10, y),
-      config: {},
+      config: template.conditionType === 'ai_branch' ? { branches: [{ label: 'Option A', script: '' }, { label: 'Option B', script: '' }] } : {},
       label: template.label,
       ...(template.triggerType    ? { triggerType:    template.triggerType    } : {}),
       ...(template.promptType     ? { promptType:     template.promptType     } : {}),
@@ -845,11 +869,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
       id: `node-${Date.now()}`, type,
       x: nextX, y: nextY,
       config: {},
-      label: type === 'trigger' ? 'Trigger' : type === 'ai' ? 'AI Step' : type === 'loop' ? 'Q&A Loop' : type === 'condition' ? 'Decision' : 'Action',
+      label: type === 'trigger' ? 'Trigger' : type === 'ai' ? 'AI Step' : type === 'loop' ? 'For Each' : type === 'condition' ? 'Decision' : 'Action',
       ...(type === 'trigger'   ? { triggerType: 'missed_call' } : {}),
       ...(type === 'ai'        ? {} : {}),
-      ...(type === 'loop'      ? { config: { maxTurns: 5 } } : {}),
-      ...(type === 'condition' ? { conditionType: 'generic' } : {}),
+      ...(type === 'loop'      ? { config: { maxIterations: 20 } } : {}),
+      ...(type === 'condition' ? { conditionType: 'ai_yesno' } : {}),
       ...(type === 'action'    ? { actionType: 'email' } : {}),
     };
     commitNow({ ...workflow, nodes: [...nodes, n] });
@@ -1012,13 +1036,14 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div style={{ display: 'flex', height: '100%', background: '#080808', overflow: 'hidden', position: 'relative', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ display: 'flex', height: '100%', background: BG_GRADIENT, overflow: 'hidden', position: 'relative', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      <NightSky />
 
       {/* ── Canvas ── */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', zIndex: 1 }}>
 
         {/* Toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: '1px solid #1c1c1c', background: '#111', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', flexShrink: 0 }}>
           {connectingFrom ? (
             <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
               Drag to a target node to connect &nbsp;·&nbsp;
@@ -1027,11 +1052,11 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
           ) : (
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowAddMenu(v => !v)}
-                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: '#1a1a1a', border: '1px solid #2e2e2e', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, backdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
                 + Add node
               </button>
               {showAddMenu && (
-                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: '#141414', border: '1px solid #2a2a2a', boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
+                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
                   {Object.entries(NODE_COLORS).map(([type, c]) => (
                     <button key={type} onClick={() => addNode(type)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', fontSize: 12, textAlign: 'left', color: c.text, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
@@ -1047,18 +1072,18 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
           {selectedNode && !connectingFrom && (
             <button onClick={deleteSelected}
-              style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: '1px solid #1e1e1e', color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}
+              style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit' }}
               onMouseOver={e => { e.currentTarget.style.color = '#f06060'; e.currentTarget.style.borderColor = '#3a1010'; }}
-              onMouseOut={e => { e.currentTarget.style.color = '#555'; e.currentTarget.style.borderColor = '#1e1e1e'; }}>
+              onMouseOut={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
               Delete node
             </button>
           )}
 
           {!connectingFrom && nodes.length > 1 && (
             <button onClick={() => commitNow({ ...workflow, nodes: applyAutoLayout(nodes, edges) })}
-              style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: '1px solid #1e1e1e', color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}
-              onMouseOver={e => { e.currentTarget.style.color = '#aaa'; e.currentTarget.style.borderColor = '#333'; }}
-              onMouseOut={e => { e.currentTarget.style.color = '#555'; e.currentTarget.style.borderColor = '#1e1e1e'; }}>
+              style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit' }}
+              onMouseOver={e => { e.currentTarget.style.color = '#aaa'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
+              onMouseOut={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
               Re-layout
             </button>
           )}
@@ -1071,33 +1096,33 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                 <span style={{ fontSize: 10, color: '#4cd97a' }}>${total.toFixed(4)}/run</span>
               ) : null;
             })()}
-            <span style={{ fontSize: 10, color: '#444' }}>{nodes.length} nodes · {edges.length} connections</span>
+            <span style={{ fontSize: 10, color: GT.sub }}>{nodes.length} nodes · {edges.length} connections</span>
             {/* Zoom controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, border: '1px solid #1e1e1e', borderRadius: 7, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, border: `1px solid ${GT.glassLine}`, borderRadius: 7, overflow: 'hidden' }}>
               <button onClick={() => setViewTx(v => ({ ...v, s: Math.max(0.15, v.s / 1.2) }))}
-                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
-                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color='#555'}>−</button>
-              <span style={{ fontSize: 10, color: '#555', minWidth: 34, textAlign: 'center', userSelect: 'none' }}>{Math.round(viewTx.s * 100)}%</span>
+                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=GT.sub}>−</button>
+              <span style={{ fontSize: 10, color: GT.sub, minWidth: 34, textAlign: 'center', userSelect: 'none' }}>{Math.round(viewTx.s * 100)}%</span>
               <button onClick={() => setViewTx(v => ({ ...v, s: Math.min(4, v.s * 1.2) }))}
-                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
-                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color='#555'}>+</button>
+                style={{ fontSize: 14, width: 24, height: 26, background: 'none', border: 'none', color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+                onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=GT.sub}>+</button>
             </div>
             <button onClick={fitView}
-              style={{ fontSize: 11, padding: '5px 10px', borderRadius: 7, background: 'none', border: '1px solid #1e1e1e', color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}
-              onMouseOver={e => { e.currentTarget.style.color='#aaa'; e.currentTarget.style.borderColor='#333'; }}
-              onMouseOut={e => { e.currentTarget.style.color='#555'; e.currentTarget.style.borderColor='#1e1e1e'; }}>Fit</button>
+              style={{ fontSize: 11, padding: '5px 10px', borderRadius: 7, background: 'none', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit' }}
+              onMouseOver={e => { e.currentTarget.style.color='#aaa'; e.currentTarget.style.borderColor=GT.glassLineHover; }}
+              onMouseOut={e => { e.currentTarget.style.color=GT.sub; e.currentTarget.style.borderColor=GT.glassLine; }}>Fit</button>
             <button onClick={handleSave} disabled={saving}
-              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? '#111' : '#fff', color: saving ? '#333' : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
+              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'rgba(255,255,255,0.08)' : '#fff', color: saving ? GT.sub : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
         </div>
 
         {/* SVG Canvas */}
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <svg
           ref={svgRef}
-          style={{ flex: 1, display: 'block', overflow: 'hidden', cursor: panning ? 'grabbing' : connectingFrom ? 'crosshair' : 'grab' }}
-          width="100%" height="100%"
+          style={{ width: '100%', height: '100%', display: 'block', cursor: panning ? 'grabbing' : connectingFrom ? 'crosshair' : 'grab' }}
           onMouseMove={handleSvgMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
           onMouseDown={handleCanvasMouseDown}
           onClick={() => { setShowAddMenu(false); setEditingEdge(null); }}
@@ -1116,8 +1141,8 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
             <marker id="arr-co" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L0,7 L7,3.5 z" fill="#666"/></marker>
           </defs>
 
-          {/* Background */}
-          <rect width="100%" height="100%" fill="#080808" />
+          {/* Background — transparent so the page's night-sky gradient shows through */}
+          <rect width="100%" height="100%" fill="transparent" />
           <g transform={`translate(${viewTx.x},${viewTx.y}) scale(${viewTx.s})`}>
           {/* Infinite dot grid inside transform so it pans/zooms with content */}
           <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#dots)" />
@@ -1207,33 +1232,51 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
             />
           ))}
 
-          {nodes.length === 0 && (
-            <g>
-              <text x="300" y="180" textAnchor="middle" fill="#2a2a2a" fontSize="13" fontWeight="600">Click "+ Add node" to start building</text>
-              <text x="300" y="200" textAnchor="middle" fill="#222" fontSize="10">Hold Space + drag to pan · Scroll to zoom</text>
-            </g>
-          )}
           </g>
         </svg>
+
+        {nodes.length === 0 && (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, pointerEvents: 'none' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)' }}>Start building your workflow</div>
+            <div style={{ display: 'flex', gap: 8, pointerEvents: 'auto' }}>
+              {Object.entries(NODE_COLORS).map(([type, c]) => (
+                <button key={type} onClick={() => addNode(type)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 600, padding: '9px 16px',
+                    borderRadius: 9, background: `${c.border}1A`, backdropFilter: 'blur(10px)',
+                    border: `1px solid ${c.border}60`, color: c.text, cursor: 'pointer', fontFamily: 'inherit',
+                    transition: 'background 0.15s, border-color 0.15s',
+                  }}
+                  onMouseOver={e => { e.currentTarget.style.background = `${c.border}30`; e.currentTarget.style.borderColor = c.border; }}
+                  onMouseOut={e => { e.currentTarget.style.background = `${c.border}1A`; e.currentTarget.style.borderColor = `${c.border}60`; }}>
+                  <div style={{ width: 7, height: 7, borderRadius: '50%', background: c.border, flexShrink: 0 }} />
+                  {type === 'loop' ? '↻ Loop' : `+ ${c.label}`}
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)' }}>Hold Space + drag to pan · Scroll to zoom</div>
+          </div>
+        )}
+        </div>
       </div>
 
       {/* ── Properties panel ── */}
       {selectedNode && (
-        <div style={{ width: 300, flexShrink: 0, borderLeft: '1px solid #1c1c1c', background: '#111', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: 300, flexShrink: 0, borderLeft: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(20px) saturate(150%)', WebkitBackdropFilter: 'blur(20px) saturate(150%)', overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
 
           {/* Panel header */}
-          <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #1c1c1c', flexShrink: 0 }}>
+          <div style={{ padding: '12px 14px 10px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0 }}>
             {/* Type buttons */}
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 10 }}>
               {Object.entries(NODE_COLORS).map(([t, c]) => (
                 <button key={t} onClick={() => updateSelected({ type: t })}
-                  style={{ fontSize: 9, padding: '3px 7px', borderRadius: 4, border: `1px solid ${selectedNode.type === t ? c.border : '#2a2a2a'}`, background: selectedNode.type === t ? c.border + '18' : 'transparent', color: selectedNode.type === t ? c.text : '#555', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
+                  style={{ fontSize: 9, padding: '3px 7px', borderRadius: 4, border: `1px solid ${selectedNode.type === t ? c.border : GT.glassLine}`, background: selectedNode.type === t ? c.border + '18' : 'transparent', color: selectedNode.type === t ? c.text : GT.sub, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
                   {t === 'loop' ? '↻ Loop' : c.label}
                 </button>
               ))}
               <button onClick={() => setSelectedId(null)}
-                style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: '0 2px', flexShrink: 0 }}
-                onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = '#555'}>
+                style={{ marginLeft: 'auto', background: 'none', border: 'none', color: GT.sub, cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: '0 2px', flexShrink: 0 }}
+                onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = GT.sub}>
                 ×
               </button>
             </div>
@@ -1247,13 +1290,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               />
               <button title="Edit label on canvas"
                 onClick={() => setEditingLabelId(editingLabelId === selectedNode.id ? null : selectedNode.id)}
-                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 11, padding: 0, flexShrink: 0 }}>
+                style={{ background: 'none', border: 'none', color: GT.sub, cursor: 'pointer', fontSize: 11, padding: 0, flexShrink: 0 }}>
                 ✎
               </button>
               <button title="Delete this node (Cmd/Ctrl+Z to undo)"
                 onClick={() => { deleteSelected(); toast('Node deleted — Cmd/Ctrl+Z to undo', { icon: '🗑️' }); }}
-                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', padding: 0, flexShrink: 0, display: 'flex' }}
-                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>
+                style={{ background: 'none', border: 'none', color: GT.sub, cursor: 'pointer', padding: 0, flexShrink: 0, display: 'flex' }}
+                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = GT.sub}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
               </button>
             </div>
@@ -1272,6 +1315,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               <div style={{ padding: 14 }}>
                 <F label="What starts this workflow">
                   <select value={tt} onChange={e => updateSelected({ triggerType: e.target.value, config: {} })} style={S.sel}>
+                    <optgroup label="Manual">
+                      <option value="manual">Run button only — no automatic trigger</option>
+                    </optgroup>
                     <optgroup label="Calls & Messages (Twilio)">
                       <option value="missed_call">Inbound / missed call</option>
                       <option value="inbound_voice">Live voice call</option>
@@ -1316,6 +1362,13 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
                 {/* Integration banner */}
                 {selInteg && (selConnected ? <ConnectedBadge integ={selInteg} /> : <ConnectBanner integ={selInteg} navigate={navigate} instanceId={instanceId} agentTitle={agentTitle} />)}
+
+                {/* ── Manual (run button only) ── */}
+                {tt === 'manual' && (
+                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.8, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginTop: 6 }}>
+                    No automatic trigger — this agent only runs when you press Run from its detail page or the dashboard.
+                  </div>
+                )}
 
                 {/* ── Twilio call/message triggers ── */}
                 {(tt === 'missed_call' || tt === 'inbound_voice' || tt === 'inbound_message') && (
@@ -1765,55 +1818,100 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
           {/* ─ LOOP ─ */}
           {selectedNode.type === 'loop' && (
             <div style={{ padding: 14 }}>
-              <div style={{ fontSize: 10, color: '#555', lineHeight: 1.6, marginBottom: 14 }}>
-                A Loop node runs a back-and-forth conversation. Draw two output paths: label one <span style={{ color: '#d0900a' }}>continue</span> (loop again) and one <span style={{ color: '#4cd97a' }}>ended</span> (move on).
+              <div style={{ fontSize: 10, color: GT.sub, lineHeight: 1.6, marginBottom: 14 }}>
+                A For Each node re-runs everything connected after it once per item — e.g. once per new row from a Google Sheets trigger, or once per contact in an uploaded list.
               </div>
-              <F label="Conversation style"
-                hint="How should the AI speak? What topics? It will keep looping until the exit condition is met.">
-                <textarea
-                  value={selectedNode.config?.style || ''}
-                  onChange={e => updateConfig('style', e.target.value)}
-                  placeholder={loopPlaceholder}
-                  rows={5}
-                  style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }}
-                />
+              <F label="Loop over" hint="The field to iterate — e.g. newRows from a Sheets trigger, or rows from an uploaded list. Leave blank to auto-detect the first list found in the data above it.">
+                <input value={selectedNode.config?.over || ''} onChange={e => updateConfig('over', e.target.value)} placeholder="newRows" style={S.inp} />
               </F>
-              <F label="Reference document"
-                hint={knowledgeFiles.length === 0 ? 'Upload files in the Knowledge tab first.' : 'The AI reads this during the conversation.'}>
-                {knowledgeFiles.length > 0 ? (
-                  <select value={selectedNode.config?.knowledgeDoc || ''} onChange={e => updateConfig('knowledgeDoc', e.target.value)} style={S.sel}>
-                    <option value="">All uploaded documents</option>
-                    {knowledgeFiles.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                  </select>
-                ) : (
-                  <div style={{ fontSize: 10, color: '#505050', padding: '7px 9px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 7 }}>No documents yet.</div>
-                )}
+              <F label="Max iterations" hint="Safety cap — stops runaway loops from a huge sheet or list.">
+                <input type="number" min="1" max="200" value={selectedNode.config?.maxIterations ?? 20} onChange={e => updateConfig('maxIterations', parseInt(e.target.value))} style={{ ...S.inp, width: 70 }} />
               </F>
-              <F label="Exit condition" hint="What ends the loop?">
-                <input value={selectedNode.config?.exitCondition || ''} onChange={e => updateConfig('exitCondition', e.target.value)}
-                  placeholder="Caller wants to book, or says goodbye, or question answered" style={S.inp} />
-              </F>
-              <F label="Max exchanges">
-                <input type="number" min="1" max="20" value={selectedNode.config?.maxTurns || 5} onChange={e => updateConfig('maxTurns', parseInt(e.target.value))} style={{ ...S.inp, width: 60 }} />
-              </F>
+              <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 4 }}>
+                Inside each iteration, the current item's fields are available the same way trigger variables are — e.g. <code style={{ fontFamily: 'monospace' }}>{'{{Name}}'}</code>, <code style={{ fontFamily: 'monospace' }}>{'{{Email}}'}</code> — matching whatever columns the item has.
+              </div>
             </div>
           )}
 
           {/* ─ CONDITION ─ */}
-          {selectedNode.type === 'condition' && (
-            <div style={{ padding: 14 }}>
-              <F label="What is this decision checking?"
-                hint="Describe in plain language. Draw output paths from this node and label them (e.g. Yes, No). Type / to pull in a knowledge document by name.">
-                <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
-                  mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
-                  placeholder="If the caller asked to book an appointment, take the Yes path. If they just had a question that was answered, take the No path."
-                  rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
-              </F>
-              <div style={{ fontSize: 9, color: '#555', lineHeight: 1.5 }}>
-                Tip: click on any connection from this node to add a label like <span style={{ color: '#d0900a' }}>Yes</span> or <span style={{ color: '#555' }}>No</span>.
+          {selectedNode.type === 'condition' && (() => {
+            const isBranch = (selectedNode.conditionType ?? selectedNode.config?.conditionType) === 'ai_branch';
+            const branches = selectedNode.config?.branches || [];
+
+            function setBranchMode(toBranch) {
+              if (toBranch) {
+                updateSelected({
+                  conditionType: 'ai_branch',
+                  config: { ...selectedNode.config, branches: branches.length ? branches : [{ label: 'Option A', script: '' }, { label: 'Option B', script: '' }] },
+                });
+              } else {
+                updateSelected({ conditionType: 'ai_yesno' });
+              }
+            }
+            function updateBranch(i, key, val) {
+              const next = branches.map((b, idx) => idx === i ? { ...b, [key]: val } : b);
+              updateConfig('branches', next);
+            }
+            function addBranch() {
+              updateConfig('branches', [...branches, { label: `Option ${String.fromCharCode(65 + branches.length)}`, script: '' }]);
+            }
+            function removeBranch(i) {
+              updateConfig('branches', branches.filter((_, idx) => idx !== i));
+            }
+
+            return (
+              <div style={{ padding: 14 }}>
+                <F label="Condition type" hint={isBranch ? 'AI reads live data and picks exactly one of these outcomes. Draw an edge for each branch and label it to match a name below.' : 'AI reads live data and answers Yes or No. Draw a Yes edge and a No edge from this node.'}>
+                  <select value={isBranch ? 'ai_branch' : 'ai_yesno'} onChange={e => setBranchMode(e.target.value === 'ai_branch')} style={S.sel}>
+                    <option value="ai_yesno">If ___ (Yes / No)</option>
+                    <option value="ai_branch">Multiple outcomes (AI picks one)</option>
+                  </select>
+                </F>
+
+                {!isBranch ? (
+                  <F label="If ___ — what is this decision checking?" hint="Describe in plain language. Type / to pull in a knowledge document by name.">
+                    <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
+                      mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+                      placeholder="If the caller asked to book an appointment…"
+                      rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                ) : (
+                  <>
+                    {branches.map((b, i) => {
+                      const pc = pillColor(b.label);
+                      return (
+                        <div key={i} style={{ border: `1px solid ${pc.stroke}`, background: `${pc.bg}80`, borderRadius: 8, padding: 8, marginBottom: 8 }}>
+                          <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+                            <input value={b.label} onChange={e => updateBranch(i, 'label', e.target.value)}
+                              placeholder="Branch name (e.g. Interested)"
+                              style={{ ...S.inp, flex: 1, color: pc.fg, fontWeight: 700 }} />
+                            {branches.length > 1 && (
+                              <button onClick={() => removeBranch(i)} title="Remove branch"
+                                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 15, padding: '0 4px' }}
+                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>×</button>
+                            )}
+                          </div>
+                          <textarea value={b.script} onChange={e => updateBranch(i, 'script', e.target.value)}
+                            placeholder="What makes this branch true — e.g. the contact replied saying they're interested in a coffee chat."
+                            rows={2} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.5, fontSize: 10 }} />
+                        </div>
+                      );
+                    })}
+                    <button onClick={addBranch}
+                      style={{ width: '100%', padding: '7px', borderRadius: 7, border: `1px dashed ${GT.glassLine}`, background: 'transparent', color: GT.sub, fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}
+                      onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
+                      onMouseOut={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
+                      + Add branch
+                    </button>
+                  </>
+                )}
+
+                <div style={{ fontSize: 9, color: '#555', lineHeight: 1.5, marginTop: 10 }}>
+                  Tip: click on any connection drawn from this node to label it — {isBranch ? 'match a branch name above so the AI\'s pick routes down the right edge.' : <>use <span style={{ color: '#4cd97a' }}>Yes</span> or <span style={{ color: '#f06060' }}>No</span>.</>}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ─ ACTION ─ */}
           {selectedNode.type === 'action' && (

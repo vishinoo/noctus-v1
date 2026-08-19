@@ -601,7 +601,7 @@ export default function SettingsPage() {
         {/* App info */}
         <div style={{ textAlign: 'center', marginTop: 32 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 6 }}>
-            <img src="/Noctus_logo.png" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.4 }} alt="" />
+            <img src="/noctusg_logo2.png" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.4 }} alt="" />
             <span style={{ fontSize: 11, color: '#252525', fontWeight: 700, letterSpacing: '0.05em' }}>NOCTUS</span>
           </div>
           <div style={{ fontSize: 10, color: '#1e1e1e' }}>Version 1.0.0 · © 2026 Noctus</div>
