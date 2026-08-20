@@ -104,9 +104,6 @@ export default function DiscoverPage() {
     navigate(`/discover/spark/${spark.id}`, { state: { spark } });
   }
 
-  // Sparks pinned to top of agents tab when filtering a specific category
-  const pinnedSparks = category !== 'All' ? visibleSparks : [];
-
   return (
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
       <NightSky />
@@ -235,25 +232,8 @@ export default function DiscoverPage() {
           </div>
         ) : activeTab === 'agents' ? (
           <>
-            {/* Category Sparks pinned at top when filtering specific category */}
-            {pinnedSparks.length > 0 && (
-              <div style={{ marginBottom: 20 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="#5B8AFF"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>{category} Sparks</span>
-                  <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: 'rgba(91,138,255,0.1)', color: '#5B8AFF', border: '1px solid rgba(91,138,255,0.2)', fontWeight: 700 }}>BUNDLES</span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10, marginBottom: 16 }}>
-                  {pinnedSparks.slice(0, 4).map((spark, idx) => (
-                    <SparkCard key={spark.id} spark={spark} idx={idx}
-                      onInstall={() => installSpark(spark)} onViewDetails={() => openSpark(spark)} />
-                  ))}
-                </div>
-                <div style={{ height: 1, background: '#1a1a1a', marginBottom: 14 }} />
-              </div>
-            )}
-
-            {/* Agent grid */}
+            {/* Agents tab shows only agents — no Sparks mixed in, regardless
+                of category filter. Sparks live exclusively on the Sparks tab. */}
             {agents.length === 0 ? (
               <EmptyState icon="search" message="No agents found" sub="Try a different search or category" />
             ) : (
@@ -333,7 +313,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
     <div
       onClick={onViewDetails}
       style={{
-        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14,
+        background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 14,
         overflow: 'hidden', cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
         display: 'flex', flexDirection: 'column',
@@ -364,7 +344,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
           position: 'absolute', top: 10, left: 10,
           fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
           background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)',
-          textTransform: 'uppercase', letterSpacing: '0.06em', backdropFilter: 'blur(4px)',
+          textTransform: 'uppercase', letterSpacing: '0.06em',
         }}>{spark.category}</span>
 
         {/* Worker count — top right (mirrors price pill) */}
@@ -373,14 +353,13 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
           fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 6,
           background: 'rgba(91,138,255,0.18)', color: 'rgba(91,138,255,0.9)',
           border: '1px solid rgba(91,138,255,0.22)',
-          backdropFilter: 'blur(4px)',
         }}>{workerCount} workers</span>
 
         {/* Icon — bottom left */}
         <div style={{
           position: 'absolute', bottom: 10, left: 12,
           width: 36, height: 36, borderRadius: 10,
-          background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
+          background: 'rgba(0,0,0,0.42)',
           border: '1px solid rgba(255,255,255,0.15)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'rgba(255,255,255,0.95)',
@@ -393,7 +372,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
           <span style={{
             position: 'absolute', bottom: 10, right: 12,
             fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.55)',
-            background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(4px)',
+            background: 'rgba(0,0,0,0.42)',
             padding: '3px 7px', borderRadius: 5,
           }}>{spark.estimatedSetupTime}</span>
         )}
@@ -476,7 +455,7 @@ function AgentCard({ agent, onClick, style }) {
     <div
       onClick={onClick}
       style={{
-        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14,
+        background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 14,
         overflow: 'hidden', cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
         display: 'flex', flexDirection: 'column',
@@ -505,7 +484,7 @@ function AgentCard({ agent, onClick, style }) {
           position: 'absolute', top: 10, left: 10,
           fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
           background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)',
-          textTransform: 'uppercase', letterSpacing: '0.06em', backdropFilter: 'blur(4px)',
+          textTransform: 'uppercase', letterSpacing: '0.06em',
         }}>{agent.category}</span>
 
         <span style={{
@@ -514,7 +493,6 @@ function AgentCard({ agent, onClick, style }) {
           background: isFree ? 'rgba(34,197,94,0.18)' : 'rgba(0,0,0,0.45)',
           color: isFree ? '#4ade80' : 'rgba(255,255,255,0.8)',
           border: isFree ? '1px solid rgba(34,197,94,0.25)' : 'none',
-          backdropFilter: 'blur(4px)',
         }}>
           {isFree ? 'Free' : `$${agent.price}/run`}
         </span>
@@ -522,7 +500,7 @@ function AgentCard({ agent, onClick, style }) {
         <div style={{
           position: 'absolute', bottom: 10, left: 12,
           width: 36, height: 36, borderRadius: 10,
-          background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
+          background: 'rgba(0,0,0,0.42)',
           border: '1px solid rgba(255,255,255,0.15)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'rgba(255,255,255,0.95)',
@@ -534,7 +512,7 @@ function AgentCard({ agent, onClick, style }) {
           <span style={{
             position: 'absolute', bottom: 10, right: 12,
             fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.55)',
-            background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(4px)',
+            background: 'rgba(0,0,0,0.42)',
             padding: '3px 7px', borderRadius: 5,
           }}>{nodeCount} steps</span>
         )}

@@ -33,6 +33,14 @@ export const GT = {
   glassLineHover: 'rgba(255,255,255,0.22)',
   glint:     'inset 0 1px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.4)',
   glintLg:   'inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 60px rgba(0,0,0,0.45)',
+  // Same glass "look" as GT.glass, but opaque enough to skip backdrop-filter
+  // entirely. Real blur is fine for one-off surfaces (a header, a modal) but
+  // a grid of dozens of scrolling cards each sampling+blurring the pixels
+  // behind them in real time is a genuine scroll-jank source — cards render
+  // late, flat-color badges (no filter) paint first, so blurred surfaces
+  // visibly "pop in" behind them. Use this for any card type that repeats
+  // more than a handful of times on screen (agent grids, marketplace lists).
+  cardSolid: 'linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94))',
 };
 
 // Page-wide night sky — desaturated navy/charcoal, not a saturated

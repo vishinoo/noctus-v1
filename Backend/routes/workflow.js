@@ -312,6 +312,27 @@ Reply with ONLY a JSON object (no markdown, no explanation) matching this exact 
   }
 });
 
+// ---- SHEET COLUMNS (for the "reference a column" picker) ----
+// POST /api/workflow/sheet-columns
+// Given a spreadsheet URL/ID the user already pasted into a trigger or
+// action, read its real header row so the editor can offer actual column
+// names to insert (e.g. {{newRows.0.Email}}) instead of asking the user to
+// guess or hand-type a path. Uses the same Sheets read access the app
+// already has (no new OAuth scope) — this just surfaces it in the UI.
+workflowRoutes.post('/sheet-columns', verifyToken, async (req, res) => {
+  const { sheetUrl, sheetTab } = req.body;
+  if (!sheetUrl) return res.status(400).json({ error: 'sheetUrl is required' });
+  try {
+    const credentials = await getAllCredentials(req.user.uid);
+    const structure = await getSheetStructure(sheetUrl, credentials);
+    if (!structure) return res.json({ columns: [], tabs: [], connected: false });
+    const tab = sheetTab && structure.tabs.includes(sheetTab) ? sheetTab : structure.tabs[0];
+    res.json({ columns: structure.headerRows[tab] || [], tabs: structure.tabs, tab, connected: true });
+  } catch (err) {
+    res.status(500).json({ error: safeErrorMessage(err) });
+  }
+});
+
 // ---- RETYPE A NODE FROM ITS NEW TITLE (Starter+) ----
 // POST /api/workflow/retype-node
 // Double-click a node's title on the canvas, retype it, hit Enter — for AI

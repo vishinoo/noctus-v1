@@ -3615,7 +3615,6 @@ export const BUILTIN_AGENTS = [
     requiredBindings: ['email', 'sheets'],
     kpis: ['contacts_emailed', 'reply_rate', 'chats_booked'],
     timeSaved: '5–8 hrs/week',
-    revenueImpact: 'More networking conversations per week than manual outreach',
     idealFor: 'Students and career-changers breaking into finance',
     author: 'Noctus',
     verified: true,
@@ -4091,7 +4090,7 @@ export const BUILTIN_AGENTS = [
 
   {
     id: 'agent-ecom-win-back',
-    title: 'Win-Back Campaign',
+    title: 'Shopify Win-Back Campaign',
     description: 'Finds every customer who hasn\'t bought in 90 days, checks it hasn\'t already targeted them recently so nobody gets win-back-spammed, crafts a personal "we miss you" message with a one-time discount code tied to their favorite category, and re-engages 8–15% of lapsed buyers who would have churned silently.',
     category: 'E-Commerce', price: 0.06, icon: '💌',
     tags: ['shopify', 'win-back', 'lapsed', 'retention', 'email', 'discount', 'ai'],

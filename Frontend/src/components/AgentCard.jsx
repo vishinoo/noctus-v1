@@ -45,7 +45,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
     <div
       onClick={onClick}
       style={{
-        background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
+        background: GT.cardSolid,
         border: `1px solid ${isRunning ? 'rgba(91,138,255,0.35)' : GT.glassLine}`, borderRadius: 12, overflow: 'visible', cursor: 'pointer', position: 'relative',
         transition: 'border-color 0.2s, transform 0.15s, box-shadow 0.15s',
         boxShadow: isRunning ? '0 0 20px rgba(91,138,255,0.1), ' + GT.glint : GT.glint,

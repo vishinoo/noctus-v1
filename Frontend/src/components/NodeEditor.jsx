@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
@@ -116,7 +116,6 @@ const PALETTE_GROUPS = [
       { triggerType: 'shopify_cart_abandoned', label: 'Cart Abandoned',     emoji: '🛒' },
       { triggerType: 'shopify_order_delivered',label: 'Order Delivered',    emoji: '📦' },
       { triggerType: 'webhook',                label: 'Webhook / API',      emoji: '🔗' },
-      { triggerType: 'form_submit',            label: 'Form Submit',        emoji: '📋' },
       { triggerType: 'list_upload',            label: 'Upload Target List', emoji: '📇' },
     ],
   },
@@ -436,6 +435,58 @@ function ConnectedBadge({ integ }) {
   );
 }
 
+// Reads the real header row off a connected Google Sheet so you can click a
+// column name instead of guessing/typing {{newRows.0.WhateverYouGuessed}} —
+// e.g. the Coffee Chat agent's "which column has the email" problem, without
+// needing a new OAuth scope (this reuses the read access the app already
+// has once a sheet URL is pasted, it doesn't need to *list* your Drive).
+function SheetColumnHelper({ sheetUrl, sheetTab }) {
+  const [columns, setColumns] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function fetchColumns() {
+    if (!sheetUrl?.trim()) return toast.error('Paste a spreadsheet URL above first');
+    setLoading(true);
+    try {
+      const { data } = await api.post('/workflow/sheet-columns', { sheetUrl, sheetTab });
+      if (!data.connected) { toast.error("Couldn't read that sheet — check it's shared with your connected Google account"); setColumns(null); }
+      else if (!data.columns.length) { toast('No header row found in that tab', { icon: '⚠️' }); setColumns([]); }
+      else setColumns(data.columns);
+    } catch { toast.error('Failed to read the spreadsheet'); }
+    finally { setLoading(false); }
+  }
+
+  function copyRef(col) {
+    const ref = `{{newRows.0.${col}}}`;
+    navigator.clipboard.writeText(ref).catch(() => {});
+    toast.success(`Copied ${ref} — paste it into any field below, like an email's "To"`);
+  }
+
+  return (
+    <div style={{ marginTop: 2, marginBottom: 10 }}>
+      <button type="button" onClick={fetchColumns} disabled={loading}
+        style={{ fontSize: 10, padding: '5px 10px', borderRadius: 6, background: 'rgba(52,168,83,0.08)', border: '1px solid rgba(52,168,83,0.3)', color: '#5fc888', cursor: loading ? 'default' : 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
+        {loading ? 'Reading sheet…' : columns ? 'Refresh columns' : 'Show columns from this sheet'}
+      </button>
+      {columns?.length > 0 && (
+        <>
+          <div style={{ fontSize: 9, color: '#555', margin: '7px 0 5px' }}>Click a column to copy a reference to it:</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+            {columns.map(col => (
+              <button key={col} type="button" onClick={() => copyRef(col)} title={`Copy {{newRows.0.${col}}}`}
+                style={{ fontSize: 10, padding: '4px 9px', borderRadius: 5, background: '#141414', border: '1px solid #2a2a2a', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit' }}
+                onMouseOver={e => { e.currentTarget.style.borderColor = '#4a9e4a'; e.currentTarget.style.color = '#fff'; }}
+                onMouseOut={e => { e.currentTarget.style.borderColor = '#2a2a2a'; e.currentTarget.style.color = '#ccc'; }}>
+                {col}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ── Auto-layout: topological sort → column-based placement ────────────────────
 function applyAutoLayout(nodes, edges) {
   if (!nodes.length) return nodes;
@@ -473,7 +524,7 @@ function applyAutoLayout(nodes, edges) {
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
-export default function NodeEditor({ workflow, onWorkflowChange, instanceId, knowledgeFiles = [], bindings = {}, agentTitle = '', onSelectionChange }) {
+const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, instanceId, knowledgeFiles = [], bindings = {}, agentTitle = '', onSelectionChange, onSaveWithoutInstance, onSaved }, ref) {
   const navigate = useNavigate();
   const user = useStore(s => s.user);
   const isPro = ['pro', 'business'].includes(user?.plan);
@@ -969,14 +1020,28 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
 
   // ── Save ──────────────────────────────────────────────────────────────────
   async function handleSave() {
-    if (!instanceId) return toast.error('Open from My Agents to save');
+    if (!instanceId) {
+      // Building from scratch (Publish flow) — there's no agent instance to
+      // PATCH yet, that only exists after the listing is actually published.
+      // The caller decides what "save" means here (advancing to the next
+      // step, where the workflow just built carries forward).
+      if (onSaveWithoutInstance) return onSaveWithoutInstance(workflow);
+      return toast.error('Open from My Agents to save');
+    }
     setSaving(true);
     try {
       await api.patch(`/agents/my/${instanceId}/workflow`, { workflow });
       toast.success('Workflow saved');
-    } catch { toast.error('Save failed'); }
+      onSaved?.(workflow);
+      return true;
+    } catch { toast.error('Save failed'); return false; }
     finally { setSaving(false); }
   }
+
+  // Lets a parent (AgentDetailPage's unsaved-changes guard) trigger a save
+  // from outside — e.g. "Save & leave" in the tab-switch confirm dialog —
+  // without duplicating the PATCH/toast logic that already lives here.
+  useImperativeHandle(ref, () => ({ save: handleSave }), [instanceId, workflow, onSaved]);
 
   // Kept fresh via a ref (same pattern as wheelFnRef below) so the listener is
   // only ever attached once but never sees stale selectedNode/workflow state.
@@ -1113,7 +1178,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
               onMouseOut={e => { e.currentTarget.style.color=GT.sub; e.currentTarget.style.borderColor=GT.glassLine; }}>Fit</button>
             <button onClick={handleSave} disabled={saving}
               style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'rgba(255,255,255,0.08)' : '#fff', color: saving ? GT.sub : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? 'Saving…' : !instanceId && onSaveWithoutInstance ? 'Save & Continue →' : 'Save'}
             </button>
           </div>
         </div>
@@ -1327,7 +1392,6 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                       <option value="email_received">Email received (Gmail)</option>
                     </optgroup>
                     <optgroup label="Web">
-                      <option value="form_submit">Form submission</option>
                       <option value="webhook">Webhook / API call</option>
                       <option value="input_conditions">Input conditions</option>
                     </optgroup>
@@ -1635,6 +1699,7 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
                     <F label="Sheet tab" hint="The name of the tab to watch for new rows.">
                       <input value={selectedNode.config?.sheetTab || ''} onChange={e => updateConfig('sheetTab', e.target.value)} placeholder="Sheet1" style={S.inp} />
                     </F>
+                    <SheetColumnHelper sheetUrl={selectedNode.config?.sheetUrl} sheetTab={selectedNode.config?.sheetTab} />
                     <F label="Column filter (optional)" hint="Only trigger if this column has a value. Leave blank to fire on any new row.">
                       <input value={selectedNode.config?.filterColumn || ''} onChange={e => updateConfig('filterColumn', e.target.value)} placeholder="Status, Email, Name…" style={S.inp} />
                     </F>
@@ -2689,7 +2754,9 @@ export default function NodeEditor({ workflow, onWorkflowChange, instanceId, kno
       `}</style>
     </div>
   );
-}
+});
+
+export default NodeEditor;
 
 const aiPlaceholder = `You are the AI receptionist for [Business Name]. When a call comes in, greet the caller warmly by name if available, otherwise say "Hi, thanks for calling!". Ask how you can help, then answer their question using the uploaded FAQ. Keep responses short and friendly.
 

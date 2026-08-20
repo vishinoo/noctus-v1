@@ -247,7 +247,7 @@ export default function PublishPage() {
             message="The node editor hit an error. Your work isn't lost — go back and re-enter the editor to reload it fresh."
             onReset={() => setStep(0)}
           >
-            <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} />
+            <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} onSaveWithoutInstance={() => setStep(2)} />
           </ErrorBoundary>
         </div>
       </div>

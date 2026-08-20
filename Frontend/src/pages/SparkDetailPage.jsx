@@ -581,7 +581,7 @@ function CompactAgentCard({ agent, idx }) {
   const chips    = getChips(agent);
 
   return (
-    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', opacity: 0, animation: `cardIn 0.2s ease ${Math.min(idx * 0.04, 0.4)}s forwards`, transition: 'border-color 0.15s, transform 0.15s' }}
+    <div style={{ background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', opacity: 0, animation: `cardIn 0.2s ease ${Math.min(idx * 0.04, 0.4)}s forwards`, transition: 'border-color 0.15s, transform 0.15s' }}
       onMouseOver={e => { e.currentTarget.style.borderColor=GT.glassLineHover; e.currentTarget.style.transform='translateY(-1px)'; }}
       onMouseOut={e => { e.currentTarget.style.borderColor=GT.glassLine; e.currentTarget.style.transform='none'; }}>
       <div style={{ height: 72, background: headerBg, position: 'relative', flexShrink: 0 }}>
@@ -589,9 +589,9 @@ function CompactAgentCard({ agent, idx }) {
           width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="0.8" strokeLinecap="round">
           <path d={th.p} />
         </svg>
-        <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>{agent.category}</span>
-        <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: isFree ? 'rgba(34,197,94,0.18)' : 'rgba(0,0,0,0.45)', color: isFree ? '#4ade80' : 'rgba(255,255,255,0.7)', border: isFree ? '1px solid rgba(34,197,94,0.25)' : 'none', backdropFilter: 'blur(4px)' }}>{isFree ? 'Free' : `$${agent.price}`}</span>
-        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+        <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category}</span>
+        <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: isFree ? 'rgba(34,197,94,0.18)' : 'rgba(0,0,0,0.45)', color: isFree ? '#4ade80' : 'rgba(255,255,255,0.7)', border: isFree ? '1px solid rgba(34,197,94,0.25)' : 'none' }}>{isFree ? 'Free' : `$${agent.price}`}</span>
+        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.42)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
           <AgentSvgIcon agentId={agent.id} category={agent.category} size={14} />
         </div>
       </div>

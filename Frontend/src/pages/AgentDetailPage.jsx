@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
@@ -239,6 +239,34 @@ export default function AgentDetailPage() {
   const [uploading,      setUploading]      = useState(false);
   const [deletingFile,   setDeletingFile]   = useState(null);
 
+  // Unsaved-changes guard for the Node Editor tab — NodeEditor updates
+  // `workflow` locally on every edit (see its commitDebounced), it doesn't
+  // persist to the backend until Save is clicked. savedWorkflowRef is the
+  // last-persisted snapshot; if the live workflow drifts from it and you try
+  // to switch away from the Node Editor tab, hold the switch and ask first
+  // instead of silently leaving the edit un-persisted.
+  const savedWorkflowRef = useRef(null);
+  const nodeEditorRef    = useRef(null);
+  const [pendingTab,     setPendingTab]     = useState(null);
+  const isWorkflowDirty = tab === 'Node Editor' && savedWorkflowRef.current !== null &&
+    JSON.stringify(workflow) !== savedWorkflowRef.current;
+
+  function requestTab(t) {
+    if (isWorkflowDirty && t !== tab) setPendingTab(t);
+    else setTab(t);
+  }
+  async function confirmSaveAndLeave() {
+    const ok = await nodeEditorRef.current?.save();
+    if (!ok) return; // save failed — stay put so the edit isn't lost
+    setTab(pendingTab);
+    setPendingTab(null);
+  }
+  function confirmDiscardAndLeave() {
+    if (savedWorkflowRef.current) setWorkflow(JSON.parse(savedWorkflowRef.current));
+    setTab(pendingTab);
+    setPendingTab(null);
+  }
+
   useEffect(() => { loadAgent(); loadLogs(); loadFiles(); }, [instanceId]);
 
   // Let Indy see (and edit) the workflow currently open in the Node Editor —
@@ -277,7 +305,9 @@ export default function AgentDetailPage() {
       setAgent(found);
       const tmpl = bi.agents.find(a => a.id === found.agentId);
       setTemplate(tmpl);
-      setWorkflow(found.workflow?.nodes?.length ? found.workflow : tmpl?.workflow || { nodes: [], edges: [] });
+      const wf = found.workflow?.nodes?.length ? found.workflow : tmpl?.workflow || { nodes: [], edges: [] };
+      setWorkflow(wf);
+      savedWorkflowRef.current = JSON.stringify(wf);
     } catch { toast.error('Failed to load agent'); }
   }
 
@@ -499,7 +529,7 @@ export default function AgentDetailPage() {
       {/* ── Tabs ── */}
       <div style={{ display: 'flex', padding: '0 20px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{
+          <button key={t} onClick={() => requestTab(t)} style={{
             padding: '10px 14px', fontSize: 12, fontWeight: tab === t ? 600 : 400,
             background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? '#fff' : 'transparent'}`,
             color: tab === t ? '#fff' : T.sub, cursor: 'pointer', fontFamily: 'inherit', marginBottom: -1, transition: 'color .15s',
@@ -930,13 +960,39 @@ export default function AgentDetailPage() {
                   message="The node editor hit an error. Your last saved workflow is safe — reopening will reload it fresh."
                   onReset={() => loadAgent()}
                 >
-                  <NodeEditor workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} agentTitle={agent?.title || ''} onSelectionChange={setSelectedNodeId} />
+                  <NodeEditor ref={nodeEditorRef} workflow={workflow} onWorkflowChange={setWorkflow} instanceId={instanceId} knowledgeFiles={knowledgeFiles} bindings={agent?.bindings || {}} agentTitle={agent?.title || ''} onSelectionChange={setSelectedNodeId} onSaved={wf => { savedWorkflowRef.current = JSON.stringify(wf); }} />
                 </ErrorBoundary>
               )
               : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.sub }}>Loading…</div>}
           </div>
         )}
       </div>
+
+      {/* ── Unsaved workflow changes — confirm before leaving the tab ── */}
+      {pendingTab && (
+        <div onClick={() => setPendingTab(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: 360, maxWidth: '90vw', background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '22px 24px' }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', marginBottom: 6 }}>Unsaved changes</div>
+            <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.6, marginBottom: 20 }}>
+              You've made changes in the Node Editor that haven't been saved. Save them before leaving, or discard and continue to {pendingTab}?
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setPendingTab(null)}
+                style={{ padding: '9px 14px', borderRadius: 9, border: `1px solid ${T.glassLine}`, background: 'transparent', color: T.sub, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Cancel
+              </button>
+              <button onClick={confirmDiscardAndLeave}
+                style={{ padding: '9px 14px', borderRadius: 9, border: `1px solid rgba(240,96,96,0.3)`, background: 'rgba(240,96,96,0.08)', color: '#f06060', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Discard & leave
+              </button>
+              <button onClick={confirmSaveAndLeave}
+                style={{ marginLeft: 'auto', padding: '9px 18px', borderRadius: 9, border: 'none', background: '#fff', color: '#000', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Save & leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes spin  { to { transform: rotate(360deg) } }

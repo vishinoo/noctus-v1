@@ -40,7 +40,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       }}
     >
       {icon && (
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? '#1a0808' : '#0d0d0d', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : '#444' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
           {icon}
         </div>
       )}

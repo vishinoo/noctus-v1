@@ -6,6 +6,7 @@ import api from '../lib/api.js';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useStore } from '../lib/store.js';
+import { GT } from '../lib/theme.jsx';
 
 const GREETINGS = [
   "Your team is working. What's the priority?",
@@ -455,7 +456,7 @@ export default function Indy() {
         title="Ask Indy"
       >
         {open
-          ? <span style={{ fontSize: 22, fontWeight: 300, lineHeight: 1, color: '#fff' }}>×</span>
+          ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           : <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block', borderRadius: '50%' }} />
         }
         {pulse && !open && (
@@ -482,13 +483,17 @@ export default function Indy() {
           position: 'fixed', bottom: 84, right: 24, zIndex: 999,
           width: 380,
           height: 'min(620px, calc(100vh - 110px))',
-          background: 'rgba(6, 6, 14, 0.88)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          // GT.glass alone (the same faint tint every page card uses) reads
+          // as flat here — those cards sit over NightSky's colored clouds,
+          // this panel floats over whatever's on screen behind it, so it
+          // needs a touch more of its own tint to actually look like glass.
+          background: 'linear-gradient(165deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035))',
+          backdropFilter: 'blur(24px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+          border: `1px solid ${GT.glassLine}`,
           borderRadius: 18,
           display: 'flex', flexDirection: 'column',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.04)',
+          boxShadow: GT.glintLg,
           animation: 'indySlideIn 0.28s cubic-bezier(0.16,1,0.3,1)',
         }}>
 
