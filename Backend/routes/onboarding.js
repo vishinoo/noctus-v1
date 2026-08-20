@@ -56,7 +56,7 @@ async function recommendAgentsWithAI(text, agents) {
     const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
     const agentList = agents.map(a => `${a.id}: ${a.title} (${a.category}) — ${a.description?.slice(0, 80)}`).join('\n');
     const completion = await client.chat.completions.create({
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
       messages: [{ role: 'user', content: `You are helping recommend AI automation agents for a small business owner.
 
 Business info: "${text}"
@@ -175,7 +175,7 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
       try {
         const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
         const resp = await client.chat.completions.create({
-          model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+          model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
           max_tokens: 2500,
           messages: [{ role: 'user', content: prompt }],
           response_format: { type: 'json_object' },

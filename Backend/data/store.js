@@ -336,8 +336,12 @@ export async function batchUpdateAgentStatus(instanceIds, status) {
 }
 
 export async function deleteAgentInstance(instanceId) {
+  if (fsGetAgentInstance(instanceId)) {
+    fsDeleteAgentInstance(instanceId);
+    return;
+  }
   const sb = supabase();
-  if (!sb) { fsDeleteAgentInstance(instanceId); return; }
+  if (!sb) return;
   await sb.from('user_agents').delete().eq('instance_id', instanceId);
 }
 

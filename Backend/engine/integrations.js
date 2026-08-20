@@ -24,7 +24,7 @@ import { callMcpTool, assertSafeUrl, safeGet } from './mcp.js';
 
 const OLLAMA_BASE  = process.env.OLLAMA_BASE_URL || 'http://localhost:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL    || 'llama3.2';
-const GROQ_MODEL   = process.env.GROQ_MODEL      || 'llama-3.3-70b-versatile';
+const GROQ_MODEL   = process.env.GROQ_MODEL      || 'openai/gpt-oss-120b';
 
 // Simple prompt types can use a smaller/cheaper model; complex ones need 70B
 const SIMPLE_PROMPT_TYPES = new Set([
@@ -55,8 +55,8 @@ async function callOpenAICompat(baseURL, apiKey, model, prompt) {
 async function getAiCompletion(prompt) {
   if (process.env.GROQ_API_KEY) {
     try {
-      const text = await callOpenAICompat('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, 'llama-3.1-8b-instant', prompt);
-      return { text, model: 'groq:llama-3.1-8b-instant' };
+      const text = await callOpenAICompat('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, 'openai/gpt-oss-20b', prompt);
+      return { text, model: 'groq:openai/gpt-oss-20b' };
     } catch (e) { console.warn('[integrations] Groq (condition) error:', e.message); }
   }
   if (process.env.CEREBRAS_API_KEY) {
@@ -140,9 +140,9 @@ export async function runAiNode(node, context, credentials) {
   const prompt = companyCtx + buildAiPrompt(node, context) + extractKnowledge(context, node);
   const simple = isSimpleTask(node);
 
-  // 1. Groq — free tier (14,400 req/day), Llama 3.3 70B open-source (github.com/meta-llama/llama-models)
+  // 1. Groq — free tier (14,400 req/day), OpenAI's open-weight GPT-OSS models
   if (process.env.GROQ_API_KEY) {
-    const model = simple ? 'llama-3.1-8b-instant' : GROQ_MODEL;
+    const model = simple ? 'openai/gpt-oss-20b' : GROQ_MODEL;
     try {
       const text = await callOpenAICompat('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, model, prompt);
       return { text, model: `groq:${model}`, nodeLabel: node.label };

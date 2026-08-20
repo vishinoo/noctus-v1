@@ -47,7 +47,7 @@ async function callAI(prompt) {
     try {
       const client = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
       const resp = await client.chat.completions.create({
-        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }],
         response_format: { type: 'json_object' },

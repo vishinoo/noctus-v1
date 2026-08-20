@@ -1652,7 +1652,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         Save this agent first, then come back here to upload your list.
                       </div>
                     ) : (
-                      <F label="Target list (CSV)" hint="First row must be column headers — name, email, phone, company, whatever you reference as {{variables}} downstream. Export Excel or Google Sheets as CSV first. Max 250 contacts per upload.">
+                      <F label="Target list (CSV or Excel)" hint="First row must be column headers — name, email, phone, company, whatever you reference as {{variables}} downstream. .csv or .xlsx both work. Max 250 contacts per upload.">
                         <label style={{
                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                           padding: '14px', borderRadius: 8, border: '1.5px dashed #2e2e2e', cursor: listUploading ? 'default' : 'pointer',
@@ -1663,8 +1663,8 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                           ) : (
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                           )}
-                          {listUploading ? 'Uploading…' : 'Choose a .csv file'}
-                          <input type="file" accept=".csv,.txt" disabled={listUploading} onChange={e => { const f = e.target.files?.[0]; if (f) handleListUpload(f); e.target.value = ''; }} style={{ display: 'none' }} />
+                          {listUploading ? 'Uploading…' : 'Choose a .csv or .xlsx file'}
+                          <input type="file" accept=".csv,.txt,.xlsx,.xls" disabled={listUploading} onChange={e => { const f = e.target.files?.[0]; if (f) handleListUpload(f); e.target.value = ''; }} style={{ display: 'none' }} />
                         </label>
                       </F>
                     )}

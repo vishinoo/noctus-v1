@@ -924,12 +924,12 @@ export default function AgentDetailPage() {
               cursor: uploading ? 'default' : 'pointer', border: `1px dashed ${T.glassLine}`, background: T.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', transition: 'border-color .15s', opacity: uploading ? 0.6 : 1 }}
               onMouseOver={e => { if (!uploading) e.currentTarget.style.borderColor = T.dim; }}
               onMouseOut={e => e.currentTarget.style.borderColor = T.glassLine}>
-              <input type="file" accept=".txt,.md,.csv,.json" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
+              <input type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.xls" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
               {uploading
                 ? <div style={{ width: 18, height: 18, border: `2px solid ${T.glassLine}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
                 : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
               <div style={{ fontSize: 12, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>{uploading ? 'Uploading…' : 'Click to upload'}</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>.txt · .md · .csv · .json</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>.txt · .md · .csv · .json · .pdf · .docx · .xlsx</div>
             </label>
             {knowledgeFiles.length > 0 && (
               <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>

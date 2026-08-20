@@ -174,7 +174,7 @@ server.listen(PORT, () => {
   console.log(`  WebSocket chat:  ws://localhost:${PORT}/ws/chat`);
   console.log(`  WebSocket calls: ws://localhost:${PORT}/ws/calls`);
   console.log(`  Supabase: ${(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY) ? 'connected' : 'in-memory fallback (add SUPABASE_SERVICE_KEY)'}`);
-  const aiLabel = process.env.GROQ_API_KEY      ? 'Groq (free — Llama 3.3 70B)'
+  const aiLabel = process.env.GROQ_API_KEY      ? 'Groq (free — GPT-OSS 120B)'
                : process.env.CEREBRAS_API_KEY  ? 'Cerebras (free — Llama 3.3 70B)'
                : process.env.TOGETHER_API_KEY  ? 'Together AI (paid)'
                : process.env.ANTHROPIC_API_KEY ? 'Anthropic Claude'

@@ -3634,6 +3634,67 @@ export const BUILTIN_AGENTS = [
   },
 
   {
+    id: 'agent-coffee-chat-prep',
+    title: 'Coffee Chat Prep Brief',
+    description: 'Give it the name, firm, and role of who you\'re about to grab coffee with, and it researches them and their firm, then sends you a tight prep brief — likely background, one newsworthy thing about their firm right now, and 2-3 smart, specific questions that show you actually did your homework instead of asking "so what do you do?"',
+    category: 'Sales',
+    price: 0.05,
+    icon: '🧠',
+    tags: ['networking', 'coffee-chat', 'meeting-prep', 'finance', 'research', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['briefs_generated'],
+    timeSaved: '15 min/chat',
+    idealFor: 'Students and career-changers prepping for networking coffee chats in finance',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Coffee Chat Scheduled', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Who are you meeting?', type: 'textarea', required: true, placeholder: 'e.g. Sarah Kim, VP at RBC Capital Markets, M&A group' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Research Them & Their Firm', actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'ai',     label: 'Build Prep Brief', x: 680, y: 160,
+          config: { script: 'Using the research below on this person and firm, write a short coffee-chat prep brief: a couple of likely background/career highlights, one recent newsworthy thing about their firm, and 2-3 specific, smart questions to ask that reference something real about their background or firm — never generic "so what do you do" questions. Keep it under 150 words, scannable. Person: {{query}}' } },
+        { id: 'n4', type: 'action', label: 'Save Brief',  actionType: 'memory_write', x: 980, y: 80  },
+        { id: 'n5', type: 'action', label: 'Email Brief',  actionType: 'email',        x: 980, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' }, { from: 'n3', to: 'n5' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-coffee-chat-followup',
+    title: 'Coffee Chat Follow-Up Writer',
+    description: 'After a coffee chat, tell it a couple of things you talked about and it drafts a genuine, specific thank-you note that references the actual conversation — never a generic "great chatting with you" — so you stay top of mind without sounding like a form letter.',
+    category: 'Sales',
+    price: 0.04,
+    icon: '🙏',
+    tags: ['networking', 'coffee-chat', 'follow-up', 'finance', 'thank-you', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['followups_sent'],
+    timeSaved: '10 min/chat',
+    idealFor: 'Students and career-changers keeping finance networking relationships warm',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Chat Just Happened', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'What did you talk about?', type: 'textarea', required: true, placeholder: 'e.g. Chatted with Sarah Kim at RBC — she mentioned the healthcare M&A deal she just closed and gave advice on breaking into IB from a non-target school' },
+          ] } },
+        { id: 'n2', type: 'ai', label: 'Write Thank-You Note', x: 380, y: 160,
+          config: { script: 'Write a short, genuine thank-you email (under 100 words) following up on this coffee chat, referencing something specific that was actually discussed — never a generic "great chatting with you" line. End with a small, low-pressure way to stay in touch, not another big ask. Conversation notes: {{query}}' } },
+        { id: 'n3', type: 'action', label: 'Save Note',  actionType: 'memory_write', x: 680, y: 80  },
+        { id: 'n4', type: 'action', label: 'Email Note',  actionType: 'email',        x: 680, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n2', to: 'n4' },
+      ],
+    },
+  },
+
+  {
     id: 'agent-invoice-late',
     title: 'Late Invoice Recovery',
     description: 'The moment an invoice goes overdue, sends a friendly reminder, escalates to firm at day 7 and a formal notice at day 14, then alerts you on Slack for personal intervention — recovering 40–60% of late payments without a single awkward phone call.',
@@ -4624,20 +4685,21 @@ export const BUILTIN_AGENTS = [
 
   {
     id: 'agent-resume-screener',
-    title: 'Resume Screener',
-    description: 'Reads every resume that arrives in your hiring inbox, scores it against your job requirements with AI, ranks the top 5 candidates for the week, and sends your team a ranked shortlist with a one-paragraph synopsis of each — cutting hiring admin by 80%.',
+    title: 'Resume Screener — General & Finance Roles',
+    description: 'Reads every resume that arrives in your hiring inbox, scores it against your job requirements with AI, ranks the top 5 candidates for the week, and sends your team a ranked shortlist with a scored synopsis of each — cutting hiring admin by 80%. For finance roles (IB, PE, VC, hedge fund, corporate development, asset management, equity research) it scores on deal exposure, technical skills like LBO/DCF, credentials like CFA, and pedigree instead of generic keyword matching — for everything else, it scores on relevant experience and trajectory.',
     category: 'HR', price: 0.10, icon: '📄',
-    tags: ['hiring', 'resume', 'recruitment', 'ai', 'email'],
+    tags: ['hiring', 'resume', 'recruitment', 'ai', 'email', 'finance', 'investment-banking', 'private-equity'],
     requiredBindings: ['email', 'sheets'],
     kpis: ['resumes_screened', 'shortlisted', 'time_to_interview'],
-    timeSaved: '8 hrs/week', revenueImpact: '80% faster hiring', idealFor: 'SMBs hiring 2–10 people/year',
+    timeSaved: '8 hrs/week', revenueImpact: '80% faster hiring', idealFor: 'SMBs hiring 2–10 people/year, and finance recruiting teams screening for IB/PE/VC/HF roles',
     author: 'Noctus', verified: true, likes: 2780, installs: 2340,
     workflow: {
       nodes: [
         { id: 'n1', type: 'trigger',   label: 'Resume Email',            triggerType: 'email_received',          x: 50,  y: 160 },
         { id: 'n2', type: 'ai',        label: 'Score vs. Job Req',       promptType: 'qualify_lead',             x: 380, y: 160 },
         { id: 'n3', type: 'condition', label: 'Score ≥ 7?',              conditionType: 'qualified',             x: 680, y: 160 },
-        { id: 'n4', type: 'ai',        label: 'Write Candidate Summary', promptType: 'summarize',                x: 980, y: 80  },
+        { id: 'n4', type: 'ai',        label: 'Write Candidate Summary', x: 980, y: 80,
+          config: { script: 'Score this resume against the job requirements on a 0-100 scale. If this is a finance role (investment banking, private equity, venture capital, hedge fund, corporate development, asset management, or equity research), weight deal/transaction exposure, technical skills (LBO, DCF, comps, accretion/dilution, financial modeling), credentials (CFA, CPA, MBA), and school/firm pedigree. For any other role, weight relevant experience, required skills, and career trajectory instead. Format the reply exactly like this, under 80 words total: first line "<score>/100 — <Strong fit|Good fit|Possible fit>", then 2-4 short bullet lines of the strongest matching experience, then one line starting "Weakness:" naming the biggest gap honestly.' } },
         { id: 'n5', type: 'action',    label: 'Add to Shortlist Sheet',  actionType: 'sheets',                   x: 1280, y: 80 },
         { id: 'n6', type: 'action',    label: 'Auto-Decline Email',      actionType: 'email',                    x: 1280, y: 240 },
       ],
@@ -6721,6 +6783,184 @@ export const BUILTIN_AGENTS = [
     },
   },
 
+  // ── FINANCE RECRUITING & RESEARCH ───────────────────────────────────────────
+
+  {
+    id: 'agent-finance-candidate-sourcer',
+    title: 'Finance Candidate Sourcer',
+    description: 'Takes a plain-English ask — "find 2nd-year analysts at Canadian banks with M&A experience who might move to a US middle-market PE firm" — or a pasted job description, builds the search strategy, defines the target candidate profile, searches for matching profiles, scores each one against the role on firm pedigree, years of experience, and deal exposure, then returns a ranked shortlist with a one-line "why they fit" for every name and a sourcing strategy for where to look next. Built for IB, PE, VC, and hedge fund recruiting, but works for any role once you describe who you\'re looking for.',
+    category: 'HR', price: 0.18, icon: '🎯',
+    tags: ['recruiting', 'sourcing', 'finance', 'investment-banking', 'private-equity', 'boolean-search', 'candidates', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['searches_run', 'candidates_shortlisted', 'avg_fit_score'],
+    timeSaved: '6–10 hrs/week', idealFor: 'In-house and agency recruiters sourcing for IB, PE, VC, or hedge fund roles',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Sourcing Request', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Who are you looking for?', type: 'textarea', required: true, placeholder: 'e.g. 2nd-year analysts at Canadian banks with M&A experience who might move to a US middle-market PE firm — or paste a job description' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Run Search',            actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'action', label: 'Read Top Profiles',     actionType: 'web_fetch',  x: 680, y: 160 },
+        { id: 'n4', type: 'ai',     label: 'Score & Rank Candidates', x: 980, y: 160,
+          config: { script: 'Using the search results and target ask below, build a ranked candidate shortlist. First restate the target profile in one line (role, seniority, sector, transferable direction). Then for the strongest 5-8 matches found, write: Name (or profile handle) — current firm & role — years of relevant experience — the specific deal exposure or skill that matches — one-line "why they fit". Rank strongest fit first. End with a short "Sourcing strategy" paragraph on which additional searches, schools, or firms to check next to expand the list. Write it as clean, scannable plain text — no markdown tables, no JSON. Target: {{query}}' } },
+        { id: 'n5', type: 'action', label: 'Save Shortlist',  actionType: 'memory_write', x: 1280, y: 80  },
+        { id: 'n6', type: 'action', label: 'Email Shortlist', actionType: 'email',        x: 1280, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-deal-experience-analyzer',
+    title: 'Deal Experience Analyzer',
+    description: 'Upload a resume to Knowledge and this agent extracts every deal mentioned — transaction type, size, and the candidate\'s actual role on it — pulls out the technical skills genuinely demonstrated (LBO, DCF, accretion/dilution, comps, financial modeling), and produces a structured breakdown far more useful than a plain summary: deals worked, what was actually built or performed on each, and a clean skills list — so you can compare candidates on substance instead of buzzwords.',
+    category: 'HR', price: 0.12, icon: '🧾',
+    tags: ['resume', 'investment-banking', 'deal-experience', 'finance', 'recruiting', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['resumes_analyzed', 'deals_extracted'],
+    timeSaved: '15 min/resume', idealFor: 'IB, PE, and VC recruiters comparing candidates on real deal experience',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Analyze Request', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Candidate name (optional)', type: 'text', required: false, placeholder: 'e.g. Jane Doe — leave blank to analyze whatever resume is in Knowledge' },
+          ] } },
+        { id: 'n2', type: 'ai', label: 'Extract Deal Experience', x: 380, y: 160,
+          config: { script: 'Read the candidate resume(s) provided in Knowledge and extract a structured breakdown. For each deal or transaction mentioned, list: the deal type and size (e.g. "$2.4B acquisition"), and the candidate\'s specific role on it (e.g. "built the operating model", "performed valuation", "created the CIM", "managed diligence"). Then list the technical skills actually demonstrated across the resume (e.g. LBO, DCF, accretion/dilution, comps, financial modeling) — only include a skill if there is real evidence of it, not just because it\'s listed as a keyword. Format as plain text with a "Deals" section and a "Skills" section. If no resume is found in Knowledge, say so plainly instead of inventing content. Candidate note: {{query}}' } },
+        { id: 'n3', type: 'action', label: 'Save Analysis',       actionType: 'memory_write', x: 680, y: 80  },
+        { id: 'n4', type: 'action', label: 'Email Deal Breakdown', actionType: 'email',       x: 680, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n2', to: 'n4' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-recruiter-outreach-personalizer',
+    title: 'Recruiter Outreach Personalizer',
+    description: 'Give it a candidate\'s background and the role you\'re hiring for, and instead of a generic "I saw your profile" message, it researches what actually makes this person relevant — a specific deal, a shared alma mater, a recent move — and writes three distinct outreach angles built around it, each with a different hook, so you can pick the one that fits how you actually want to approach them.',
+    category: 'HR', price: 0.08, icon: '🧲',
+    tags: ['recruiting', 'outreach', 'personalization', 'linkedin', 'sourcing', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['messages_generated', 'reply_rate'],
+    timeSaved: '10 min/candidate', idealFor: 'Recruiters and sourcers sending candidate outreach at volume without sounding like a template',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Outreach Request', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Candidate background', type: 'textarea', required: true, placeholder: 'e.g. Sarah Kim — Analyst, RBC Capital Markets, worked on a $1.2B healthcare sell-side deal, McGill grad' },
+            { key: 'role',  label: 'Role you\'re hiring for', type: 'textarea', required: true, placeholder: 'e.g. M&A Associate at a mid-market PE fund, Toronto' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Research Candidate',    actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'ai',     label: 'Write 3 Outreach Angles', x: 680, y: 160,
+          config: { script: 'Using this candidate\'s background and the role below, identify what specifically makes them relevant to this opportunity — a deal they worked on, a skill, a shared connection, a recent move — anything concrete, not generic. Then write three distinct outreach message openers (2-3 sentences each), each built around a different specific angle. Never write a generic "I saw your profile and thought you\'d be a great fit" line — always reference something real and specific about them. Label each one "Angle 1:", "Angle 2:", "Angle 3:" with a short tag for the angle used (e.g. "Deal-based", "Alma mater", "Career trajectory"). Role: {{role}}' } },
+        { id: 'n4', type: 'action', label: 'Save Angles',       actionType: 'memory_write', x: 980, y: 80  },
+        { id: 'n5', type: 'action', label: 'Email the Angles',  actionType: 'email',        x: 980, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' }, { from: 'n3', to: 'n5' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-finance-talent-market-mapper',
+    title: 'Finance Talent Market Mapper',
+    description: 'Give it a market to map — "Canadian investment banking talent" or "PE associates in Chicago" — and it researches the target banks and funds, the groups and seniority levels that matter, where the talent pool concentrates geographically, which firms are the likely candidate sources versus the competing employers fighting for the same people, and returns it as a structured market map — the kind of intelligence executive search firms charge thousands for, ready in minutes.',
+    category: 'Strategy', price: 0.25, icon: '🗺️',
+    tags: ['talent-market', 'executive-search', 'recruiting', 'finance', 'market-map', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['market_maps_generated'],
+    timeSaved: '4–6 hrs/map', idealFor: 'Executive recruiters and finance talent teams building a search strategy',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Market to Map', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Market to map', type: 'textarea', required: true, placeholder: 'e.g. Canadian investment banking talent, or PE associates in Chicago' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Search Target Firms & Groups', actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'action', label: 'Read Firm & Team Pages',       actionType: 'web_fetch',  x: 680, y: 160 },
+        { id: 'n4', type: 'ai',     label: 'Build Talent Market Map', x: 980, y: 160,
+          config: { script: 'Using the research below, build a structured talent market map for this target: {{query}}. Include: target banks/funds and the specific groups within them that matter, a typical seniority ladder (title by title) for this market, where the talent pool concentrates geographically, the firms most likely to be candidate sources, and the competing employers who\'ll be fighting for the same people. Write it as clean, scannable plain text with short section headers — not JSON, not markdown tables.' } },
+        { id: 'n5', type: 'action', label: 'Save Market Map',  actionType: 'memory_write', x: 1280, y: 80  },
+        { id: 'n6', type: 'action', label: 'Email Market Map', actionType: 'email',        x: 1280, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-vc-deal-scout',
+    title: 'VC Deal Scout',
+    description: 'Give it a sector and stage — "Canadian AI startups raising seed rounds" — and it searches for companies matching that description, pulls out founder, sector, funding stage, known investors, and any hiring or traction signals it can find, then ranks the opportunities by how well they fit, so you walk into deal review with a prioritized list instead of a blank page.',
+    category: 'Finance', price: 0.20, icon: '🚀',
+    tags: ['venture-capital', 'deal-sourcing', 'startups', 'fundraising', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['deals_surfaced', 'searches_run'],
+    timeSaved: '5+ hrs/week', idealFor: 'VCs and angel investors sourcing dealflow in a specific sector or stage',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Deal Scout Request', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'What are you looking for?', type: 'textarea', required: true, placeholder: 'e.g. Canadian AI startups raising seed rounds' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Search Matching Startups', actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'action', label: 'Read Company Pages',       actionType: 'web_fetch',  x: 680, y: 160 },
+        { id: 'n4', type: 'ai',     label: 'Rank Deal Opportunities', x: 980, y: 160,
+          config: { script: 'Using the research below, identify companies matching this target: {{query}}. For each one found, note: company name, founder, sector, funding stage/amount if known, investors already involved, and any hiring or traction signals (job postings, product launches, press). Rank them by how well they fit the target, strongest first, with a one-line reason for each ranking. Write it as clean plain text, not JSON.' } },
+        { id: 'n5', type: 'action', label: 'Save Deal List',  actionType: 'memory_write', x: 1280, y: 80  },
+        { id: 'n6', type: 'action', label: 'Email Deal List', actionType: 'email',        x: 1280, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
+      ],
+    },
+  },
+
+  {
+    id: 'agent-competitor-content-analyzer',
+    title: 'Competitor Content Analyzer',
+    description: 'Give it a handful of competitors and it researches what they\'ve actually been posting — themes, frequency, hooks, positioning — and comes back with the patterns behind their best-performing content and, more usefully, a list of topics they\'re not covering yet, so your next post fills a real gap instead of echoing what everyone else already said.',
+    category: 'Content', price: 0.15, icon: '🕵️',
+    tags: ['linkedin', 'content-strategy', 'competitor-analysis', 'social-media', 'ai'],
+    requiredBindings: ['email'],
+    kpis: ['analyses_run', 'gap_topics_found'],
+    timeSaved: '3+ hrs/analysis', idealFor: 'Founders, creators, and marketers planning what to post next',
+    author: 'Noctus', verified: true, likes: 0, installs: 0,
+    workflow: {
+      nodes: [
+        { id: 'n1', type: 'trigger', label: 'Analysis Request', triggerType: 'webhook', x: 50, y: 160,
+          config: { inputSchema: [
+            { key: 'query', label: 'Competitors to analyze', type: 'textarea', required: true, placeholder: 'e.g. 5-10 competitor names, companies, or LinkedIn profiles, plus your own topic/industry' },
+          ] } },
+        { id: 'n2', type: 'action', label: 'Search Competitor Content',  actionType: 'web_search', x: 380, y: 160 },
+        { id: 'n3', type: 'action', label: 'Read Recent Posts & Pages',  actionType: 'web_fetch',  x: 680, y: 160 },
+        { id: 'n4', type: 'ai',     label: 'Analyze Patterns & Find Gaps', x: 980, y: 160,
+          config: { script: 'Using the research below on these competitors: {{query}} — identify what they post about most, their posting themes, the hooks and angles that show up repeatedly, and how they position themselves. Then produce a list of 10-20 specific topics relevant to this space that none of them are covering yet — real gaps, not generic suggestions. Write it as clean plain text with a short "What they\'re doing" section and a "Gaps you could own" section.' } },
+        { id: 'n5', type: 'action', label: 'Save Analysis', actionType: 'memory_write', x: 1280, y: 80  },
+        { id: 'n6', type: 'action', label: 'Email Analysis', actionType: 'email',        x: 1280, y: 240 },
+      ],
+      edges: [
+        { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }, { from: 'n3', to: 'n4' },
+        { from: 'n4', to: 'n5' }, { from: 'n4', to: 'n6' },
+      ],
+    },
+  },
+
 ];
 
 // O(1) id lookup — several hot paths (every workflow execution, every
@@ -7858,6 +8098,23 @@ export const SPARKS = [
     tags: ['solo', 'content', 'brand', 'reputation', 'marketing'],
     estimatedSetupTime: '10 min',
     requiredBindings: ['email', 'review_platforms'],
+  },
+
+  {
+    id: 'spark-finance-networking-prep',
+    title: 'Finance Networking & Coffee Chat Prep',
+    description: 'Everything you need to break into finance through networking, not just applications: sends personalized coffee-chat outreach to bankers and analysts, preps you with smart questions before every call, and drafts a genuine thank-you follow-up after — so you build real relationships instead of getting lost in a resume pile.',
+    icon: '☕',
+    category: 'Sales',
+    outcome: 'Book more coffee chats, walk in prepared, and stay memorable after — the networking system finance recruiting actually rewards',
+    agentIds: [
+      'agent-coffee-chat-outreach',
+      'agent-coffee-chat-prep',
+      'agent-coffee-chat-followup',
+    ],
+    tags: ['networking', 'coffee-chat', 'finance', 'recruiting', 'students'],
+    estimatedSetupTime: '10 min',
+    requiredBindings: ['email', 'sheets'],
   },
 
 ];

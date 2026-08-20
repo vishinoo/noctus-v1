@@ -20,6 +20,21 @@
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 
+// DuckDuckGo Lite wraps every result in a same-site redirect link
+// (//duckduckgo.com/l/?uddg=<encoded-real-url>&rut=...) instead of linking
+// directly. Left as-is, that protocol-relative URL fails downstream (web_fetch
+// can't resolve it without a base, and it's not even the real destination) —
+// unwrap it to the actual URL DuckDuckGo would redirect to.
+function resolveDuckDuckGoUrl(href) {
+  try {
+    const full = href.startsWith('//') ? `https:${href}` : href;
+    const real = new URL(full, 'https://duckduckgo.com').searchParams.get('uddg');
+    return real ? decodeURIComponent(real) : full;
+  } catch {
+    return href;
+  }
+}
+
 // ── SSRF guard — blocks requests to private/internal IPs ──────────────────────
 const PRIVATE_HOST_RE = /^(localhost|0\.0\.0\.0|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|::1$|fc00:|fd)/i;
 
@@ -112,7 +127,7 @@ const BUILTIN = {
         if (results.length >= n) return;
         const href = $(el).attr('href') || '';
         const snippet = $(el).closest('tr').next('tr').find('.result-snippet').text().trim();
-        results.push({ title: $(el).text().trim(), url: href, snippet });
+        results.push({ title: $(el).text().trim(), url: resolveDuckDuckGoUrl(href), snippet });
       });
       return { query, source: 'duckduckgo', results };
     } catch {

@@ -41,6 +41,7 @@ import { runAgentWorkflow } from '../engine/executor.js';
 import { parseWorkflowFile } from '../lib/parseWorkflow.js';
 import { PLANS } from './billing.js';
 import { safeErrorMessage } from '../lib/errors.js';
+import { extractFileText, SUPPORTED_KNOWLEDGE_EXTS } from '../lib/extractFileText.js';
 
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -494,11 +495,20 @@ agentRoutes.post('/my/:instanceId/files', verifyToken, upload.single('file'), as
 
     const { originalname, buffer } = req.file;
     const ext = originalname.split('.').pop()?.toLowerCase();
-    if (!['txt', 'md', 'csv', 'json'].includes(ext)) {
-      return res.status(400).json({ error: 'Only .txt, .md, .csv, and .json files are supported' });
+    if (!SUPPORTED_KNOWLEDGE_EXTS.includes(ext)) {
+      return res.status(400).json({ error: 'Supported formats: .txt, .md, .csv, .json, .pdf, .docx, .xlsx' });
     }
 
-    const content = buffer.toString('utf-8').slice(0, 25000);
+    let content;
+    try {
+      content = (await extractFileText(buffer, originalname)).slice(0, 25000);
+    } catch (err) {
+      return res.status(400).json({ error: `Couldn't read that file — it may be corrupted, scanned/image-only, or password-protected` });
+    }
+    if (!content.trim()) {
+      return res.status(400).json({ error: 'No readable text found in that file' });
+    }
+
     const fileId  = uuidv4().slice(0, 8);
     await writeMemory(req.params.instanceId, `__file__:${fileId}:${originalname}`, content);
 
@@ -590,11 +600,20 @@ agentRoutes.post('/my/:instanceId/upload-list', verifyToken, upload.single('file
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
     const ext = req.file.originalname.split('.').pop()?.toLowerCase();
-    if (!['csv', 'txt'].includes(ext)) {
-      return res.status(400).json({ error: 'Upload a .csv file — export Excel or Google Sheets as CSV first (native .xlsx isn\'t supported yet).' });
+    if (!['csv', 'txt', 'xlsx', 'xls'].includes(ext)) {
+      return res.status(400).json({ error: 'Upload a .csv, .txt, or .xlsx file.' });
     }
 
-    const rows = parseCsv(req.file.buffer.toString('utf-8'));
+    let rows;
+    if (ext === 'xlsx' || ext === 'xls') {
+      const XLSX = (await import('xlsx')).default;
+      const wb = XLSX.read(req.file.buffer, { type: 'buffer' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+        .map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v)])));
+    } else {
+      rows = parseCsv(req.file.buffer.toString('utf-8'));
+    }
     if (!rows.length) return res.status(400).json({ error: 'No rows found — make sure the first row has column headers (name, email, phone, etc).' });
     if (rows.length > MAX_LIST_ROWS) {
       return res.status(400).json({ error: `Max ${MAX_LIST_ROWS} contacts per upload (this file has ${rows.length}). Split it into smaller batches.` });
