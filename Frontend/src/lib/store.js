@@ -51,8 +51,8 @@ export const useStore = create(
     }),
     {
       name: 'noctus-store',
-      // Persist user + demoMode so the demo session survives a page refresh
-      partialize: (state) => ({ user: state.user, demoMode: state.demoMode }),
+      // Persist only demoMode; auth/session comes from the Supabase session
+      partialize: (state) => ({ demoMode: state.demoMode }),
     }
   )
 );

@@ -609,7 +609,22 @@ function extractJsonFields(text) {
   }
   try {
     const parsed = JSON.parse(cleaned);
-    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+
+    // BE-10 hardening: rebuild a brand-new plain object from the parsed JSON,
+    // dropping prototype-pollution / object-injection keys and any value that
+    // is not a scalar. This prevents an AI JSON verdict from injecting
+    // '__proto__', 'constructor' or 'prototype' (or nested object/array) fields
+    // back into the execution context.
+    const safe = {};
+    for (const key of Object.keys(parsed)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      const value = parsed[key];
+      if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') continue;
+      safe[key] = value;
+    }
+
+    return Object.keys(safe).length ? safe : null;
   } catch {
     return null;
   }

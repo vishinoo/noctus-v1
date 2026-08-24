@@ -19,7 +19,7 @@
 import { Router } from 'express';
 import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
-import { getUserAgents, SPARKS, BUILTIN_AGENTS, getUser } from '../data/store.js';
+import { getUserAgents, SPARKS, BUILTIN_AGENTS, getEffectivePlan } from '../data/store.js';
 import { getCompany } from '../data/company.js';
 import { listGoals } from '../data/goals.js';
 import { PLANS } from './billing.js';
@@ -28,9 +28,8 @@ import { safeErrorMessage } from '../lib/errors.js';
 // ── Per-uid hourly Indy rate limiter (in-memory) ──────────────────────────────
 const rateMap = new Map(); // uid → { count, resetAt }
 
-function checkIndyLimit(uid, planId) {
-  const limits = PLANS[planId] || PLANS.free;
-  const max = limits.indyMsgsPerHr;
+function checkIndyLimit(uid, effectivePlan) {
+  const max = (PLANS[effectivePlan] || PLANS.free).indyMsgsPerHr;
   if (max === -1) return { allowed: true }; // unlimited
 
   const now = Date.now();
@@ -46,7 +45,7 @@ function checkIndyLimit(uid, planId) {
       allowed: false,
       limit: max,
       minsLeft,
-      reply: `You've used all ${max} Indy message${max !== 1 ? 's' : ''} for this hour (${planId} plan). Resets in ${minsLeft} min — upgrade for more.`,
+      reply: `You've used all ${max} Indy message${max !== 1 ? 's' : ''} for this hour (${effectivePlan} plan). Resets in ${minsLeft} min — upgrade for more.`,
     };
   }
   entry.count++;
@@ -187,20 +186,19 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
   }
 
   try {
-    const [company, agents, goals, user] = await Promise.all([
+    const [company, agents, goals, effectivePlan] = await Promise.all([
       getCompany(req.user.uid).catch(() => null),
       getUserAgents(req.user.uid).catch(() => []),
       listGoals(req.user.uid).catch(() => []),
-      getUser(req.user.uid).catch(() => null),
+      getEffectivePlan(req.user.uid).catch(() => 'free'),
     ]);
 
-    const planId = user?.plan || 'free';
-    const rateCheck = checkIndyLimit(req.user.uid, planId);
+    const rateCheck = checkIndyLimit(req.user.uid, effectivePlan);
     if (!rateCheck.allowed) {
       return res.json({ reply: rateCheck.reply, actions: [], rateLimited: true });
     }
 
-    const planLimits = PLANS[planId] || PLANS.free;
+    const planLimits = PLANS[effectivePlan] || PLANS.free;
 
     const systemPrompt = buildSystemPrompt(company, agents, SPARKS, goals, openAgent);
 
@@ -294,9 +292,9 @@ indyRoutes.post('/chat', verifyToken, async (req, res) => {
       }
     }
 
-    res.json({ reply: text, actions, planId, remaining: rateCheck.remaining });
+    res.json({ reply: text, actions, planId: effectivePlan, remaining: rateCheck.remaining });
   } catch (err) {
     console.error('[indy] error:', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });

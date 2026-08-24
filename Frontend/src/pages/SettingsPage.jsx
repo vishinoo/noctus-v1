@@ -307,7 +307,7 @@ function PromoAdminSection() {
       setRedemptions(data.redemptions || []);
       setExpanded(true);
     } catch {
-      setRedemptions([]);
+      setRedemptions(null);
     } finally {
       setLoading(false);
     }
@@ -322,7 +322,7 @@ function PromoAdminSection() {
         >
           {loading ? 'Loading...' : expanded ? 'Hide list' : 'View redemptions'}
         </button>
-        {expanded && redemptions !== null && (
+        {expanded && Array.isArray(redemptions) && (
           <div style={{ marginTop: 10 }}>
             {redemptions.length === 0 ? (
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)' }}>No redemptions yet.</div>
@@ -520,7 +520,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* Admin: Promo redemptions — owner only */}
-        {user?.email === 'fudgeguy2@gmail.com' && <PromoAdminSection />}
+        {user?.isOwner && <PromoAdminSection />}
 
         {/* Profile */}
         <Section title="Profile">

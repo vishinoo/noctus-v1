@@ -155,7 +155,7 @@ Create an execution plan to achieve this objective using the available agents. R
     res.json({ goal });
   } catch (err) {
     console.error('[goals] Plan generation error:', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -164,7 +164,8 @@ goalsRoutes.get('/', verifyToken, async (req, res) => {
     const goals = await listGoals(req.user.uid);
     res.json({ goals });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[goals] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -174,7 +175,8 @@ goalsRoutes.get('/:id', verifyToken, async (req, res) => {
     if (!goal) return res.status(404).json({ error: 'Goal not found' });
     res.json({ goal });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[goals] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -199,7 +201,8 @@ goalsRoutes.post('/:id/activate', verifyToken, async (req, res) => {
         const instance = await installAgent(req.user.uid, template);
         installed.push({ agentId, instanceId: instance.instanceId, title: template.title });
       } catch (err) {
-        errors.push({ agentId, error: err.message });
+        console.error('[goals] activate agent failed:', err.message);
+        errors.push({ agentId, error: 'Internal server error' });
       }
     }));
 
@@ -211,7 +214,8 @@ goalsRoutes.post('/:id/activate', verifyToken, async (req, res) => {
 
     res.json({ activated: true, goal: updated, installed, errors });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[goals] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -222,6 +226,7 @@ goalsRoutes.delete('/:id', verifyToken, async (req, res) => {
     await updateGoal(req.user.uid, goal.id, { status: 'cancelled' });
     res.json({ cancelled: true });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[goals] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });

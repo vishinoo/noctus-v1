@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import Stripe from 'stripe';
 import { verifyToken } from '../middleware/auth.js';
-import { getUser, upsertUser, getSubscription, setSubscription } from '../data/store.js';
+import { getUser, upsertUser, getSubscription, setSubscription, getEffectivePlan } from '../data/store.js';
 import { getWeeklyUsage, getUnbilledRows, markBilled } from '../data/usage.js';
 import { safeErrorMessage } from '../lib/errors.js';
 
@@ -113,8 +113,25 @@ async function applyPendingPlanChange(uid, sub) {
   return setSubscription(uid, { planId: targetPlanId, pendingPlanId: null, pendingPlanEffectiveAt: null });
 }
 
+// Client-safe plan catalog — excludes internal fields such as priceId.
+const SAFE_PLAN_FIELDS = [
+  'name', 'price', 'agents', 'executions', 'indyMsgsPerHr',
+  'customSparks', 'canCreateAgents', 'canQuickCreate',
+];
+
+function sanitizePlan(plan) {
+  const safe = {};
+  for (const field of SAFE_PLAN_FIELDS) {
+    if (field in plan) safe[field] = plan[field];
+  }
+  return safe;
+}
+
 billingRoutes.get('/plans', (req, res) => {
-  res.json({ plans: PLANS });
+  const plans = Object.fromEntries(
+    Object.entries(PLANS).map(([id, plan]) => [id, sanitizePlan(plan)]),
+  );
+  res.json({ plans });
 });
 
 billingRoutes.get('/status', verifyToken, async (req, res) => {
@@ -131,7 +148,14 @@ billingRoutes.get('/status', verifyToken, async (req, res) => {
       user = await getUser(req.user.uid);
     }
 
-    const planId = sub?.planId || user?.plan || 'free';
+    // Centralized trial-expiry enforcement — demotes a lapsed trial to free (and
+    // persists it) before the effective plan is derived below. Every other plan
+    // gate draws from getEffectivePlan too, so expiry is no longer lazily
+    // dependent on a user visiting this status endpoint.
+    const effectivePlan = await getEffectivePlan(req.user.uid);
+    user = await getUser(req.user.uid);
+
+    const planId = effectivePlan;
     const planMeta = PLANS[planId] || PLANS.free;
 
     let card = null;
@@ -154,7 +178,8 @@ billingRoutes.get('/status', verifyToken, async (req, res) => {
 
     res.json({ subscription: sub || null, planId, planMeta, card });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[billing] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -197,7 +222,7 @@ billingRoutes.post('/checkout', verifyToken, async (req, res) => {
     res.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error('[billing/checkout]', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -283,7 +308,7 @@ billingRoutes.post('/change-plan', verifyToken, async (req, res) => {
     res.json({ upgraded: true, planId });
   } catch (err) {
     console.error('[billing/change-plan]', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -317,7 +342,7 @@ billingRoutes.post('/cancel', verifyToken, async (req, res) => {
     res.json({ cancelled: true, immediate: false, effectiveAt });
   } catch (err) {
     console.error('[billing/cancel]', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -335,7 +360,7 @@ billingRoutes.post('/resume', verifyToken, async (req, res) => {
     res.json({ resumed: true });
   } catch (err) {
     console.error('[billing/resume]', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -376,7 +401,7 @@ billingRoutes.post('/setup-card', verifyToken, async (req, res) => {
     res.json({ url: session.url });
   } catch (err) {
     console.error('[billing/setup-card]', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -387,7 +412,8 @@ billingRoutes.get('/usage', verifyToken, async (req, res) => {
     const usage = await getWeeklyUsage(req.user.uid);
     res.json({ usage });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[billing] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -434,7 +460,8 @@ billingRoutes.post('/invoice', verifyToken, async (req, res) => {
       url:       finalised.hosted_invoice_url,
     });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[billing] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -450,7 +477,8 @@ billingRoutes.get('/invoices', verifyToken, async (req, res) => {
     const list = await stripe.invoices.list({ customer: sub.stripeCustomerId, limit: 24 });
     res.json({ invoices: list.data });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[billing] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -468,6 +496,7 @@ billingRoutes.post('/portal', verifyToken, async (req, res) => {
     });
     res.json({ url: session.url });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[billing] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });

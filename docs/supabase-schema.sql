@@ -2,6 +2,12 @@
 -- NOCTUS — Full Database Schema
 -- Run this ONCE in Supabase: Dashboard → SQL Editor → New query → Run
 -- Safe to re-run (all statements use IF NOT EXISTS).
+--
+-- RLS POLICIES ARE ROLE-SCOPED: each policy below grants access ONLY to
+-- `service_role` (the backend key). The anon/authenticated roles are revoked
+-- from direct table access at the bottom of this file. A policy name that merely
+-- CONTAINS "service_role" does NOT restrict anything — the `to service_role`
+-- clause is what scopes the grant.
 -- ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -21,10 +27,11 @@ create table if not exists public.users (
   updated_at       timestamptz not null default now()
 );
 
--- Service role only — backend uses service key, no client-side access.
+-- Role-scoped to service_role via the policy below; anon/authenticated are
+-- revoked from direct access at the bottom of this file.
 alter table public.users enable row level security;
 drop policy if exists "service_role_users" on public.users;
-create policy "service_role_users" on public.users for all using (true) with check (true);
+create policy "service_role_users" on public.users to service_role for all using (true) with check (true);
 
 
 -- ── 2. USER_AGENTS (installed agent instances) ────────────────────────────────
@@ -50,7 +57,7 @@ create index if not exists user_agents_status on public.user_agents(status);
 
 alter table public.user_agents enable row level security;
 drop policy if exists "service_role_user_agents" on public.user_agents;
-create policy "service_role_user_agents" on public.user_agents for all using (true) with check (true);
+create policy "service_role_user_agents" on public.user_agents to service_role for all using (true) with check (true);
 
 
 -- ── 3. EXECUTIONS (workflow run logs) ────────────────────────────────────────
@@ -74,7 +81,7 @@ create index if not exists executions_instance_ts on public.executions(instance_
 
 alter table public.executions enable row level security;
 drop policy if exists "service_role_executions" on public.executions;
-create policy "service_role_executions" on public.executions for all using (true) with check (true);
+create policy "service_role_executions" on public.executions to service_role for all using (true) with check (true);
 
 
 -- ── 4. CREDENTIALS (encrypted user API keys) ─────────────────────────────────
@@ -89,7 +96,7 @@ create table if not exists public.credentials (
 
 alter table public.credentials enable row level security;
 drop policy if exists "service_role_credentials" on public.credentials;
-create policy "service_role_credentials" on public.credentials for all using (true) with check (true);
+create policy "service_role_credentials" on public.credentials to service_role for all using (true) with check (true);
 
 
 -- ── 5. SUBSCRIPTIONS ─────────────────────────────────────────────────────────
@@ -114,7 +121,7 @@ alter table public.subscriptions add column if not exists pending_plan_effective
 
 alter table public.subscriptions enable row level security;
 drop policy if exists "service_role_subscriptions" on public.subscriptions;
-create policy "service_role_subscriptions" on public.subscriptions for all using (true) with check (true);
+create policy "service_role_subscriptions" on public.subscriptions to service_role for all using (true) with check (true);
 
 
 -- ── 6. MARKETPLACE_AGENTS (user-published agents) ────────────────────────────
@@ -144,7 +151,7 @@ alter table public.marketplace_agents add column if not exists internal_only boo
 
 alter table public.marketplace_agents enable row level security;
 drop policy if exists "service_role_marketplace" on public.marketplace_agents;
-create policy "service_role_marketplace" on public.marketplace_agents for all using (true) with check (true);
+create policy "service_role_marketplace" on public.marketplace_agents to service_role for all using (true) with check (true);
 
 
 -- ── 7. AGENT_MEMORY (per-agent key-value store) ───────────────────────────────
@@ -162,7 +169,7 @@ create index if not exists agent_memory_instance on public.agent_memory(instance
 
 alter table public.agent_memory enable row level security;
 drop policy if exists "service_role_memory" on public.agent_memory;
-create policy "service_role_memory" on public.agent_memory for all using (true) with check (true);
+create policy "service_role_memory" on public.agent_memory to service_role for all using (true) with check (true);
 
 
 -- ── 8. PHONE_INDEX (Twilio number → user lookup) ─────────────────────────────
@@ -178,7 +185,7 @@ create unique index if not exists phone_index_number on public.phone_index(phone
 
 alter table public.phone_index enable row level security;
 drop policy if exists "service_role_phone_index" on public.phone_index;
-create policy "service_role_phone_index" on public.phone_index for all using (true) with check (true);
+create policy "service_role_phone_index" on public.phone_index to service_role for all using (true) with check (true);
 
 
 -- ── 9. USAGE_LOGS (per-execution billing records) ────────────────────────────
@@ -200,7 +207,7 @@ create index if not exists usage_logs_uid_ts       on public.usage_logs(uid, exe
 
 alter table public.usage_logs enable row level security;
 drop policy if exists "service_role_usage_logs" on public.usage_logs;
-create policy "service_role_usage_logs" on public.usage_logs for all using (true) with check (true);
+create policy "service_role_usage_logs" on public.usage_logs to service_role for all using (true) with check (true);
 
 
 -- ── 10. COMPANY_PROFILES (business context used by all agents) ───────────────
@@ -213,7 +220,7 @@ create table if not exists public.company_profiles (
 
 alter table public.company_profiles enable row level security;
 drop policy if exists "service_role_company_profiles" on public.company_profiles;
-create policy "service_role_company_profiles" on public.company_profiles for all using (true) with check (true);
+create policy "service_role_company_profiles" on public.company_profiles to service_role for all using (true) with check (true);
 
 
 -- ── 11. CONTACTS (CRM contacts saved by agents) ───────────────────────────────
@@ -237,7 +244,7 @@ create index if not exists contacts_uid_email on public.contacts(uid, email);
 
 alter table public.contacts enable row level security;
 drop policy if exists "service_role_contacts" on public.contacts;
-create policy "service_role_contacts" on public.contacts for all using (true) with check (true);
+create policy "service_role_contacts" on public.contacts to service_role for all using (true) with check (true);
 
 
 -- ── 12. GOALS (AI-planned objectives decomposed into agent tasks) ──────────────
@@ -257,4 +264,57 @@ create index if not exists goals_uid on public.goals(uid);
 
 alter table public.goals enable row level security;
 drop policy if exists "service_role_goals" on public.goals;
-create policy "service_role_goals" on public.goals for all using (true) with check (true);
+create policy "service_role_goals" on public.goals to service_role for all using (true) with check (true);
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Defense in depth: remove direct table access from the public roles.
+-- The backend uses the service_role key; the anon key only needs the waitlist insert path.
+revoke all on all tables in schema public from anon, authenticated;
+grant usage on schema public to anon, authenticated;
+-- ─────────────────────────────────────────────────────────────────────────────
+
+
+-- ── 13. WAITLIST (landing-page signups) ───────────────────────────────────────
+-- The site v0/landing_site.html POSTs signups with the anon key. The revoke
+-- block above removed anon write access, so this table is created AFTER the
+-- revoke/grant block and the explicit grant below runs after the revoke.
+-- anon gets INSERT only: there is no SELECT policy, so anon cannot read rows.
+
+create table if not exists public.waitlist (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  source text,
+  created_at timestamptz not null default now()
+);
+alter table public.waitlist enable row level security;
+create policy "anon_insert_waitlist" on public.waitlist to anon for insert with check (true);
+grant insert on public.waitlist to anon;
+
+
+-- Future tables: do not give anon/authenticated default privileges by default.
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+-- ─────────────────────────────────────────────────────────────────────────────
+
+
+-- ── 14. PROMO_REDEMPTIONS (promo-code redemption ledger) ──────────────────────
+-- Durable target for the promo cap/dedup logic. The unique (uid, code) constraint
+-- prevents the same user from redeeming a code more than once, and the (code)
+-- index lets the backend count redemptions per code efficiently.
+
+create table if not exists public.promo_redemptions (
+  id           uuid primary key default gen_random_uuid(),
+  uid          text not null,
+  email        text,
+  code         text not null,
+  plan         text,
+  trial_expiry timestamptz,
+  redeemed_at  timestamptz not null default now(),
+  unique (uid, code)
+);
+
+create index if not exists promo_redemptions_code on public.promo_redemptions(code);
+
+alter table public.promo_redemptions enable row level security;
+drop policy if exists "service_role_promo_redemptions" on public.promo_redemptions;
+create policy "service_role_promo_redemptions" on public.promo_redemptions to service_role for all using (true) with check (true);
+-- ─────────────────────────────────────────────────────────────────────────────

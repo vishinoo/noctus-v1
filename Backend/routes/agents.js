@@ -34,6 +34,7 @@ import {
   addMarketplaceAgent,
   getExecutionLogs,
   getUser,
+  getEffectivePlan,
   getSubscription,
 } from '../data/store.js';
 import { getAllCredentials, getConnectedBindings } from '../data/credentials.js';
@@ -76,8 +77,8 @@ function normalizeSparkCategory(raw) {
 // first) pass it straight through instead of triggering a second identical
 // fetch here.
 async function getActivationBudget(uid, knownAgents = null) {
-  const [user, sub] = await Promise.all([getUser(uid), getSubscription(uid)]);
-  const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
+  const [effectivePlan, sub] = await Promise.all([getEffectivePlan(uid), getSubscription(uid)]);
+  const planLimits = PLANS[effectivePlan] || PLANS.free;
   const hasPayment = !!sub?.hasPaymentMethod;
   if (planLimits.agents === -1) return { limit: -1, activeCount: 0, planLimits, hasPayment };
   const allAgents = knownAgents || await getUserAgents(uid);
@@ -133,7 +134,8 @@ agentRoutes.get('/marketplace', async (req, res) => {
 
     res.json({ agents: results });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -144,7 +146,8 @@ agentRoutes.get('/published', verifyToken, async (req, res) => {
     const mine = all.filter(a => a.authorUid === req.user.uid);
     res.json({ agents: mine });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -178,7 +181,8 @@ agentRoutes.get('/my', verifyToken, async (req, res) => {
 
     res.json({ agents: enriched });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -193,7 +197,8 @@ agentRoutes.get('/my/:instanceId', verifyToken, async (req, res) => {
     for (const key of connected) bindings[key] = true;
     res.json({ agent: { ...agent, bindings } });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -229,7 +234,8 @@ agentRoutes.post('/install/:agentId', verifyToken, async (req, res) => {
 
     res.json({ instance });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -293,7 +299,8 @@ agentRoutes.post('/install-spark/:sparkId', verifyToken, async (req, res) => {
         : undefined,
     });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -306,8 +313,8 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
 
     const existing = await getUserAgents(req.user.uid);
 
-    const user = await getUser(req.user.uid);
-    const planLimits = PLANS[user?.plan || 'free'] || PLANS.free;
+    const effectivePlan = await getEffectivePlan(req.user.uid);
+    const planLimits = PLANS[effectivePlan] || PLANS.free;
     if (planLimits.customSparks !== -1) {
       const customSparkCount = new Set(
         existing.map(a => a.bindings?._sparkId).filter(id => typeof id === 'string' && id.startsWith('spark-custom-'))
@@ -362,7 +369,8 @@ agentRoutes.post('/create-custom-spark', verifyToken, async (req, res) => {
         : undefined,
     });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -390,7 +398,8 @@ agentRoutes.patch('/my/:instanceId/binding', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { bindings: newBindings, status });
     res.json({ agent: { ...agent, bindings: newBindings, status } });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -426,7 +435,8 @@ agentRoutes.patch('/my/:instanceId/toggle', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { status: newStatus });
     res.json({ agent: { ...agent, status: newStatus } });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -445,7 +455,8 @@ agentRoutes.patch('/my/:instanceId/workflow', verifyToken, async (req, res) => {
     await updateAgentInstance(agent.instanceId, { workflow });
     res.json({ success: true, instanceId: agent.instanceId });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -468,7 +479,8 @@ agentRoutes.post('/my/:instanceId/run', verifyToken, async (req, res) => {
     const result = await runAgentWorkflow(agent, triggerPayload, credentials);
     res.json(result);
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -481,7 +493,8 @@ agentRoutes.get('/my/:instanceId/logs', verifyToken, async (req, res) => {
     const logs = await getExecutionLogs(req.params.instanceId);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -513,7 +526,10 @@ agentRoutes.post('/my/:instanceId/files', verifyToken, upload.single('file'), as
     await writeMemory(req.params.instanceId, `__file__:${fileId}:${originalname}`, content);
 
     res.json({ file: { id: fileId, name: originalname, uploadedAt: new Date().toISOString() } });
-  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
+} catch (err) {
+    console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 agentRoutes.get('/my/:instanceId/files', verifyToken, async (req, res) => {
@@ -533,7 +549,10 @@ agentRoutes.get('/my/:instanceId/files', verifyToken, async (req, res) => {
       });
 
     res.json({ files });
-  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
+} catch (err) {
+    console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res) => {
@@ -547,7 +566,10 @@ agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res
 
     await deleteMemory(req.params.instanceId, match.key);
     res.json({ deleted: true });
-  } catch (err) { res.status(500).json({ error: safeErrorMessage(err) }); }
+  } catch (err) {
+    console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 // ── Target list upload (cold calling / cold email campaigns) ───────────────────
@@ -677,7 +699,8 @@ agentRoutes.delete('/my/:instanceId', verifyToken, async (req, res) => {
     await deleteAgentInstance(req.params.instanceId);
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -719,7 +742,8 @@ agentRoutes.post('/upload-workflow', verifyToken, upload.single('workflow'), asy
 
     res.json(parsed);
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -737,12 +761,18 @@ agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, re
     }
     const user = await getUser(req.user.uid);
 
+    // Clamp the price so a generated agent can't set an absurd value, and strip
+    // control characters from the title/description before persisting.
+    const p = Number.isFinite(parseFloat(price)) ? parseFloat(price) : 0.05;
+    const cleanTitle = title.replace(/[\u0000-\u001f\u007f]/g, '');
+    const cleanDescription = description ? description.replace(/[\u0000-\u001f\u007f]/g, '') : description;
+
     const agent = {
       id:          `market-${uuidv4().slice(0, 8)}`,
-      title,
-      description,
+      title:       cleanTitle,
+      description: cleanDescription,
       category,
-      price:       parseFloat(price) || 0.05,
+      price:       Math.min(10000, Math.max(0.05, p)),
       tags:        tags ? JSON.parse(tags) : [],
       workflow:    workflow ? JSON.parse(workflow) : { nodes: [], edges: [] },
       author:      user?.name || req.user.email,
@@ -760,6 +790,7 @@ agentRoutes.post('/publish', verifyToken, upload.single('image'), async (req, re
     await addMarketplaceAgent(agent);
     res.json({ agent });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[agents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });

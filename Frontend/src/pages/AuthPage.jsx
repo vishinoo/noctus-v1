@@ -16,6 +16,8 @@ const AUTH_BG =
   'radial-gradient(700px 500px at 0% 100%, rgba(48,50,61,0.3), transparent 62%),' +
   '#0b0b0f';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // screens: 'landing' | 'confirm'
 export default function AuthPage() {
   const [screen, setScreen]   = useState('landing');
@@ -53,6 +55,7 @@ export default function AuthPage() {
 
   async function handleSend(e) {
     e?.preventDefault();
+    if (!EMAIL_RE.test(email.trim())) { toast.error('Enter a valid email address'); return; }
     if (!email.trim() || loading) return;
     setLoading(true);
     try {
@@ -60,6 +63,7 @@ export default function AuthPage() {
       setScreen('confirm');
       setCooldown(60);
     } catch (err) {
+      console.error('[auth] sendMagicLink failed', err);
       toast.error(err.message || 'Failed to send link');
     } finally {
       setLoading(false);
@@ -67,6 +71,7 @@ export default function AuthPage() {
   }
 
   async function handleResend() {
+    if (!EMAIL_RE.test(email.trim())) { toast.error('Enter a valid email address'); return; }
     if (cooldown || loading) return;
     setLoading(true);
     try {
@@ -74,6 +79,7 @@ export default function AuthPage() {
       setCooldown(60);
       toast.success('Link resent');
     } catch (err) {
+      console.error('[auth] sendMagicLink resend failed', err);
       toast.error(err.message || 'Failed to resend');
     } finally {
       setLoading(false);

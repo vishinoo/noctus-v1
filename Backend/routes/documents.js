@@ -22,13 +22,18 @@ const upload = multer({
     if (allowed.includes(file.mimetype) || file.originalname.match(/\.(pdf|txt|csv|doc|docx|json|md)$/i)) {
       cb(null, true);
     } else {
-      cb(new Error('Unsupported file type. Allowed: PDF, TXT, CSV, DOC, DOCX, JSON, MD'));
+      const err = new Error('Unsupported file type. Allowed: PDF, TXT, CSV, DOC, DOCX, JSON, MD');
+      err.status = 400;
+      cb(err);
     }
   },
 });
 
 // In-memory store per user uid → [document]
 const store = new Map();
+
+const MAX_DOCS_PER_USER = 20;
+const MAX_TOTAL_BYTES_PER_USER = 50 * 1024 * 1024;
 
 function getUserDocs(uid) {
   if (!store.has(uid)) store.set(uid, []);
@@ -56,6 +61,12 @@ documentRoutes.post('/', verifyToken, upload.single('file'), async (req, res) =>
   try {
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
+    const docs = getUserDocs(req.user.uid);
+    const totalBytes = docs.reduce((sum, d) => sum + d.size, 0);
+    if (docs.length >= MAX_DOCS_PER_USER || totalBytes + req.file.size > MAX_TOTAL_BYTES_PER_USER) {
+      return res.status(413).json({ error: 'Storage limit reached' });
+    }
+
     const text = extractText(req.file.buffer, req.file.mimetype, req.file.originalname);
     const doc = {
       id: uuidv4(),
@@ -81,7 +92,11 @@ documentRoutes.post('/', verifyToken, upload.single('file'), async (req, res) =>
       },
     });
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : safeErrorMessage(err) });
+if (err.status === 400) {
+      return res.status(400).json({ error: err.message });
+    }
+    console.error('[documents] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

@@ -18,7 +18,7 @@ import OpenAI from 'openai';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { readMemory, writeMemory, listMemory } from '../data/memory.js';
-import { callMcpTool, assertSafeUrl, safeGet } from './mcp.js';
+import { callMcpTool, safeGet } from './mcp.js';
 
 // ---- AI NODE ----
 
@@ -805,7 +805,7 @@ export async function runSmsNode(node, context, credentials) {
   // 3. Fallback: route to in-house chat system
   const { sendToRoom } = await import('./chat.js');
   const roomId = trigger.chatRoomId || trigger.callerNumber || 'default';
-  const msg = sendToRoom(roomId, context.__uid, body);
+  const msg = sendToRoom(roomId, context.__uid || 'system', body);
   if (!msg) throw new Error(`Chat room "${roomId}" is owned by a different agent — cannot deliver fallback SMS.`);
   return { chatFallback: true, roomId, messageId: msg.id, body };
 }
@@ -1065,7 +1065,7 @@ export async function runScrapeNode(node, context, credentials) {
 
   const results = [];
   for (const url of urls.slice(0, 5)) { // cap at 5 to avoid timeout
-    try {
+try {
       // Shared with mcp.js's built-in tools — validates scheme/host up front
       // and re-validates every redirect hop (blocks SSRF to internal network).
       const resp = await safeGet(url, { timeout: 8000, headers: { 'User-Agent': 'Mozilla/5.0' } });

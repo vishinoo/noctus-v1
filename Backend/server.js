@@ -3,7 +3,8 @@ import express from 'express';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import cors from 'cors';
-import dotenv from 'dotenv';
+//import dotenv from 'dotenv';
+import 'dotenv/config';
 import cron from 'node-cron';
 import { helmetMiddleware, authLimiter, apiLimiter, webhookLimiter, requestId, allowedOrigins } from './middleware/security.js';
 import { agentRoutes } from './routes/agents.js';
@@ -29,16 +30,16 @@ import { getUnbilledRows, markBilled } from './data/usage.js';
 import { attachChatServer } from './engine/chat.js';
 import { attachCallsServer } from './engine/calls.js';
 
-dotenv.config();
+//dotenv.config();
 
 // ── Startup safety checks ──────────────────────────────────────────────────────
 // Any non-development environment (production, staging, or NODE_ENV simply
-// left unset on a real deployment) needs this — an exact 'production' match
+// left unset on a real deployment) needs these — an exact 'production' match
 // let anything else skip the check and fail later, confusingly, deep inside
 // a request handler instead of at boot. Matches the same boundary
 // data/credentials.js uses for its insecure-dev-key fallback.
 if (process.env.NODE_ENV !== 'development') {
-  const required = ['CREDENTIAL_ENCRYPTION_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'FRONTEND_URL'];
+  const required = ['CREDENTIAL_ENCRYPTION_KEY', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'FRONTEND_URL', 'BACKEND_URL'];
   const missing = required.filter(k => !process.env[k]);
   if (missing.length) {
     console.error('[startup] FATAL: Missing required env vars:', missing.join(', '));
@@ -73,7 +74,7 @@ app.use('/triggers/shopify', express.raw({ type: 'application/json' }), (req, _r
 });
 
 // ── Body size limits (prevent large-payload attacks) ──────────────────────────
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '2mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // ── Rate limiters ──────────────────────────────────────────────────────────────
@@ -197,6 +198,8 @@ function startWeeklyBillingCron() {
     console.log('[billing-cron] Disabled on this instance (DISABLE_BILLING_CRON=true)');
     return;
   }
+
+  console.warn('[billing-cron] Running invoice cron on this instance - set DISABLE_BILLING_CRON=true on all but ONE instance in multi-instance deploys to prevent duplicate invoices.');
 
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 

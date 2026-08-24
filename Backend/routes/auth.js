@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { upsertUser, getUser, deleteUser } from '../data/store.js';
 import { supabase } from '../lib/supabase.js';
+import { isOwnerEmail } from '../lib/owner.js';
 import { safeErrorMessage } from '../lib/errors.js';
 
 export const authRoutes = Router();
@@ -32,9 +33,10 @@ authRoutes.post('/sync', verifyToken, async (req, res) => {
     }
 
     const user = await upsertUser(uid, updateData);
-    res.json({ user });
+    res.json({ user: { ...user, isOwner: isOwnerEmail(email) } });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[auth] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -48,8 +50,8 @@ authRoutes.put('/profile', verifyToken, async (req, res) => {
       if (val === null || val === undefined) return val;
       if (typeof val !== 'string') return undefined;
       if (val === '') return null;
-      // Must be a data URI for a supported image type
-      if (!val.startsWith('data:image/')) return undefined;
+      // Must be a base64 data URI for a supported image type (png/jpeg/webp/gif)
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(val)) return undefined;
       if (val.length > 524288) return undefined; // 512KB base64 max (~384KB raw image)
       return val;
     };
@@ -64,7 +66,8 @@ authRoutes.put('/profile', verifyToken, async (req, res) => {
     const user = await upsertUser(req.user.uid, updateData);
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[auth] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -72,9 +75,10 @@ authRoutes.get('/me', verifyToken, async (req, res) => {
   try {
     const user = await getUser(req.user.uid);
     if (!user) return res.status(404).json({ error: 'User not found' });
-    res.json({ user });
+    res.json({ user: { ...user, isOwner: isOwnerEmail(user.email) } });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[auth] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -88,6 +92,7 @@ authRoutes.delete('/account', verifyToken, async (req, res) => {
     await deleteUser(req.user.uid);
     res.json({ deleted: true });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[auth] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });

@@ -235,6 +235,13 @@ export async function getUser(uid) {
   return userFromDb(data);
 }
 
+export async function getUserByEmail(email) {
+  if (!supabase()) return null;
+  const { data, error } = await supabase().from('users').select('*').eq('email', email).single();
+  if (error && error.code !== 'PGRST116') console.error('[store] getUserByEmail failed:', error.message);
+  return userFromDb(data);
+}
+
 export async function upsertUser(uid, data) {
   const sb = supabase();
   if (!sb) {
@@ -247,6 +254,23 @@ export async function upsertUser(uid, data) {
   const { data: upserted, error } = await sb.from('users').upsert(row, { onConflict: 'uid' }).select().single();
   if (error) console.error('[store] upsertUser failed — write did NOT persist:', error.message);
   return userFromDb(upserted) || { ...existing, ...data, uid };
+}
+
+export async function getEffectivePlan(uid) {
+  const user = await getUser(uid);
+  if (!user) return 'free';
+  const plan = user.plan || 'free';
+  if (user.trialPlan && user.trialPlan !== 'free' && user.trialExpiry) {
+    const exp = Date.parse(user.trialExpiry);
+    if (Number.isNaN(exp) || exp < Date.now()) {
+      if (plan === user.trialPlan) {
+        await upsertUser(uid, { plan: 'free', trialPlan: null, trialExpiry: null }).catch(() => {});
+        return 'free';
+      }
+      await upsertUser(uid, { trialPlan: null, trialExpiry: null }).catch(() => {});
+    }
+  }
+  return plan;
 }
 
 // ── Agent instances ───────────────────────────────────────────────────────────
@@ -477,14 +501,18 @@ export async function deleteUser(uid) {
     fsDeleteUser(uid);
     return;
   }
-  // Cascade delete in order of foreign-key dependency. Most child tables
-  // (user_agents, executions, agent_memory, credentials, phone_index,
-  // contacts, goals, subscriptions) reference users(uid) on delete cascade
-  // and are cleaned up automatically once the users row is removed below.
-  // usage_logs and company_profiles have no FK/cascade defined, so they
-  // need an explicit delete or they'd silently survive account deletion.
+// Cascade delete in order of foreign-key dependency. Most child tables
+  // reference users(uid) on delete cascade, but a few (usage_logs,
+  // company_profiles) have no FK/cascade defined and would silently survive
+  // account deletion. Explicitly delete those, and also explicitly clear
+  // user_agents, subscriptions, credentials and contacts so no sensitive
+  // rows survive regardless of schema drift.
   await sb.from('usage_logs').delete().eq('uid', uid);
   await sb.from('company_profiles').delete().eq('uid', uid);
+  await sb.from('user_agents').delete().eq('uid', uid);
+  await sb.from('subscriptions').delete().eq('uid', uid);
+  await sb.from('credentials').delete().eq('uid', uid);
+  await sb.from('contacts').delete().eq('uid', uid);
   await sb.from('users').delete().eq('uid', uid);
 }
 

@@ -3,9 +3,12 @@ import rateLimit from 'express-rate-limit';
 import crypto from 'crypto';
 
 // ── Helmet ────────────────────────────────────────────────────────────────────
-// CSP enabled in production; disabled in dev so Vite HMR still works.
+// CSP is always enabled (fail-closed) regardless of NODE_ENV. It can only be
+// disabled behind an explicit, loudly-logged opt-out: DISABLE_CSP='true'.
+const cspDisabled = process.env.DISABLE_CSP === 'true';
+
 export const helmetMiddleware = helmet({
-  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? {
+  contentSecurityPolicy: cspDisabled ? false : {
     directives: {
       defaultSrc:  ["'self'"],
       scriptSrc:   ["'self'", "'unsafe-inline'"],
@@ -17,9 +20,13 @@ export const helmetMiddleware = helmet({
       mediaSrc:    ["'none'"],
       frameSrc:    ["'none'"],
     },
-  } : false,
+  },
   crossOriginEmbedderPolicy: false,
 });
+
+if (cspDisabled) {
+  console.warn('[security] WARNING: Content-Security-Policy is DISABLED (DISABLE_CSP=true). This weakens production security and should only be used for local development/troubleshooting.');
+}
 
 // ── Rate limiters ──────────────────────────────────────────────────────────────
 
