@@ -15,7 +15,8 @@ companyRoutes.get('/', verifyToken, async (req, res) => {
     const company = await getCompany(req.user.uid);
     res.json({ company: company || {} });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[company] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -28,6 +29,7 @@ companyRoutes.put('/', verifyToken, async (req, res) => {
     const company = await upsertCompany(req.user.uid, patch);
     res.json({ company });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[company] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });

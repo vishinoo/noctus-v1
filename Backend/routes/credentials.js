@@ -15,7 +15,8 @@ import Stripe from 'stripe';
 import { WebClient as SlackClient } from '@slack/web-api';
 import { verifyToken } from '../middleware/auth.js';
 import { storeCredential, getConnectedBindings, deleteCredential } from '../data/credentials.js';
-import { getUserAgents, batchUpdateAgentStatus, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
+import { getUserAgents, updateAgentInstance, batchUpdateAgentStatus, BUILTIN_AGENTS, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
+import { isSafeUrlSync, isPrivateHostLiteral } from '../lib/ssrfGuard.js';
 import { safeErrorMessage } from '../lib/errors.js';
 
 // Same pattern oauth.js's Shopify flow already enforces on connect — a
@@ -27,18 +28,7 @@ const SHOPIFY_SHOP_RE = /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/;
 
 // Block SSRF: reject URLs pointing at private/localhost ranges
 function isSafeUrl(raw) {
-  try {
-    const u = new URL(raw);
-    if (!['http:', 'https:'].includes(u.protocol)) return false;
-    const host = u.hostname.toLowerCase();
-    if (host === 'localhost' || host === '0.0.0.0') return false;
-    // IPv4 private ranges
-    const privateRanges = /^(10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/;
-    if (privateRanges.test(host)) return false;
-    return true;
-  } catch {
-    return false;
-  }
+  return isSafeUrlSync(raw);
 }
 
 export const credentialRoutes = Router();
@@ -94,7 +84,8 @@ credentialRoutes.post('/:bindingKey', verifyToken, async (req, res) => {
       activatedAgents: activated.map(a => ({ instanceId: a.instanceId, title: a.title })),
     });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[credentials] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -105,7 +96,8 @@ credentialRoutes.get('/', verifyToken, async (req, res) => {
     const connected = await getConnectedBindings(req.user.uid);
     res.json({ connected });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[credentials] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -121,7 +113,8 @@ credentialRoutes.delete('/:bindingKey', verifyToken, async (req, res) => {
 
     res.json({ disconnected: true, bindingKey });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[credentials] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -179,9 +172,16 @@ async function testCredential(bindingKey, data) {
   try {
     switch (bindingKey) {
       case 'email': {
+if (data.host && isPrivateHostLiteral(data.host)) {
+          throw new Error('Blocked private/internal SMTP host');
+        }
+        const port = parseInt(data.port, 10);
+        if (data.port != null && ![25, 465, 587].includes(port)) {
+          throw new Error('Invalid SMTP port (allowed: 25, 465, 587)');
+        }
         const transport = nodemailer.createTransport({
           host: data.host || 'smtp.gmail.com',
-          port: parseInt(data.port) || 587,
+          port: port || 587,
           secure: false,
           auth: { user: data.user, pass: data.pass },
           connectionTimeout: 8000,
@@ -204,10 +204,12 @@ async function testCredential(bindingKey, data) {
       }
       case 'ecommerce_platform':
       case 'inventory_system': {
-        // Re-check even though validateCredential already ran — this function
+// Re-check even though validateCredential already ran — this function
         // makes the actual server-side request, so it's the last line of
         // defense against SSRF regardless of how it got called.
-        if (!SHOPIFY_SHOP_RE.test(data.shopDomain)) throw new Error('Invalid shop domain.');
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/.test(data.shopDomain)) {
+          throw new Error('Invalid Shopify domain');
+        }
         const r = await fetch(`https://${data.shopDomain}/admin/api/2024-01/shop.json`, {
           headers: { 'X-Shopify-Access-Token': data.accessToken },
         });

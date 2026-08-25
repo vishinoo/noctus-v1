@@ -19,7 +19,7 @@ import twilio from 'twilio';
 import Stripe from 'stripe';
 import axios from 'axios';
 import { google } from 'googleapis';
-import { getUserByTwilioNumber, getActiveAgentsByTriggerType, getUserAgents } from '../data/store.js';
+import { getUserByTwilioNumber, getActiveAgentsByTriggerType, getUserAgents, getUserByEmail } from '../data/store.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { readMemory, writeMemory } from '../data/memory.js';
 import { runAgentWorkflow } from './executor.js';
@@ -39,40 +39,58 @@ function verifyShopifyHmac(rawBody, hmacHeader) {
 }
 
 // ── Telnyx webhook signature verification ─────────────────────────────────────
-function verifyTelnyxSignature(req) {
-  const secret = process.env.TELNYX_WEBHOOK_SECRET;
-  if (!secret) return true; // skip if not configured (dev)
-  const signature = req.headers['telnyx-signature-ed25519'];
-  const timestamp  = req.headers['telnyx-timestamp'];
-  if (!signature || !timestamp) return false;
-  // Telnyx signs: timestamp + '|' + raw body (JSON string)
-  const payload = `${timestamp}|${JSON.stringify(req.body)}`;
+// TELNYX ED25519 WEBHOOK SPEC:
+//   - Headers: telnyx-signature-ed25519 (Base64-encoded Ed25519 signature),
+//              telnyx-timestamp (Unix seconds).
+//   - Signed payload = string(timestamp) + '|' + rawBody (exact raw JSON body bytes as a UTF-8 string).
+//   - Public key is a RAW base64 Ed25519 public key from Telnyx Mission Control (env TELNYX_PUBLIC_KEY).
+//   - Verify: crypto.verify(null, Buffer.from(payload, 'utf8'),
+//                          Buffer.from(publicKeyBase64, 'base64'),
+//                          Buffer.from(signatureBase64, 'base64')).
+//   - NOTE: the Ed25519 key MUST be wrapped as a JWK KeyObject (crypto.createPublicKey)
+//           because Node's crypto.verify rejects raw Ed25519 key buffers with
+//           "DECODER routines::unsupported"; only a JWK-built KeyObject verifies true.
+function buildTelnyxKey(pubKeyB64) {
   try {
-    const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-    return crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(signature));
-  } catch {
-    return false;
-  }
+    const x = pubKeyB64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    return crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x }, format: 'jwk' });
+  } catch (_) {}
+  try { return crypto.createPublicKey(Buffer.from(pubKeyB64, 'base64')); } catch (_) {}
+  try { return crypto.createPublicKey(pubKeyB64); } catch (_) {}
+  return null;
 }
 
-// ── Inbound-email shared-secret verification ──────────────────────────────────
-// This endpoint fans out to every active email_received agent across every
-// tenant (see below) — unlike the Telnyx check above, there's no safe
-// "skip if unconfigured" fallback here, since an un-configured secret would
-// mean anyone on the internet can fire every tenant's automation with
-// arbitrary from/subject/body content. Deny by default until set up.
-// Point your provider's inbound-routing at a URL that includes this as a
-// query param (e.g. Mailgun) or configure it as a custom header if supported.
-function verifyEmailInboundSecret(req) {
-  const secret = process.env.EMAIL_INBOUND_SECRET;
-  if (!secret) return false;
-  const provided = req.headers['x-noctus-email-secret'] || req.query.secret;
-  if (!provided) return false;
+function verifyTelnyxSignature(req) {
+  const pubKeyB64 = process.env.TELNYX_PUBLIC_KEY || process.env.TELNYX_WEBHOOK_PUBLIC_KEY;
+  if (!pubKeyB64) return (process.env.NODE_ENV === 'production') ? false : true;
+  const signature = req.headers['telnyx-signature-ed25519']; const timestamp = req.headers['telnyx-timestamp']; if (!signature || !timestamp) return false;
+  const ts = parseInt(timestamp, 10); if (Number.isNaN(ts) || Math.abs(Date.now()/1000 - ts) > 300) return false;   // 5-min replay window
+  const rawBody = req.rawBody != null ? (Buffer.isBuffer(req.rawBody) ? req.rawBody.toString('utf8') : String(req.rawBody)) : JSON.stringify(req.body);
   try {
-    return crypto.timingSafeEqual(Buffer.from(String(provided)), Buffer.from(secret));
-  } catch {
-    return false;
+    const payload = Buffer.from(timestamp + '|' + rawBody, 'utf8');
+    const key = buildTelnyxKey(pubKeyB64);
+    if (!key) return false;
+    return crypto.verify(null, payload, key, Buffer.from(signature, 'base64'));
+  } catch { return false; }
+}
+
+// ── Twilio webhook signature verification ────────────────────────────────────
+// Fail-closed: if TWILIO_AUTH_TOKEN is missing in production, reject; only
+// allow unvalidated requests when NODE_ENV is not production.
+function verifyTwilioRequest(req) {
+  if (!process.env.TWILIO_AUTH_TOKEN) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[webhooks] TWILIO_AUTH_TOKEN missing in production - rejecting Twilio webhook');
+      return false;
+    }
+    console.warn('[webhooks] TWILIO_AUTH_TOKEN missing - allowing only because NODE_ENV is not production');
+    return true;
   }
+  const signature = req.headers['x-twilio-signature'];
+  const baseUrl = (process.env.BACKEND_URL || '').replace(/\/+$/, '') || (req.protocol + '://' + req.get('host'));
+  const twilioUrl = baseUrl + req.originalUrl;
+  try { return twilio.validateRequest(process.env.TWILIO_AUTH_TOKEN, signature, twilioUrl, req.body); }
+  catch { return false; }
 }
 
 // A single cron tick or webhook delivery can match several agents owned by
@@ -96,14 +114,7 @@ export const triggerRoutes = Router();
 
 triggerRoutes.post('/twilio/call', async (req, res) => {
   // Validate the request came from Twilio
-  if (process.env.TWILIO_AUTH_TOKEN && process.env.NODE_ENV === 'production') {
-    const signature = req.headers['x-twilio-signature'];
-    const url = `${process.env.BACKEND_URL}/triggers/twilio/call`;
-    const valid = twilio.validateRequest(process.env.TWILIO_AUTH_TOKEN, signature, url, req.body);
-    if (!valid) {
-      return res.status(403).type('text/xml').send('<Response><Reject/></Response>');
-    }
-  }
+  if (!verifyTwilioRequest(req)) return res.status(403).type('text/xml').send('<Response><Reject/></Response>');
 
   const {
     CallStatus,
@@ -158,12 +169,7 @@ triggerRoutes.post('/twilio/call', async (req, res) => {
 // URL: https://your-domain.com/triggers/twilio/sms
 
 triggerRoutes.post('/twilio/sms', async (req, res) => {
-  if (process.env.TWILIO_AUTH_TOKEN && process.env.NODE_ENV === 'production') {
-    const signature = req.headers['x-twilio-signature'];
-    const url = `${process.env.BACKEND_URL}/triggers/twilio/sms`;
-    const valid = twilio.validateRequest(process.env.TWILIO_AUTH_TOKEN, signature, url, req.body);
-    if (!valid) return res.status(403).type('text/xml').send('<Response></Response>');
-  }
+  if (!verifyTwilioRequest(req)) return res.status(403).type('text/xml').send('<Response></Response>');
 
   const { From: senderNumber, To: receiverNumber, Body: messageBody, MessageSid } = req.body;
   res.type('text/xml').send('<Response></Response>');
@@ -337,9 +343,6 @@ triggerRoutes.post('/shopify', async (req, res) => {
 triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
   const { instanceId } = req.params;
 
-  const authHeader = req.headers.authorization || '';
-  const provided = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : req.query.token;
-
   try {
     const { getAgentInstance } = await import('../data/store.js');
     const agent = await getAgentInstance(instanceId);
@@ -348,19 +351,21 @@ triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
       return res.status(404).json({ error: 'Agent not found or not active' });
     }
 
-    // Reject if the agent has a webhookSecret and the caller didn't match it
-    if (agent.webhookSecret) {
-      if (!provided) return res.status(401).json({ error: 'Missing webhook token' });
-      const valid = (() => {
-        try {
-          return crypto.timingSafeEqual(
-            Buffer.from(agent.webhookSecret),
-            Buffer.from(provided)
-          );
-        } catch { return false; }
-      })();
-      if (!valid) return res.status(403).json({ error: 'Invalid webhook token' });
+    // Deny-by-default, header-only auth: no secret configured → reject;
+    // token accepted ONLY via Authorization: Bearer header, never ?token= query.
+    if (!agent.webhookSecret) {
+      return res.status(403).json({ error: 'Webhook not configured for this agent' });
     }
+    const authHeader = req.headers.authorization || '';
+    const provided = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!provided) return res.status(401).json({ error: 'Missing webhook token' });
+    const tokenValid = (() => {
+      try {
+        if (Buffer.byteLength(provided) !== Buffer.byteLength(agent.webhookSecret)) return false;
+        return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(agent.webhookSecret));
+      } catch { return false; }
+    })();
+    if (!tokenValid) return res.status(403).json({ error: 'Invalid webhook token' });
 
     const credentials = await getAllCredentials(agent.uid);
     res.json({ received: true, executionId: `pending_${Date.now()}` });
@@ -381,8 +386,61 @@ triggerRoutes.post('/webhook/:instanceId', async (req, res) => {
 // built-in email-triggered agent template actually use).
 
 triggerRoutes.post('/email/inbound', async (req, res) => {
-  if (!verifyEmailInboundSecret(req)) return res.sendStatus(403);
-  res.sendStatus(200); // Always respond fast so the provider doesn't retry
+  // ── 1. Signature verification (BEFORE responding) ──────────────────────────
+  const genericSecret = process.env.INBOUND_EMAIL_WEBHOOK_SECRET;
+  const mailgunKey    = process.env.MAILGUN_WEBHOOK_SIGNING_KEY;
+
+  if (!genericSecret && !mailgunKey) {
+    return res.status(403).json({ error: 'inbound email verification not configured' });
+  }
+
+  const raw = req.rawBody ? Buffer.from(req.rawBody).toString('utf8') : JSON.stringify(req.body);
+
+  let verified = false;
+
+  // (a) Generic HMAC-SHA256 hex of the raw body via x-noctus-signature header
+  if (genericSecret) {
+    const signature = req.headers['x-noctus-signature'];
+    if (signature) {
+      const hmac = crypto.createHmac('sha256', genericSecret).update(raw).digest('hex');
+      try {
+        if (crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(signature))) verified = true;
+      } catch { /* length mismatch → not verified */ }
+    }
+  }
+
+  // (b) Mailgun: x-mailgun-signature is "signature,timestamp,token";
+  //     signature = HMAC-SHA256 hex of (timestamp + token) keyed by signing key.
+  if (mailgunKey && !verified) {
+    const header = req.headers['x-mailgun-signature'];
+    if (header) {
+      const parts = String(header).split(',');
+      if (parts.length === 3) {
+        const [signature, timestamp, token] = parts;
+        const hmac = crypto.createHmac('sha256', mailgunKey).update(`${timestamp}${token}`).digest('hex');
+        const ts = parseInt(timestamp, 10);
+        const freshEnough = !Number.isNaN(ts) && Math.abs(Date.now() / 1000 - ts) <= 300;
+        if (freshEnough) {
+          try {
+            if (crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(signature))) verified = true;
+          } catch { /* length mismatch → not verified */ }
+        }
+      }
+    }
+  }
+
+  if (!verified) {
+    return res.status(403).json({ error: 'invalid signature' });
+  }
+
+  // ── 2. Acknowledge only after verification passes ───────────────────────────
+  res.sendStatus(200);
+
+  // ── 3. Recipient scoping (route to the recipient's own agents only) ─────────
+  const recipient  = req.body.recipient || req.body.to || req.body.To || '';
+  const addrMatch  = recipient.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}/);
+  if (!addrMatch) return; // drop — no parseable recipient address
+  const address = addrMatch[0];
 
   // Normalize fields across email providers (Mailgun/SendGrid/Postmark use different key names)
   const from    = req.body.from    || req.body.sender    || req.body.From    || '';
@@ -394,7 +452,12 @@ triggerRoutes.post('/email/inbound', async (req, res) => {
   if (!from) return;
 
   try {
-    const agents = await getActiveAgentsByTriggerType('email_received');
+    const user = await getUserByEmail(address);
+    if (!user) return; // drop — no user mapped to this recipient
+
+    const agents      = await getUserAgents(user.uid);
+    const credentials = await getAllCredentials(user.uid);
+
     const payload = {
       from, to, subject, body, html,
       text: body,              // alias so {{text}} works in script nodes
@@ -402,16 +465,19 @@ triggerRoutes.post('/email/inbound', async (req, res) => {
       receivedAt: new Date().toISOString(),
     };
 
-    const getCreds = credentialsCache();
-    for (const agent of agents) {
-      try {
-        const credentials = await getCreds(agent.uid);
-        runAgentWorkflow(agent, payload, credentials).catch(err =>
-          console.error(`[triggers] Email inbound agent ${agent.instanceId} failed:`, err.message)
-        );
-      } catch (err) {
-        console.error('[triggers] Email inbound routing error:', err.message);
-      }
+    // Fire only THIS user's active email_received agents (not every tenant's).
+    const matchingAgents = agents.filter(a => {
+      if (a.status !== 'active') return false;
+      const triggerNode = a.workflow?.nodes?.find(n => n.type === 'trigger');
+      if (!triggerNode) return false;
+      return triggerNode.triggerType === 'email_received'
+        || (!triggerNode.triggerType && triggerNode.label?.toLowerCase().includes('email'));
+    });
+
+    for (const agent of matchingAgents) {
+      runAgentWorkflow(agent, payload, credentials).catch(err =>
+        console.error(`[triggers] Email inbound agent ${agent.instanceId} failed:`, err.message)
+      );
     }
   } catch (err) {
     console.error('[triggers] Email inbound handler error:', err.message);
@@ -422,6 +488,20 @@ triggerRoutes.post('/email/inbound', async (req, res) => {
 
 export function startCronTriggers() {
   console.log('[triggers] Starting cron scheduler...');
+
+  // ── Startup warnings for missing webhook secrets ──────────────────────────────
+  if (!process.env.TWILIO_AUTH_TOKEN) {
+    console.warn('[webhooks] Missing TWILIO_AUTH_TOKEN — endpoint will fail-open');
+  }
+  if (!process.env.TELNYX_PUBLIC_KEY) {
+    console.warn('[webhooks] Missing TELNYX_PUBLIC_KEY — endpoint will refuse');
+  }
+  if (!process.env.INBOUND_EMAIL_WEBHOOK_SECRET) {
+    console.warn('[webhooks] Missing INBOUND_EMAIL_WEBHOOK_SECRET — endpoint will refuse unverified requests');
+  }
+  if (!process.env.MAILGUN_WEBHOOK_SIGNING_KEY) {
+    console.warn('[webhooks] Missing MAILGUN_WEBHOOK_SIGNING_KEY — endpoint will refuse unverified requests');
+  }
 
   // Every hour: appointment reminder agents
   cron.schedule('0 * * * *', () => fireCronTrigger('cron_hourly', {

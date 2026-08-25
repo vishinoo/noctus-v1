@@ -105,7 +105,8 @@ onboardingRoutes.post('/analyze', verifyToken, async (req, res) => {
         : `Based on "${companyName || 'your company'}", we identified agents for your workflows.`,
     });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[onboarding] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -129,7 +130,8 @@ onboardingRoutes.post('/complete', verifyToken, async (req, res) => {
     }
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[onboarding] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -255,7 +257,7 @@ Select 3-5 spark IDs from AVAILABLE SPARK BUNDLES that best match this specific 
     res.json({ brain: { ...result, sparks } });
   } catch (err) {
     console.error('[onboarding] company-brain error:', err.message);
-    res.status(500).json({ error: safeErrorMessage(err) });
+res.status(500).json({ error: 'Internal server error' });
   }
 });
 

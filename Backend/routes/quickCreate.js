@@ -12,7 +12,7 @@
 import { Router } from 'express';
 import OpenAI from 'openai';
 import { verifyToken } from '../middleware/auth.js';
-import { installAgent, getUser } from '../data/store.js';
+import { installAgent, getEffectivePlan, getUser } from '../data/store.js';
 import { safeErrorMessage } from '../lib/errors.js';
 import { findDisconnectedNodes } from '../lib/graphUtils.js';
 import { PLANS } from './billing.js';
@@ -97,9 +97,8 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     return res.status(400).json({ error: 'Prompt too long (max 2000 characters)' });
   }
 
-  const user = await getUser(req.user.uid).catch(() => null);
-  const planId = user?.plan || 'free';
-  const planLimits = PLANS[planId] || PLANS.free;
+  const effectivePlan = await getEffectivePlan(req.user.uid);
+  const planLimits = PLANS[effectivePlan] || PLANS.free;
 
   if (!planLimits.canQuickCreate) {
     return res.status(403).json({ error: 'Quick Create is a Pro feature. Upgrade to Pro or Business to build custom AI agents.' });
@@ -155,7 +154,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     validateWorkflow(agentDef.workflow);
   } catch (err) {
     console.error('[quick-create] Connectivity check failed:', err.message);
-    return res.status(500).json({ error: `Generated agent has workflow issues: ${safeErrorMessage(err)}. Please try again.` });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 
   // Build a template object that installAgent expects
@@ -176,7 +175,7 @@ quickCreateRoutes.post('/', verifyToken, async (req, res) => {
     instance = await installAgent(req.user.uid, template);
   } catch (err) {
     console.error('[quick-create] installAgent error:', err.message);
-    return res.status(500).json({ error: 'Failed to install agent: ' + safeErrorMessage(err) });
+    return res.status(500).json({ error: 'Internal server error' });
   }
 
   res.json({ instance, agentDef });

@@ -19,6 +19,7 @@
 
 import axios from 'axios';
 import * as cheerio from 'cheerio';
+import { assertSafeUrl } from '../lib/ssrfGuard.js';
 
 // DuckDuckGo Lite wraps every result in a same-site redirect link
 // (//duckduckgo.com/l/?uddg=<encoded-real-url>&rut=...) instead of linking
@@ -35,23 +36,13 @@ function resolveDuckDuckGoUrl(href) {
   }
 }
 
-// ── SSRF guard — blocks requests to private/internal IPs ──────────────────────
-const PRIVATE_HOST_RE = /^(localhost|0\.0\.0\.0|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|::1$|fc00:|fd)/i;
-
-export function assertSafeUrl(raw) {
-  let u;
-  try { u = new URL(raw); } catch { throw new Error(`Invalid URL: ${raw}`); }
-  if (!['http:', 'https:'].includes(u.protocol)) throw new Error(`Blocked protocol "${u.protocol}" in URL: ${raw}`);
-  if (PRIVATE_HOST_RE.test(u.hostname)) throw new Error(`Blocked private/internal URL: ${raw}`);
-}
-
 // GET with SSRF-safe redirect handling: axios's default maxRedirects follows
 // 3xx responses without re-checking the new target, so a public URL that
 // redirects to a private/internal address would slip past assertSafeUrl's
 // one-time check on the original URL. Follow redirects manually instead,
 // re-validating every hop.
 export async function safeGet(url, options = {}, maxHops = 5) {
-  assertSafeUrl(url);
+  await assertSafeUrl(url);
   let currentUrl = url;
   for (let i = 0; i <= maxHops; i++) {
     const r = await axios.get(currentUrl, {
@@ -61,7 +52,7 @@ export async function safeGet(url, options = {}, maxHops = 5) {
     });
     if (r.status >= 300 && r.status < 400 && r.headers.location) {
       currentUrl = new URL(r.headers.location, currentUrl).toString();
-      assertSafeUrl(currentUrl);
+      await assertSafeUrl(currentUrl);
       continue;
     }
     return r;
@@ -189,7 +180,7 @@ export const BUILTIN_MCP_TOOLS = Object.keys(BUILTIN);
 let _rpcId = 1;
 
 async function rpcCall(serverUrl, method, params = {}) {
-  assertSafeUrl(serverUrl);
+  await assertSafeUrl(serverUrl);
   const r = await axios.post(serverUrl, {
     jsonrpc: '2.0',
     id: _rpcId++,
@@ -231,35 +222,6 @@ export async function listMcpTools(serverUrl) {
   }
 }
 
-// Resolve {{variable}} placeholders inside an MCP tool-args object, recursively.
-// A string value that's *exactly* one placeholder (e.g. "{{count}}") resolves
-// to the variable's real type (number, array, object, ...). A placeholder
-// embedded inside a larger string (e.g. "news about {{topic}}") is substituted
-// as plain text. This avoids the JSON-corruption bug of stringify-then-regex-
-// replace-then-parse, where inserting a JSON-quoted value inside an
-// already-quoted JSON string produces invalid JSON.
-function resolveMcpArgs(value, vars) {
-  if (typeof value === 'string') {
-    const exact = value.match(/^\{\{(\w+(?:\.\w+)*)\}\}$/);
-    if (exact) {
-      const val = exact[1].split('.').reduce((o, k) => (o?.[k] !== undefined ? o[k] : undefined), vars);
-      return val !== undefined ? val : `[${exact[1]}]`;
-    }
-    return value.replace(/\{\{(\w+(?:\.\w+)*)\}\}/g, (_, path) => {
-      const val = path.split('.').reduce((o, k) => (o?.[k] !== undefined ? o[k] : undefined), vars);
-      if (val === undefined) return `[${path}]`;
-      return typeof val === 'object' ? JSON.stringify(val) : String(val);
-    });
-  }
-  if (Array.isArray(value)) return value.map(v => resolveMcpArgs(v, vars));
-  if (value && typeof value === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(value)) out[k] = resolveMcpArgs(v, vars);
-    return out;
-  }
-  return value;
-}
-
 // ── Workflow node runner ─────────────────────────────────────────────────────
 
 export async function runMcpNode(node, context) {
@@ -273,8 +235,47 @@ export async function runMcpNode(node, context) {
       Object.assign(vars, v);
     }
   }
-  const resolved = resolveMcpArgs(rawArgs, vars);
+  const resolved = resolveTemplateArgs(rawArgs, vars);
 
   const result = await callMcpTool(serverUrl || null, tool, resolved);
   return { ...result, nodeLabel: node.label };
+}
+
+// Resolve {{variable}} placeholders inside an MCP tool-args object, recursively.
+// A string value that's *exactly* one placeholder (e.g. "{{count}}") resolves
+// to the variable's real type (number, array, object, ...). A placeholder
+// embedded inside a larger string (e.g. "news about {{topic}}") is substituted
+// as plain text. Prototype-pollution paths (__proto__/constructor/prototype)
+// are refused before any variable lookup.
+export function resolveTemplateArgs(rawArgs, vars) {
+  if (typeof rawArgs === 'string') {
+    const exact = rawArgs.match(/^\{\{([A-Za-z0-9_.]+)\}\}$/);
+    if (exact) {
+      const path = exact[1];
+      if (/(__proto__|constructor|prototype)/i.test(path)) return '';
+      const val = resolveVarPath(path, vars);
+      return val !== undefined ? val : '';
+    }
+    return rawArgs.replace(/\{\{([A-Za-z0-9_.]+)\}\}/g, (_, path) => {
+      if (/(__proto__|constructor|prototype)/i.test(path)) return '';
+      const val = resolveVarPath(path, vars);
+      if (val === undefined || val === null) return '';
+      return (typeof val === 'object') ? JSON.stringify(val) : String(val);
+    });
+  }
+  if (Array.isArray(rawArgs)) return rawArgs.map(v => resolveTemplateArgs(v, vars));
+  if (rawArgs && typeof rawArgs === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(rawArgs)) out[k] = resolveTemplateArgs(v, vars);
+    return out;
+  }
+  return rawArgs;
+}
+
+function resolveVarPath(path, vars) {
+  try {
+    return path.split('.').reduce((o, k) => (o && typeof o === 'object' && k in o) ? o[k] : undefined, vars);
+  } catch {
+    return undefined;
+  }
 }

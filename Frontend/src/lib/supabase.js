@@ -2,12 +2,24 @@ import { createClient } from '@supabase/supabase-js';
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  {
+    auth: {
+      flowType: 'pkce',
+      detectSessionInUrl: true,
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  }
 );
 
 // ── Magic link (passwordless) ─────────────────────────────────────────────────
 
 export async function sendMagicLink(email) {
+  // NOTE: `emailRedirectTo` must be allow-listed in Supabase Dashboard →
+  // Authentication → URL Configuration → Redirect URLs, and the Site URL must
+  // match this app's origin, or magic-link delivery fails with a 500
+  // ("Error sending confirmation email") that is dashboard-side, not app-side.
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {

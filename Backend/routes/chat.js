@@ -13,23 +13,22 @@
  */
 
 import { Router } from 'express';
-import { v4 as uuidv4 } from 'uuid';
 import { verifyToken } from '../middleware/auth.js';
-import { getRoomHistory, sendToRoom, listRooms, linkRoomToAgent } from '../engine/chat.js';
 import { getAgentInstance } from '../data/store.js';
+import { createRoom, getRoomHistory, sendToRoom, listRooms, linkRoomToAgent, getRoomOwner, getRoomTicket } from '../engine/chat.js';
 
 export const chatRoutes = Router();
 
 chatRoutes.use(verifyToken);
 
 chatRoutes.get('/rooms', (req, res) => {
-  res.json(listRooms(req.user.uid));
+res.json(listRooms(req.user.uid).map(r => ({ ...r, ticket: getRoomTicket(r.roomId) })));
 });
 
 chatRoutes.get('/rooms/:roomId', (req, res) => {
   const msgs = getRoomHistory(req.params.roomId, req.user.uid);
   if (msgs === null) return res.status(404).json({ error: 'Not found' });
-  res.json({ roomId: req.params.roomId, messages: msgs });
+res.json({ roomId: req.params.roomId, ticket: getRoomTicket(req.params.roomId), messages: msgs });
 });
 
 chatRoutes.post('/rooms/:roomId/send', (req, res) => {
@@ -45,13 +44,15 @@ chatRoutes.post('/rooms/:roomId/link', async (req, res) => {
   const { instanceId } = req.body;
   if (!instanceId) return res.status(400).json({ error: 'instanceId is required' });
   const agent = await getAgentInstance(instanceId);
-  if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Not found' });
+if (!agent || agent.uid !== req.user.uid) return res.status(404).json({ error: 'Agent not found' });
+  const owner = getRoomOwner(req.params.roomId);
+  if (owner && owner !== req.user.uid) return res.status(404).json({ error: 'Not found' });
   const linked = linkRoomToAgent(req.params.roomId, req.user.uid, instanceId);
   if (!linked) return res.status(409).json({ error: 'Room is already linked to a different agent' });
-  res.json({ ok: true, roomId: req.params.roomId, instanceId });
+  res.json({ ok: true, roomId: req.params.roomId, ticket: getRoomTicket(req.params.roomId), instanceId });
 });
 
 // Returns a fresh room ID for sharing with a customer (no WebSocket connection needed yet)
 chatRoutes.post('/rooms', (req, res) => {
-  res.json({ roomId: uuidv4() });
+  res.json(createRoom(req.user.uid));
 });

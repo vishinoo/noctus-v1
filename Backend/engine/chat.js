@@ -32,10 +32,14 @@ const history    = new Map(); // roomId → Message[]
 const configs    = new Map(); // roomId → { script, model }
 const roomMeta   = new Map(); // roomId → { uid, instanceId }
 const lastActive = new Map(); // roomId → timestamp
+const owners     = new Map(); // roomId → uid
+const roomTickets = new Map(); // roomId → ticket (per-room door code for anonymous customers)
+const aiReplyWindows = new Map(); // roomId → { count, start }
 
 const MAX_HISTORY   = 500;
 const MAX_MSG_BYTES = 64 * 1024; // 64 KB per message
 const ROOM_TTL_MS   = 24 * 60 * 60 * 1000; // evict rooms idle for 24 h
+const AI_REPLIES_PER_HOUR = parseInt(process.env.CHAT_AI_REPLIES_PER_HOUR) || 20;
 
 // Periodic cleanup — evict stale rooms with no live connections
 setInterval(() => {
@@ -48,6 +52,8 @@ setInterval(() => {
       configs.delete(roomId);
       roomMeta.delete(roomId);
       lastActive.delete(roomId);
+      owners.delete(roomId);
+      roomTickets.delete(roomId);
     }
   }
 }, 60 * 60 * 1000);
@@ -61,8 +67,19 @@ export function attachChatServer(httpServer) {
     const params     = new URL(req.url, 'http://x').searchParams;
     const roomId     = params.get('room') || uuidv4();
     const role       = params.get('role') === 'agent' ? 'agent' : 'customer';
-    const token      = params.get('token') || null;
+    // Prefer Sec-WebSocket-Protocol header (stays out of URLs/proxy logs); keep query fallback
+    const token      = (req.headers['sec-websocket-protocol'] || '').split(',')[0].trim() || params.get('token') || null;
     const instanceId = params.get('instanceId') || null;
+
+    // Anonymous customers must present the room's ticket before they can read
+    // history or send messages. Enforce this BEFORE joining the room.
+    if (role === 'customer') {
+      const ticket = req.headers['x-room-ticket'] || params.get('ticket');
+      if (!ticket || roomTickets.get(roomId) !== ticket) {
+        ws.close(4003, 'Forbidden');
+        return;
+      }
+    }
 
     // Agent connections MUST authenticate
     if (role === 'agent') {
@@ -72,6 +89,13 @@ export function attachChatServer(httpServer) {
         return;
       }
       ws.uid = uid;
+
+      // Scope room ownership: the first authenticated agent to claim a room owns it
+      if (owners.has(roomId) && owners.get(roomId) !== uid) {
+        ws.close(4003, 'Forbidden');
+        return;
+      }
+      if (!owners.has(roomId)) owners.set(roomId, uid);
 
       // If linking a room to an agent, verify the user owns that agent
       if (instanceId && !roomMeta.has(roomId)) {
@@ -133,12 +157,41 @@ async function handleMessage(ws, msg) {
   }
 }
 
+function aiThrottled(roomId) {
+  const now = Date.now();
+  const w = aiReplyWindows.get(roomId);
+  if (!w || (now - w.start) >= 3600000) {
+    aiReplyWindows.set(roomId, { count: 1, start: now });
+    return false;
+  }
+  if (w.count >= AI_REPLIES_PER_HOUR) return true;
+  w.count += 1;
+  return false;
+}
+
 async function aiReply(roomId) {
+  if (aiThrottled(roomId)) {
+    broadcast(roomId, {
+      type: 'message',
+      message: { id: uuidv4(), role: 'agent', text: 'We are receiving a high volume of messages - please try again shortly.', ts: new Date().toISOString() },
+    });
+    return;
+  }
+
   broadcast(roomId, { type: 'typing' });
 
   const msgs   = history.get(roomId) || [];
   const config = configs.get(roomId) || {};
   const meta   = roomMeta.get(roomId) || null;
+
+  // Unlinked rooms (no agent/instance claimed) must not hit the platform AI keys
+  if (!meta) {
+    broadcast(roomId, {
+      type: 'message',
+      message: { id: uuidv4(), role: 'agent', text: 'Thanks for your message - someone will get back to you shortly.', ts: new Date().toISOString() },
+    });
+    return;
+  }
 
   // The AI-node fallback below (used when the full agent workflow has no
   // reply) calls the model directly, bypassing runAgentWorkflow — so it
@@ -196,6 +249,10 @@ async function aiReply(roomId) {
 
   try {
     const result = await runAiNode(node, { triggerPayload }, {});
+    if (meta?.uid) {
+      const { logUsage } = await import('../data/usage.js');
+      await logUsage({ uid: meta.uid, instanceId: meta.instanceId, agentId: 'chat', agentTitle: 'Chat Response', pricePerRun: 0, success: true }).catch(() => {});
+    }
     const reply  = { id: uuidv4(), role: 'agent', text: result.text, ts: new Date().toISOString() };
     append(roomId, reply);
     broadcast(roomId, { type: 'message', message: reply });
@@ -229,18 +286,34 @@ function broadcast(roomId, data) {
 // roomMeta — without this, any authenticated user could read or write into
 // any other tenant's chat rooms (they're plain UUIDs, not per-user secrets).
 
+export function createRoom(uid) {
+  const roomId = uuidv4();
+  owners.set(roomId, uid);
+  const ticket = uuidv4();
+  roomTickets.set(roomId, ticket);
+  return { roomId, ticket };
+}
+
+export function getRoomTicket(roomId) {
+  return roomTickets.get(roomId);
+}
+
+export function getRoomOwner(roomId) {
+  return owners.get(roomId);
+}
+
 export function getRoomHistory(roomId, uid) {
-  if (roomMeta.get(roomId)?.uid !== uid) return null;
+  if (owners.get(roomId) !== uid) return null;
   return history.get(roomId) || [];
 }
 
 export function sendToRoom(roomId, uid, message) {
   // Establish ownership on first write (matches the create-room flow, and
-  // lets a workflow's own SMS-fallback push into a room it hasn't
-  // explicitly /link'd yet) — but once a room has an owner, only that uid
-  // can write to it.
-  if (!roomMeta.has(roomId)) roomMeta.set(roomId, { uid, instanceId: null });
-  else if (roomMeta.get(roomId).uid !== uid) return null;
+  // lets a workflow's own SMS-fallback push into a room it hasn't explicitly
+  // /link'd yet) — but once a room has an owner, only that uid can write.
+  const owner = owners.get(roomId);
+  if (owner && owner !== uid) return null; // owned by another tenant
+  if (!owner) owners.set(roomId, uid);     // claim if unowned (integration fallback)
   const entry = { id: uuidv4(), role: 'agent', text: message, ts: new Date().toISOString() };
   append(roomId, entry);
   broadcast(roomId, { type: 'message', message: entry });
@@ -251,19 +324,25 @@ export function sendToRoom(roomId, uid, message) {
 // once linked, whether the link came from this REST call or the WebSocket
 // path above. Returns false if the room was already linked to someone else.
 export function linkRoomToAgent(roomId, uid, instanceId) {
-  if (roomMeta.has(roomId)) return false;
+  // Check BOTH ownership maps: rooms created via createRoom / claimed by an
+  // integration push only live in `owners`, while previously-linked rooms live
+  // in `roomMeta`. A different tenant must never be able to claim or relink.
+  const owner = owners.get(roomId);
+  const meta  = roomMeta.get(roomId);
+  if ((owner && owner !== uid) || (meta && meta.uid !== uid)) return false;
+  if (meta?.instanceId && meta.instanceId !== instanceId) return false;
+  owners.set(roomId, uid);
   roomMeta.set(roomId, { uid, instanceId });
+  if (!roomTickets.has(roomId)) roomTickets.set(roomId, uuidv4());
   return true;
 }
 
 export function listRooms(uid) {
-  return [...history.keys()]
-    .filter(roomId => roomMeta.get(roomId)?.uid === uid)
-    .map(roomId => ({
-      roomId,
-      messages:     history.get(roomId)?.length || 0,
-      lastMessage:  history.get(roomId)?.at(-1)?.text?.slice(0, 60) || '',
-      lastActivity: history.get(roomId)?.at(-1)?.ts || null,
-      online:       [...(rooms.get(roomId) || [])].filter(ws => ws.readyState === 1).length,
-    }));
+  return [...history.keys()].filter(roomId => owners.get(roomId) === uid).map(roomId => ({
+    roomId,
+    messages:     history.get(roomId)?.length || 0,
+    lastMessage:  history.get(roomId)?.at(-1)?.text?.slice(0, 60) || '',
+    lastActivity: history.get(roomId)?.at(-1)?.ts || null,
+    online:       [...(rooms.get(roomId) || [])].filter(ws => ws.readyState === 1).length,
+  }));
 }

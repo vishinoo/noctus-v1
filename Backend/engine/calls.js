@@ -48,7 +48,8 @@ export function attachCallsServer(httpServer) {
     const params = new URL(req.url, 'http://x').searchParams;
     const roomId = params.get('room') || uuidv4();
     const role   = params.get('role') === 'callee' ? 'callee' : 'caller';
-    const token  = params.get('token') || null;
+    // Prefer Sec-WebSocket-Protocol header (stays out of URLs/proxy logs); keep query fallback
+    const token  = (req.headers['sec-websocket-protocol'] || '').split(',')[0].trim() || params.get('token') || null;
 
     // Caller (agent initiating the call) must authenticate.
     // Callee (customer browser) is anonymous — room ID is the shared secret.

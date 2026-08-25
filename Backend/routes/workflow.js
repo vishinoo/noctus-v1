@@ -1,8 +1,9 @@
 import { Router } from 'express';
+import { verifyToken } from '../middleware/auth.js';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
-import { verifyToken } from '../middleware/auth.js';
-import { getAgentInstance, getExecutionLogs, getRecentActivity, getUser } from '../data/store.js';
+import { getAgentInstance, getExecutionLogs, getRecentActivity, getSubscription, getUser } from '../data/store.js';
+import { logUsage } from '../data/usage.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { getCompany } from '../data/company.js';
 import { readMemory, writeMemory, listMemory, deleteMemory, clearAllMemory } from '../data/memory.js';
@@ -40,7 +41,8 @@ workflowRoutes.get('/activity', verifyToken, async (req, res) => {
     const logs = await getRecentActivity(req.user.uid, limit);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -53,7 +55,8 @@ workflowRoutes.get('/logs/:instanceId', verifyToken, async (req, res) => {
     const logs = await getExecutionLogs(req.params.instanceId);
     res.json({ logs });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -67,7 +70,8 @@ workflowRoutes.get('/memory/:instanceId', verifyToken, async (req, res) => {
     const memories = await listMemory(req.params.instanceId);
     res.json({ memories });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -81,7 +85,8 @@ workflowRoutes.put('/memory/:instanceId', verifyToken, async (req, res) => {
     const result = await writeMemory(req.params.instanceId, key, value);
     res.json({ saved: true, ...result });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -93,7 +98,8 @@ workflowRoutes.delete('/memory/:instanceId/:key', verifyToken, async (req, res) 
     await deleteMemory(req.params.instanceId, req.params.key);
     res.json({ deleted: true, key: req.params.key });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -105,7 +111,8 @@ workflowRoutes.delete('/memory/:instanceId', verifyToken, async (req, res) => {
     await clearAllMemory(req.params.instanceId);
     res.json({ cleared: true });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -118,7 +125,8 @@ workflowRoutes.get('/mcp/tools', verifyToken, async (req, res) => {
     const tools = await listMcpTools(serverUrl || null);
     res.json({ tools, builtin: BUILTIN_MCP_TOOLS });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err), builtin: BUILTIN_MCP_TOOLS });
+console.error('[workflow] mcp tools error:', err);
+    res.status(500).json({ error: 'Internal server error', builtin: BUILTIN_MCP_TOOLS });
   }
 });
 
@@ -134,6 +142,9 @@ workflowRoutes.post('/test-node', verifyToken, async (req, res) => {
     __memory: {},
   };
   const start = Date.now();
+
+  const sub = await getSubscription(req.user.uid).catch(() => null);
+  if (req.user.uid !== 'dev-user-123' && !sub?.hasPaymentMethod) return res.status(402).json({ error: 'Add a payment method before testing agent actions.', requiresPayment: true });
 
   try {
     const credentials = await getAllCredentials(req.user.uid);
@@ -177,13 +188,16 @@ workflowRoutes.post('/test-node', verifyToken, async (req, res) => {
         output = { note: `Node type "${nodeType}" passes through during execution.` };
     }
 
+    await logUsage({ uid: req.user.uid, instanceId: instanceId || 'test', agentId: 'test-node', agentTitle: 'Node Test', pricePerRun: 0, success: output && !output.status || true }).catch(() => {});
+
     res.json({ success: true, nodeType, nodeLabel, output, duration: Date.now() - start });
   } catch (err) {
+    console.error('[workflow] test-node error:', err);
     res.json({
       success: false,
       nodeType,
       nodeLabel,
-      output: { status: 'error', message: err.message },
+      output: { status: 'error', message: 'Internal server error' },
       duration: Date.now() - start,
     });
   }
@@ -197,25 +211,21 @@ workflowRoutes.post('/generate-prompt', verifyToken, async (req, res) => {
   if (!simpleDescription?.trim()) return res.status(400).json({ error: 'simpleDescription is required' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'No AI provider configured.' });
   try {
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const msg = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
-      messages: [{
-        role: 'user',
-        content: `You are a prompt engineer. Convert the following casual description into a clear, complete system prompt for an AI node in a workflow.
-
-Node name: "${nodeLabel || 'AI Step'}"
-Agent name: "${agentTitle || 'AI Agent'}"
-User description: "${simpleDescription}"
-
-Write ONLY the system prompt — no preamble, no explanation, no quotes. Write in second person ("You are..."). Make it specific, warm, and actionable. Include any implicit behaviors from the description. 2-5 sentences.`,
-      }],
-    });
-    const prompt = msg.content[0]?.text?.trim() || '';
-    res.json({ prompt });
+    const description = simpleDescription.replace(/"/g, "'");
+    const node = {
+      id: 'gen',
+      type: 'ai',
+      label: 'Prompt Generator',
+      promptType: 'chat_response',
+      config: {
+        script: `Convert the following casual description into a clear complete system prompt for an AI node. Node name ${nodeLabel || 'AI Step'}, Agent name ${agentTitle || 'AI Agent'}, user description ${description}. Write only the system prompt, 2-5 sentences, second person, no preamble.`,
+      },
+    };
+    const result = await runAiNode(node, { triggerPayload: {} }, {});
+    res.json({ prompt: (result.text || '').trim() });
   } catch (err) {
-    res.status(500).json({ error: safeErrorMessage(err) });
+    console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

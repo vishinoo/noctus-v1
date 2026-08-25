@@ -1647,7 +1647,7 @@ const cio=new IntersectionObserver(es=>{
 document.querySelectorAll('.cnt').forEach(el=>cio.observe(el));
 
 /* ---------- marquee + card spotlight ---------- */
-(function(){const el=$('integ-track');if(el)el.innerHTML+=el.innerHTML})();
+/* integration tracker rendered once, see render call below */
 document.querySelectorAll('.bcard').forEach(c=>{
   c.addEventListener('pointermove',e=>{
     const r=c.getBoundingClientRect();
