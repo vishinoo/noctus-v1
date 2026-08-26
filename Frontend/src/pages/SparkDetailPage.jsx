@@ -231,12 +231,12 @@ export default function SparkDetailPage() {
 
           <div style={{ position: 'absolute', bottom: 20, left: 24, right: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--n-on-brand)' }}>
                 <AgentSvgIcon agentId={spark?.id} category={spark?.category} size={26} />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'rgba(0,0,0,0.4)', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{spark?.category}</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'rgba(0,0,0,0.4)', color: 'var(--n-on-brand-70)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{spark?.category}</span>
                   <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'rgba(91,138,255,0.25)', color: '#a0bfff', display: 'flex', alignItems: 'center', gap: 3, letterSpacing: '0.04em' }}>
                     <svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg>
                     SPARK
@@ -422,7 +422,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
             boxShadow: '0 24px 64px rgba(0,0,0,0.8)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: `linear-gradient(${(CAT_THEME[spark.category] || DEFAULT_THEME).g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: `linear-gradient(${(CAT_THEME[spark.category] || DEFAULT_THEME).g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--n-on-brand)', flexShrink: 0 }}>
                 <AgentSvgIcon agentId={spark.id} category={spark.category} size={22} />
               </div>
               <div>
@@ -464,7 +464,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
                 onMouseOut={e => { e.currentTarget.style.borderColor=GT.glassLine; e.currentTarget.style.color=GT.sub; }}>
                 Cancel
               </button>
-              <button onClick={onConfirmInstall} disabled={installing} style={{ flex: 2, padding: '10px 0', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: installing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 4px 16px rgba(91,138,255,0.35)', transition: 'opacity 0.15s', opacity: installing ? 0.7 : 1 }}>
+              <button onClick={onConfirmInstall} disabled={installing} style={{ flex: 2, padding: '10px 0', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: 'var(--n-on-brand)', fontSize: 12, fontWeight: 700, cursor: installing ? 'not-allowed' : 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 4px 16px rgba(91,138,255,0.35)', transition: 'opacity 0.15s', opacity: installing ? 0.7 : 1 }}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg>
                 {installing ? 'Installing…' : 'Activate Spark'}
               </button>
@@ -549,7 +549,7 @@ function AgentFlowGraph({ agents }) {
           return (
             <React.Fragment key={agent.id}>
               <div style={{ width: 130, padding: '12px', borderRadius: 10, border: `1px solid ${GT.glassLine}`, background: 'rgba(0,0,0,0.22)', flexShrink: 0 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, marginBottom: 8, background: `linear-gradient(${th.g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, marginBottom: 8, background: `linear-gradient(${th.g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--n-on-brand)' }}>
                   <AgentSvgIcon agentId={agent.id} category={agent.category} size={15} />
                 </div>
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--n-on-surface)', lineHeight: 1.3, marginBottom: 3 }}>{agent.title}</div>
@@ -591,9 +591,9 @@ function CompactAgentCard({ agent, idx }) {
           width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="0.8" strokeLinecap="round">
           <path d={th.p} />
         </svg>
-        <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category}</span>
+        <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category}</span>
         <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: isFree ? 'rgba(34,197,94,0.18)' : 'rgba(0,0,0,0.45)', color: isFree ? '#4ade80' : 'rgba(255,255,255,0.7)', border: isFree ? '1px solid rgba(34,197,94,0.25)' : 'none' }}>{isFree ? 'Free' : `$${agent.price}`}</span>
-        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.42)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.42)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--n-on-brand)' }}>
           <AgentSvgIcon agentId={agent.id} category={agent.category} size={14} />
         </div>
       </div>

@@ -33,7 +33,7 @@ export default class ErrorBoundary extends React.Component {
           </div>
           <button
             onClick={this.handleReset}
-            style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}
+            style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}
           >
             Try again
           </button>

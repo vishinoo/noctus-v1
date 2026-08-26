@@ -126,10 +126,10 @@ function PlanCard({ plan, isCurrent, isPending, checkingOut, onCheckout }) {
       onMouseOut={e => e.currentTarget.style.transform = 'none'}
     >
       {plan.popular && !isCurrent && (
-        <div style={{ position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#a78bfa,#5B8AFF)', color: '#fff', fontSize: 9, fontWeight: 700, padding: '3px 12px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>MOST POPULAR</div>
+        <div style={{ position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#a78bfa,#5B8AFF)', color: 'var(--n-on-brand)', fontSize: 9, fontWeight: 700, padding: '3px 12px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>MOST POPULAR</div>
       )}
       {isCurrent && (
-        <div style={{ position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#4ade80,#16a34a)', color: '#fff', fontSize: 9, fontWeight: 700, padding: '3px 12px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em', boxShadow: '0 2px 8px rgba(74,222,128,0.35)' }}>YOUR PLAN</div>
+        <div style={{ position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#4ade80,#16a34a)', color: 'var(--n-on-brand)', fontSize: 9, fontWeight: 700, padding: '3px 12px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em', boxShadow: '0 2px 8px rgba(74,222,128,0.35)' }}>YOUR PLAN</div>
       )}
 
       <div style={{ fontSize: 14, fontWeight: 700, color: plan.accent, marginBottom: 2 }}>{plan.label}</div>
@@ -438,7 +438,7 @@ export default function BillingPage() {
                 <button
                   onClick={e => { e.stopPropagation(); handleSetupCard(); }}
                   disabled={settingUpCard}
-                  style={{ padding: '8px 16px', borderRadius: 9, border: 'none', fontSize: 12, fontWeight: 700, cursor: settingUpCard ? 'default' : 'pointer', fontFamily: 'inherit', background: T.blue, color: '#fff', opacity: settingUpCard ? 0.6 : 1, whiteSpace: 'nowrap' }}
+                  style={{ padding: '8px 16px', borderRadius: 9, border: 'none', fontSize: 12, fontWeight: 700, cursor: settingUpCard ? 'default' : 'pointer', fontFamily: 'inherit', background: T.blue, color: 'var(--n-on-surface)', opacity: settingUpCard ? 0.6 : 1, whiteSpace: 'nowrap' }}
                 >
                   {settingUpCard ? 'Loading…' : 'Add card'}
                 </button>
@@ -625,7 +625,7 @@ export default function BillingPage() {
                 Cancel
               </button>
               <button onClick={handleConfirmPlanChange} disabled={checkingOut === confirmPlanId}
-                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: T.blue, color: '#fff', fontSize: 13, fontWeight: 700, cursor: checkingOut === confirmPlanId ? 'default' : 'pointer', fontFamily: 'inherit', opacity: checkingOut === confirmPlanId ? 0.6 : 1 }}>
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: T.blue, color: 'var(--n-on-surface)', fontSize: 13, fontWeight: 700, cursor: checkingOut === confirmPlanId ? 'default' : 'pointer', fontFamily: 'inherit', opacity: checkingOut === confirmPlanId ? 0.6 : 1 }}>
                 {checkingOut === confirmPlanId ? 'Working…' : isDowngrade ? 'Confirm switch' : isUpgrade ? 'Confirm upgrade' : 'Continue'}
               </button>
             </div>

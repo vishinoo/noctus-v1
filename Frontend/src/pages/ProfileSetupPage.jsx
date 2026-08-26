@@ -135,7 +135,7 @@ export default function ProfileSetupPage() {
           style={{
             width: '100%', padding: '13px 15px', borderRadius: 10, boxSizing: 'border-box',
             background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-10)',
-            color: '#fff', fontSize: 15, fontFamily: 'inherit', outline: 'none',
+            color: 'var(--n-on-surface)', fontSize: 15, fontFamily: 'inherit', outline: 'none',
             marginBottom: 10, transition: 'border-color 0.15s',
           }}
           onFocus={e => e.target.style.borderColor = 'rgba(255,255,255,0.3)'}

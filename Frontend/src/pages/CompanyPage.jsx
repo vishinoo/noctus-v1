@@ -72,7 +72,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
         placeholder="Service name (e.g. Panel Upgrade)"
         style={{
           flex: 2, background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
-          padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
+          padding: '8px 10px', color: 'var(--n-on-surface)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
         }}
         onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
         onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
@@ -86,7 +86,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
           type="number"
           style={{
             width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
-            padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
+            padding: '8px 10px', color: 'var(--n-on-surface)', fontSize: 12, fontFamily: 'inherit', outline: 'none',
           }}
           onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
           onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
@@ -161,7 +161,7 @@ export default function CompanyPage() {
   );
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', position: 'relative', background: BG_GRADIENT, color: '#fff' }}>
+    <div style={{ flex: 1, overflowY: 'auto', position: 'relative', background: BG_GRADIENT, color: 'var(--n-on-surface)' }}>
       <NightSky />
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '48px 24px 80px', position: 'relative', zIndex: 1 }}>
 

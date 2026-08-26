@@ -128,7 +128,7 @@ export default function AppShell() {
                   marginLeft: 'auto', fontSize: 7.5, fontWeight: 700,
                   padding: '1px 5px', borderRadius: 3,
                   background: isActive ? 'rgba(0,0,0,0.2)' : 'linear-gradient(135deg,#5B8AFF,#a78bfa)',
-                  color: '#fff', letterSpacing: '0.06em', flexShrink: 0,
+                  color: 'var(--n-on-surface)', letterSpacing: '0.06em', flexShrink: 0,
                 }}>PRO</span>
               </span>
             )}

@@ -34,7 +34,7 @@ export default function PublicAgentPage() {
         <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--n-on-surface)' }}>NOCTUS</span>
       </div>
       <button onClick={() => navigate('/auth')}
-        style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
+        style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
         onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
         onMouseOut={e => { e.currentTarget.style.background = GT.glass; e.currentTarget.style.borderColor = GT.glassLine; }}>
         Log in
@@ -81,7 +81,7 @@ export default function PublicAgentPage() {
           <div style={{ position: 'relative', zIndex: 1, padding: '30px 34px', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' }}>
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
               <span style={{ fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{agent.category}</span>
-              <span style={{ fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)' }}>
+              <span style={{ fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)' }}>
                 {agent.price > 0 ? `$${agent.price}/run` : 'Free'}
               </span>
             </div>

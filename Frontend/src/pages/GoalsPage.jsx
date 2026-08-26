@@ -114,7 +114,7 @@ function GoalItem({ goal, onActivate }) {
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 12,
           padding: '14px 16px', background: 'transparent', border: 'none',
-          color: '#fff', cursor: 'pointer', textAlign: 'left',
+          color: 'var(--n-on-surface)', cursor: 'pointer', textAlign: 'left',
         }}
       >
         <span style={{ flex: 1, fontSize: 13, fontWeight: 500, lineHeight: 1.3 }}>{goal.objective}</span>
@@ -212,7 +212,7 @@ export default function GoalsPage() {
   }
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: BG_GRADIENT, color: '#fff', position: 'relative' }}>
+    <div style={{ flex: 1, overflowY: 'auto', background: BG_GRADIENT, color: 'var(--n-on-surface)', position: 'relative' }}>
       <NightSky />
       <div style={{ maxWidth: 740, margin: '0 auto', padding: '48px 24px 80px', position: 'relative', zIndex: 1 }}>
 
@@ -239,7 +239,7 @@ export default function GoalsPage() {
               rows={2}
               style={{
                 width: '100%', padding: '16px 16px 0', background: 'transparent', border: 'none',
-                color: '#fff', fontSize: 14, lineHeight: 1.5, resize: 'none', outline: 'none',
+                color: 'var(--n-on-surface)', fontSize: 14, lineHeight: 1.5, resize: 'none', outline: 'none',
                 fontFamily: 'inherit', boxSizing: 'border-box', minHeight: 54,
               }}
               onKeyDown={e => {

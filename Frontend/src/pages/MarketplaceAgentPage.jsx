@@ -435,7 +435,7 @@ export default function MarketplaceAgentPage() {
             {/* Top badges */}
             <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
               <span style={{ fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{agent.category}</span>
-              <span style={{ fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)' }}>
+              <span style={{ fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)' }}>
                 {agent.price > 0 ? `$${agent.price}/run` : 'Free'}
               </span>
               {agent.verified && <span style={{ fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(92,211,122,0.15)', color: '#4cd97a', border: '1px solid rgba(76,217,122,0.3)' }}>✓ Verified</span>}

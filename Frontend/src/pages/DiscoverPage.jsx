@@ -160,7 +160,7 @@ export default function DiscoverPage() {
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search agents and sparks…"
             style={{ width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 20,
-              padding: '7px 14px 7px 34px', color: '#fff', fontSize: 12, outline: 'none',
+              padding: '7px 14px 7px 34px', color: 'var(--n-on-surface)', fontSize: 12, outline: 'none',
               fontFamily: 'inherit', boxSizing: 'border-box' }}
             onFocus={e => e.target.style.borderColor=GT.glassLineHover}
             onBlur={e => e.target.style.borderColor=GT.glassLine} />
@@ -392,7 +392,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
         <span style={{
           position: 'absolute', top: 10, left: 10,
           fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
-          background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)',
+          background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)',
           textTransform: 'uppercase', letterSpacing: '0.06em',
         }}>{spark.category}</span>
 
@@ -472,7 +472,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
               width: 22, height: 22, borderRadius: 6, flexShrink: 0,
               background: 'var(--n-raised)', border: '1px solid #222',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'rgba(255,255,255,0.4)', cursor: installing ? 'not-allowed' : 'pointer',
+              color: 'var(--n-on-surface-45)', cursor: installing ? 'not-allowed' : 'pointer',
               transition: 'all 0.15s',
             }}
             onMouseOver={e => { if (!installing) { e.currentTarget.style.background='rgba(91,138,255,0.08)'; e.currentTarget.style.borderColor='rgba(91,138,255,0.3)'; e.currentTarget.style.color='#5B8AFF'; } }}
@@ -532,7 +532,7 @@ function AgentCard({ agent, onClick, style }) {
         <span style={{
           position: 'absolute', top: 10, left: 10,
           fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
-          background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.7)',
+          background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)',
           textTransform: 'uppercase', letterSpacing: '0.06em',
         }}>{agent.category}</span>
 
@@ -598,7 +598,7 @@ function AgentCard({ agent, onClick, style }) {
             width: 22, height: 22, borderRadius: 6, flexShrink: 0,
             background: 'var(--n-raised)', border: '1px solid #222',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'rgba(255,255,255,0.4)', transition: 'all 0.15s',
+            color: 'var(--n-on-surface-45)', transition: 'all 0.15s',
           }}
             onMouseOver={e => { e.currentTarget.style.background='var(--n-raised-2)'; e.currentTarget.style.borderColor='var(--n-ink-7)'; e.currentTarget.style.color='var(--n-ink-3)'; }}
             onMouseOut={e => { e.currentTarget.style.background='var(--n-raised)'; e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; }}>
@@ -623,7 +623,7 @@ function EmptyState({ icon, message, sub }) {
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/></svg>
         )}
       </div>
-      <p style={{ fontSize: 13, margin: '0 0 4px', color: 'rgba(255,255,255,0.65)' }}>{message}</p>
+      <p style={{ fontSize: 13, margin: '0 0 4px', color: 'var(--n-on-surface-70)' }}>{message}</p>
       {sub && <p style={{ fontSize: 11, color: GT.sub, margin: 0 }}>{sub}</p>}
     </div>
   );

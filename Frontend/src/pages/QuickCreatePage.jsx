@@ -54,7 +54,7 @@ export default function QuickCreatePage() {
       {/* Header bar */}
       <div style={{ padding: '14px 20px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 1 }}>
         <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: 'var(--n-on-surface)' }}>Create</h1>
-        <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: '#fff', letterSpacing: '0.05em' }}>PRO</span>
+        <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: 'var(--n-on-brand)', letterSpacing: '0.05em' }}>PRO</span>
       </div>
 
       {/* Scrollable body */}
@@ -91,7 +91,7 @@ export default function QuickCreatePage() {
             style={{
               width: '100%', minHeight: 160, background: GT.glass,
               border: `1px solid ${loading ? GT.glassLine : GT.glassLineHover}`,
-              borderRadius: 14, padding: '18px 20px', color: '#fff', fontSize: 13,
+              borderRadius: 14, padding: '18px 20px', color: 'var(--n-on-surface)', fontSize: 13,
               fontFamily: 'inherit', outline: 'none', resize: 'vertical',
               lineHeight: 1.65, boxSizing: 'border-box', transition: 'border-color 0.15s',
               opacity: loading ? 0.5 : 1, display: 'block',
@@ -194,7 +194,7 @@ function Arrow() {
     <div style={{ display: 'flex', alignItems: 'center', paddingBottom: 18 }}>
       <div style={{ width: 20, height: 1, background: GT.glassLine }} />
       <svg width="6" height="9" viewBox="0 0 6 9" fill="none">
-        <path d="M1 1l4 3.5L1 8" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M1 1l4 3.5L1 8" stroke="var(--n-on-surface-30)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </div>
   );

@@ -594,7 +594,10 @@ export default function AgentDetailPage() {
               ))}
             </div>
 
-            {/* ── Timeline of results ────────────────────────────────────── */}
+            {/* Timeline shares the row rather than owning the full width —
+                it was running long enough to push everything else off-screen. */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.9fr) minmax(280px,1fr)', gap: 12, alignItems: 'start' }}>
+
             <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, overflow: 'hidden' }}>
               <div style={{ padding: '14px 18px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', gap: 9 }}>
                 <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text }}>Execution timeline</span>
@@ -614,7 +617,7 @@ export default function AgentDetailPage() {
                   Nothing yet.<br />Results appear here each time this agent runs.
                 </div>
               ) : (
-                <div style={{ maxHeight: 520, overflowY: 'auto' }}>
+                <div style={{ maxHeight: 420, overflowY: 'auto' }}>
                   {logs.map((log, i) => {
                     const rejected = log.status === 'rejected';
                     const tone = rejected ? T.amber : log.success ? T.green : T.red;
@@ -672,54 +675,123 @@ export default function AgentDetailPage() {
               )}
             </div>
 
-            {/* ── Knowledge + what it can reach ──────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 12 }}>
-              <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '15px 18px 17px' }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, marginBottom: 4 }}>Knowledge</div>
-                <div style={{ fontSize: 11, color: T.sub, lineHeight: 1.6, marginBottom: 12 }}>
-                  Files this agent references when it works &mdash; product info, FAQs, pricing, scripts.
+            {/* ── Right rail ─────────────────────────────────────────────── */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+
+              {/* Connections — icon, name, action. The old version spelled the
+                  same thing out in a sentence and a banner. */}
+              {(agent.requiredBindings || []).length > 0 && (
+                <div style={{ background: T.cardSolid, border: `1px solid ${missB.length ? T.amber + '38' : T.glassLine}`,
+                  borderRadius: 16, padding: '14px 16px 15px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: missB.length ? T.amber : T.sub,
+                    textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 12 }}>
+                    {missB.length ? 'Needs connecting' : 'Connected'}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                    {(agent.requiredBindings || []).map(bk => {
+                      const ok = !missB.includes(bk);
+                      return (
+                        <div key={bk} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          <IntegrationIcon type={bk} size={26} />
+                          <span style={{ fontSize: 12, fontWeight: 600, color: T.text, flex: 1, minWidth: 0,
+                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {BINDING_META[bk]?.label || bk}
+                          </span>
+                          {ok ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          ) : (
+                            <button onClick={goToConnections}
+                              style={{ flexShrink: 0, padding: '4px 11px', borderRadius: 14, border: 'none',
+                                background: T.amber, color: '#1a1200', fontSize: 10.5, fontWeight: 700,
+                                cursor: 'pointer', fontFamily: 'inherit' }}>
+                              Connect
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '14px', borderRadius: 11, cursor: uploading ? 'default' : 'pointer',
-                  border: `1px dashed ${T.glassLine}`, background: 'var(--n-lift-2)', opacity: uploading ? 0.6 : 1 }}>
-                  <input type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.xls" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>
-                    {uploading ? 'Uploading…' : '+ Add a file'}
-                  </span>
-                </label>
-                {knowledgeFiles.length > 0 && (
-                  <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 5 }}>
+              )}
+
+              {/* Knowledge — files stack in the box, the add control sits under
+                  them so the list is what you read first. */}
+              <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '14px 16px 16px' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 12 }}>
+                  Knowledge
+                </div>
+                {knowledgeFiles.length === 0 ? (
+                  <div style={{ fontSize: 11.5, color: T.sub, lineHeight: 1.6, marginBottom: 12 }}>
+                    Nothing yet. Add product info, FAQs or pricing for this agent to reference.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 12 }}>
                     {knowledgeFiles.map(f => (
-                      <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px',
-                        borderRadius: 9, background: 'var(--n-lift-2)', border: `1px solid ${T.glassLine}` }}>
+                      <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px',
+                        borderRadius: 11, background: 'rgba(255,255,255,0.035)', border: `1px solid ${T.glassLine}` }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={T.sub} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" />
+                        </svg>
                         <span style={{ fontSize: 11.5, color: T.text, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
                         <button onClick={() => handleDeleteFile(f.id, f.name)} disabled={deletingFile === f.id}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.sub, fontSize: 11, fontFamily: 'inherit', flexShrink: 0 }}>
-                          {deletingFile === f.id ? '…' : 'Remove'}
+                          title="Remove"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.sub, padding: 2, lineHeight: 0, flexShrink: 0 }}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
                         </button>
                       </div>
                     ))}
                   </div>
                 )}
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                  padding: '11px', borderRadius: 11, cursor: uploading ? 'default' : 'pointer',
+                  border: `1px dashed ${T.glassLine}`, opacity: uploading ? 0.6 : 1 }}>
+                  <input type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.xls" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
+                  <span style={{ fontSize: 15, lineHeight: 1, color: T.sub }}>+</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: uploading ? T.sub : T.text }}>
+                    {uploading ? 'Uploading…' : 'Add a file'}
+                  </span>
+                </label>
               </div>
+            </div>
+            </div>
 
-              <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '15px 18px 17px' }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, marginBottom: 12 }}>Setup</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {(agent.requiredBindings || []).length === 0 ? (
-                    <span style={{ fontSize: 11.5, color: T.sub }}>Nothing to connect.</span>
-                  ) : (agent.requiredBindings || []).map(bk => {
-                    const ok = !missB.includes(bk);
-                    return (
-                      <div key={bk} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: ok ? T.green : T.amber, flexShrink: 0 }} />
-                        <span style={{ fontSize: 11.5, color: T.text, flex: 1 }}>{BINDING_META[bk]?.label || bk}</span>
-                        {!ok && <button onClick={goToConnections} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.amber, fontSize: 11, fontFamily: 'inherit' }}>Connect →</button>}
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* ── Outputs ────────────────────────────────────────────────── */}
+            {/* Replaces the old Setup panel. The timeline is chronology; this
+                is the work itself, so it only lists runs that produced one. */}
+            <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', gap: 9 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text }}>Outputs</span>
+                <span style={{ fontSize: 10.5, color: T.sub }}>what this agent produced</span>
               </div>
+              {(() => {
+                const produced = logs.map(l => ({ log: l, out: latestOutputText(l) })).filter(x => x.out);
+                if (!produced.length) return (
+                  <div style={{ padding: '34px 20px', textAlign: 'center', fontSize: 12, color: T.sub, lineHeight: 1.7 }}>
+                    No output yet.<br />Anything this agent writes or returns shows up here.
+                  </div>
+                );
+                return (
+                  <div style={{ maxHeight: 420, overflowY: 'auto', padding: '4px 0' }}>
+                    {produced.map(({ log, out }, i) => (
+                      <div key={log.id || i} style={{ padding: '13px 18px',
+                        borderBottom: i < produced.length - 1 ? `1px solid ${T.glassLine}` : 'none' }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
+                            background: log.success ? T.green : T.red }} />
+                          <span style={{ fontSize: 10.5, color: T.sub }}>{formatRel(log.timestamp)}</span>
+                          <span style={{ fontSize: 10.5, color: T.sub, marginLeft: 'auto' }}>
+                            {log.stepsSucceeded ?? 0}/{log.stepsTotal ?? 0} steps
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.82)', lineHeight: 1.65,
+                          whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{out}</div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}

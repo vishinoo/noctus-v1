@@ -54,7 +54,7 @@ export default function PublicPricingPage() {
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--n-on-surface)' }}>NOCTUS</span>
         </div>
         <button onClick={() => navigate('/auth')}
-          style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
+          style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
           onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
           onMouseOut={e => { e.currentTarget.style.background = GT.glass; e.currentTarget.style.borderColor = GT.glassLine; }}>
           Log in
@@ -82,7 +82,7 @@ export default function PublicPricingPage() {
               onMouseOver={e => e.currentTarget.style.transform = 'translateY(-3px)'}
               onMouseOut={e => e.currentTarget.style.transform = 'none'}>
               {plan.popular && (
-                <div style={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#a78bfa,#5B8AFF)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '3px 13px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>MOST POPULAR</div>
+                <div style={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#a78bfa,#5B8AFF)', color: 'var(--n-on-brand)', fontSize: 10, fontWeight: 700, padding: '3px 13px', borderRadius: 20, whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>MOST POPULAR</div>
               )}
               <div style={{ fontSize: 15, fontWeight: 700, color: plan.accent, marginBottom: 3 }}>{plan.label}</div>
               <div style={{ fontSize: 11, color: T.sub, marginBottom: 16, lineHeight: 1.4 }}>{plan.tagline}</div>
@@ -92,7 +92,7 @@ export default function PublicPricingPage() {
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 22 }}>
                 {plan.features.map(f => (
-                  <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
+                  <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--n-on-surface-70)' }}>
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke={plan.accent} strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}><polyline points="2 6 5 9 10 3" /></svg>
                     {f}
                   </div>
@@ -100,7 +100,7 @@ export default function PublicPricingPage() {
               </div>
               <button onClick={choosePlan} style={{
                 width: '100%', padding: '11px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', border: 'none', fontFamily: 'inherit',
-                background: plan.popular ? 'linear-gradient(135deg,#a78bfa,#5B8AFF)' : 'rgba(255,255,255,0.1)', color: '#fff',
+                background: plan.popular ? 'linear-gradient(135deg,#a78bfa,#5B8AFF)' : 'rgba(255,255,255,0.1)', color: 'var(--n-on-surface)',
                 boxShadow: plan.popular ? '0 4px 20px rgba(167,139,250,0.3)' : 'none', transition: 'opacity 0.15s',
               }}
                 onMouseOver={e => e.currentTarget.style.opacity = '0.88'}

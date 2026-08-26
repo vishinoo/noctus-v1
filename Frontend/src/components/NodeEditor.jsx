@@ -313,7 +313,7 @@ const NodeBox = React.memo(function NodeBox({
                 }}
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => e.stopPropagation()}
-                style={{ width: '100%', fontSize: 12, fontWeight: 700, color: '#fff', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 2 }}
+                style={{ width: '100%', fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface)', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 2 }}
               />
             ) : (
               <div
@@ -424,7 +424,7 @@ function ConnectBanner({ integ, navigate, instanceId, agentTitle }) {
         </div>
       </div>
       <button onClick={goConnect}
-        style={{ fontSize: 10, padding: '5px 11px', borderRadius: 6, border: '1px solid #2a2a2a', background: 'var(--n-card2)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
+        style={{ fontSize: 10, padding: '5px 11px', borderRadius: 6, border: '1px solid #2a2a2a', background: 'var(--n-card2)', color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
         Connect →
       </button>
     </div>
@@ -1294,7 +1294,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       onBlur={confirmEdgeLabel}
                       onClick={e => e.stopPropagation()}
                       placeholder="label this path (optional)"
-                      style={{ width: '100%', fontSize: 10, padding: '5px 9px', borderRadius: 8, background: 'var(--n-raised)', border: '1px solid #2a2a2a', color: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', textAlign: 'center' }}
+                      style={{ width: '100%', fontSize: 10, padding: '5px 9px', borderRadius: 8, background: 'var(--n-raised)', border: '1px solid #2a2a2a', color: 'var(--n-on-surface)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', textAlign: 'center' }}
                     />
                   </foreignObject>
                 )}

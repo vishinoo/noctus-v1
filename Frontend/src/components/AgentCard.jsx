@@ -66,7 +66,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
 
       <div style={{ padding: '12px 13px 13px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 11, flexShrink: 0, background: `linear-gradient(${th.g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)', position: 'relative' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 11, flexShrink: 0, background: `linear-gradient(${th.g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--n-on-brand)', position: 'relative' }}>
             <AgentSvgIcon agentId={agent.agentId} category={agent.category} size={19} />
             {isActive && !isRunning && (
               <div style={{ position: 'absolute', bottom: -2, right: -2, width: 8, height: 8, borderRadius: '50%', background: '#4cd97a', border: '1.5px solid #0a0a0a', boxShadow: '0 0 5px #4cd97a88' }} />
@@ -91,7 +91,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
           <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setMenuOpen(v => !v)}
-              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? 'var(--n-line-2)' : 'transparent'}`, background: menuOpen ? 'var(--n-card2)' : 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
+              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? 'var(--n-line-2)' : 'transparent'}`, background: menuOpen ? 'var(--n-card2)' : 'none', color: 'var(--n-on-surface-45)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
               onMouseOver={e => { e.currentTarget.style.borderColor='var(--n-line-2)'; e.currentTarget.style.background='var(--n-card2)'; e.currentTarget.style.color='#fff'; }}
               onMouseOut={e => { if (!menuOpen) { e.currentTarget.style.borderColor='transparent'; e.currentTarget.style.background='none'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">

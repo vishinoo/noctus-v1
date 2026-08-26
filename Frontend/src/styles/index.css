@@ -91,6 +91,13 @@
   --n-lift-15: rgba(255,255,255,0.15);
   --n-lift-20: rgba(255,255,255,0.20);
 
+
+  /* Text sitting on a CATEGORY GRADIENT (agent/spark card headers). Those
+     gradients stay dark in both themes, so this must stay light in both — it
+     is not the same thing as text on a page surface. */
+  --n-on-brand:    #ffffff;
+  --n-on-brand-70: rgba(255,255,255,0.72);
+  --n-on-brand-55: rgba(255,255,255,0.55);
   --n-nav-idle:      rgba(255,255,255,0.45);
   --n-nav-active-bg: #fff;
   --n-nav-active-fg: #000;
@@ -165,6 +172,13 @@
   --n-lift-15: rgba(16,42,80,0.16);
   --n-lift-20: rgba(16,42,80,0.22);
 
+
+  /* Text sitting on a CATEGORY GRADIENT (agent/spark card headers). Those
+     gradients stay dark in both themes, so this must stay light in both — it
+     is not the same thing as text on a page surface. */
+  --n-on-brand:    #ffffff;
+  --n-on-brand-70: rgba(255,255,255,0.72);
+  --n-on-brand-55: rgba(255,255,255,0.55);
   --n-nav-idle:      rgba(15,27,45,0.58);
   --n-nav-active-bg: #12233d;
   --n-nav-active-fg: #ffffff;

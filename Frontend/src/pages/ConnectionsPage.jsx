@@ -366,11 +366,11 @@ function ConnectForm({ integration, onConnect, onCancel }) {
       ))}
       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
         <button type="button" onClick={onCancel} disabled={phase === 'working'}
-          style={{ padding: '9px 18px', borderRadius: 20, border: '1px solid var(--n-lift-7)', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
+          style={{ padding: '9px 18px', borderRadius: 20, border: '1px solid var(--n-lift-7)', background: 'transparent', color: 'var(--n-on-surface-45)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
           Cancel
         </button>
         <button type="submit" disabled={phase === 'working'}
-          style={{ flex: 1, padding: '10px', borderRadius: 20, border: 'none', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: '#fff', fontSize: 12, fontWeight: 700, cursor: phase === 'working' ? 'default' : 'pointer', fontFamily: 'inherit', opacity: phase === 'working' ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          style={{ flex: 1, padding: '10px', borderRadius: 20, border: 'none', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: 'var(--n-on-brand)', fontSize: 12, fontWeight: 700, cursor: phase === 'working' ? 'default' : 'pointer', fontFamily: 'inherit', opacity: phase === 'working' ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {phase === 'working' && <span style={{ width: 11, height: 11, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />}
           {phase === 'working' ? 'Connecting…' : 'Save connection'}
         </button>
@@ -475,7 +475,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
             background: isConnected ? 'rgba(74,222,128,0.08)' : 'var(--n-tint-5)',
             border: `1px solid ${isConnected ? 'rgba(74,222,128,0.15)' : 'var(--n-tint-8)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            color: 'rgba(255,255,255,0.7)',
+            color: 'var(--n-on-surface-70)',
           }}>
             <Icon />
           </div>
@@ -508,7 +508,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
             <>
               <button
                 onClick={() => hasOAuth ? handleOAuth() : setOpenKey(isOpen ? null : int.key)}
-                style={{ fontSize: 11, padding: '5px 13px', borderRadius: 20, border: '1px solid var(--n-lift-10)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
+                style={{ fontSize: 11, padding: '5px 13px', borderRadius: 20, border: '1px solid var(--n-lift-10)', background: 'transparent', color: 'var(--n-on-surface-55)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
                 onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
                 onMouseOut={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.5)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}>
                 Update
@@ -564,7 +564,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
               <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)' }}>Connect {int.label}</span>
               <button onClick={() => setOpenKey(null)} title="Close"
                 style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
-                  color: 'rgba(255,255,255,0.4)', padding: 2, lineHeight: 0 }}>
+                  color: 'var(--n-on-surface-45)', padding: 2, lineHeight: 0 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
               </button>
             </div>
@@ -578,7 +578,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
                 <input
                   type="text" placeholder="mystore.myshopify.com"
                   value={shopDomain} onChange={e => setShopDomain(e.target.value)}
-                  style={{ background: 'var(--n-tint-3)', border: '1px solid var(--n-lift-7)', borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
+                  style={{ background: 'var(--n-tint-3)', border: '1px solid var(--n-lift-7)', borderRadius: 8, padding: '10px 12px', color: 'var(--n-on-surface)', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
                   onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}
                   onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'}
                 />
@@ -729,7 +729,7 @@ export default function ConnectionsPage() {
       {/* Header */}
       <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid var(--n-lift-6)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {returnTo && (
-          <button onClick={() => navigate(returnTo)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, marginBottom: 8 }}
+          <button onClick={() => navigate(returnTo)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--n-on-surface-45)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, marginBottom: 8 }}
             onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
             <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
             Back to {returnLabel || 'agent'}

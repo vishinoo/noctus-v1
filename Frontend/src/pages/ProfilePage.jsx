@@ -276,7 +276,7 @@ function PublishedAgentRow({ agent, onView }) {
         <div style={{ fontSize: 10, color: GT.sub, marginTop: 2 }}>{agent.category} · {(agent.installs || 0).toLocaleString()} installs</div>
       </div>
       <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', flexShrink: 0 }}>${agent.price?.toFixed(2) || '0.00'}/run</div>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--n-on-surface-30)" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
     </div>
   );
 }

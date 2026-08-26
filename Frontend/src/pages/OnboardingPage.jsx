@@ -160,11 +160,11 @@ function SparkStyleCard({ spark, selected, onClick }) {
       {/* Gradient header */}
       <div style={{ position: 'relative', height: 92, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
         {/* Agent count pill */}
-        <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: 'var(--n-on-brand)', backdropFilter: 'blur(4px)' }}>
           {agentCount} agents
         </div>
         {/* SPARK badge */}
-        <div style={{ position: 'absolute', top: 10, right: 10, fontSize: 9, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, right: 10, fontSize: 9, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: 'var(--n-on-brand)', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>
           SPARK
         </div>
         {/* Center icon */}
@@ -215,7 +215,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
         {chips.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
             {chips.map((chip, i) => (
-              <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--n-lift-4)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.32)' }}>
+              <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--n-lift-4)', border: '1px solid var(--n-lift-7)', color: 'var(--n-on-surface-30)' }}>
                 {chip}
               </span>
             ))}
@@ -388,7 +388,7 @@ export default function OnboardingPage() {
                   { title: 'Activate and walk away', sub: 'One click deploys your whole team — they run automatically from day one', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg> },
                 ].map(({ icon, title, sub }) => (
                   <div key={title} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-7)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'rgba(255,255,255,0.6)' }}>{icon}</div>
+                    <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-7)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--n-on-surface-55)' }}>{icon}</div>
                     <div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface-80)', marginBottom: 2 }}>{title}</div>
                       <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', lineHeight: 1.4 }}>{sub}</div>
@@ -474,7 +474,7 @@ export default function OnboardingPage() {
                       placeholder="Alex"
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: 'var(--n-on-surface)', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='var(--n-tint-8)'}
                     />
@@ -486,7 +486,7 @@ export default function OnboardingPage() {
                       placeholder="Owner, CEO, Manager…"
                       value={role}
                       onChange={e => setRole(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: 'var(--n-on-surface)', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='var(--n-tint-8)'}
                     />
@@ -501,7 +501,7 @@ export default function OnboardingPage() {
                   style={{
                     width: '100%', boxSizing: 'border-box', minHeight: 140, marginBottom: 16,
                     background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)',
-                    borderRadius: 14, padding: '16px', color: '#fff', fontSize: 13,
+                    borderRadius: 14, padding: '16px', color: 'var(--n-on-surface)', fontSize: 13,
                     fontFamily: 'inherit', outline: 'none', resize: 'none', lineHeight: 1.7,
                     transition: 'border-color 0.2s',
                   }}

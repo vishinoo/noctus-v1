@@ -145,7 +145,7 @@ function MessageBubble({ msg, onUpgrade }) {
           {msg.content}
         </div>
         {isLimit && (
-          <button onClick={onUpgrade} style={{ marginTop: 6, width: '100%', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+          <button onClick={onUpgrade} style={{ marginTop: 6, width: '100%', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', border: 'none', color: 'var(--n-on-brand)', cursor: 'pointer', fontFamily: 'inherit' }}>
             Upgrade plan
           </button>
         )}
@@ -544,7 +544,7 @@ export default function Indy() {
           position: 'fixed', bottom: 96, right: 24, zIndex: 1000,
           width: 48, height: 48, borderRadius: '50%',
           background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-          border: 'none', cursor: 'pointer', color: '#fff',
+          border: 'none', cursor: 'pointer', color: 'var(--n-on-brand)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: '0 4px 24px rgba(91,138,255,0.45)',
           transition: 'transform 0.15s, box-shadow 0.15s',
@@ -702,7 +702,7 @@ export default function Indy() {
                   flex: 1,
                   background: 'var(--n-tint-5)',
                   border: '1px solid var(--n-lift-7)',
-                  borderRadius: 11, padding: '9px 11px', color: '#fff', fontSize: 12.5,
+                  borderRadius: 11, padding: '9px 11px', color: 'var(--n-on-surface)', fontSize: 12.5,
                   fontFamily: 'inherit', outline: 'none', resize: 'none',
                   lineHeight: 1.45, maxHeight: 80, overflowY: 'auto',
                   backdropFilter: 'blur(8px)',

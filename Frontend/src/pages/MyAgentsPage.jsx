@@ -220,16 +220,16 @@ export default function MyAgentsPage() {
                             background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
                             border: '1px solid var(--n-lift-10)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: 'rgba(255,255,255,0.9)',
+                            color: 'var(--n-on-brand)',
                           }}>
                             <AgentSvgIcon agentId={sId} category={displayInfo.category} size={16} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-surface)', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-brand)', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
                               {displayInfo.title}
                             </div>
                             {meta?.outcome && (
-                              <div style={{ fontSize: 10, color: 'var(--n-on-surface-55)', marginTop: 3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <div style={{ fontSize: 10, color: 'var(--n-on-brand-70)', marginTop: 3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {meta.outcome.split('.')[0]}
                               </div>
                             )}
@@ -242,10 +242,10 @@ export default function MyAgentsPage() {
                                 width: 26, height: 26, borderRadius: 7, border: 'none',
                                 background: 'rgba(0,0,0,0.25)', cursor: 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: 'rgba(255,255,255,0.5)', transition: 'background 0.15s, color 0.15s',
+                                color: 'var(--n-on-brand-70)', transition: 'background 0.15s, color 0.15s',
                               }}
                               onMouseOver={e => { e.currentTarget.style.background='rgba(0,0,0,0.45)'; e.currentTarget.style.color='#fff'; }}
-                              onMouseOut={e => { e.currentTarget.style.background='rgba(0,0,0,0.25)'; e.currentTarget.style.color='rgba(255,255,255,0.5)'; }}
+                              onMouseOut={e => { e.currentTarget.style.background='rgba(0,0,0,0.25)'; e.currentTarget.style.color='var(--n-on-brand-70)'; }}
                             >
                               <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                                 <circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/>
@@ -282,22 +282,22 @@ export default function MyAgentsPage() {
 
                         {/* Row 2: stats */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--n-lift-10)' }}>
-                          <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-45)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-70)', display: 'flex', alignItems: 'center', gap: 4 }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                             {totalRuns.toLocaleString()} run{totalRuns !== 1 ? 's' : ''}
                           </span>
                           {lastRun ? (
-                            <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-30)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4 }}>
                               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
                               Last active {formatRelative(lastRun)}
                             </span>
                           ) : (
-                            <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.25)' }}>No runs yet</span>
+                            <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)' }}>No runs yet</span>
                           )}
-                          <span style={{ fontSize: 9.5, color: activeN === members.length ? '#4ade80' : 'rgba(255,255,255,0.35)', background: 'rgba(0,0,0,0.28)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
+                          <span style={{ fontSize: 9.5, color: activeN === members.length ? '#6ee7a0' : 'var(--n-on-brand-70)', background: 'rgba(0,0,0,0.28)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
                             {activeN}/{members.length} active
                           </span>
-                          <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-30)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+                          <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             {members.length} worker{members.length !== 1 ? 's' : ''}
                           </span>

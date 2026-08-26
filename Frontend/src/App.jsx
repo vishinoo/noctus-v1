@@ -146,8 +146,8 @@ export default function App() {
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--n-on-surface)' }}>Something went wrong</div>
           <div style={{ fontSize: 13, color: 'var(--n-ink-5)', maxWidth: 420, lineHeight: 1.5 }}>Noctus hit an unexpected error. Reloading usually fixes it — your data is saved.</div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={reset} style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>Try again</button>
-            <button onClick={() => window.location.reload()} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#5B8AFF', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12 }}>Reload page</button>
+            <button onClick={reset} style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>Try again</button>
+            <button onClick={() => window.location.reload()} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#5B8AFF', color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12 }}>Reload page</button>
           </div>
         </div>
       )}

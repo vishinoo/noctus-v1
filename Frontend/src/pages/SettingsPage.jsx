@@ -548,7 +548,7 @@ export default function SettingsPage() {
             >
               {user?.avatar
                 ? <img src={user.avatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                : <div style={{ width: '100%', height: '100%', background: 'var(--n-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#fff' }}>
+                : <div style={{ width: '100%', height: '100%', background: 'var(--n-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'var(--n-on-surface)' }}>
                     {(user?.name || '?')[0].toUpperCase()}
                   </div>
               }
