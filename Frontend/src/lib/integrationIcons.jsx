@@ -97,9 +97,9 @@ export function IntegrationChip({ type, connected, size = 28 }) {
   const def = INTEGRATION_DEFS[type];
   if (!def) return null;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px 3px 4px', borderRadius: 20, background: connected ? def.color + '14' : '#0a0a0a', border: `1px solid ${connected ? def.color + '40' : '#1a1a1a'}`, cursor: 'pointer' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px 3px 4px', borderRadius: 20, background: connected ? def.color + '14' : 'var(--n-card)', border: `1px solid ${connected ? def.color + '40' : 'var(--n-border)'}`, cursor: 'pointer' }}>
       <IntegrationIcon type={type} size={size} radius={size * 0.28} />
-      <span style={{ fontSize: 10, fontWeight: 600, color: connected ? def.color : '#333', whiteSpace: 'nowrap' }}>{def.label}</span>
+      <span style={{ fontSize: 10, fontWeight: 600, color: connected ? def.color : 'var(--n-ink-7)', whiteSpace: 'nowrap' }}>{def.label}</span>
       {connected && (
         <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke={def.color} strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
       )}

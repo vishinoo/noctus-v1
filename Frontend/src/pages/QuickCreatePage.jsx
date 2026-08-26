@@ -53,7 +53,7 @@ export default function QuickCreatePage() {
 
       {/* Header bar */}
       <div style={{ padding: '14px 20px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 1 }}>
-        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#fff' }}>Create</h1>
+        <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: 'var(--n-on-surface)' }}>Create</h1>
         <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'linear-gradient(135deg,#5B8AFF,#a78bfa)', color: '#fff', letterSpacing: '0.05em' }}>PRO</span>
       </div>
 
@@ -74,7 +74,7 @@ export default function QuickCreatePage() {
               <NodePill color="#f59e0b" icon={<ConditionIcon />} label="Decision" />
             </div>
 
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: '#fff', margin: '0 0 10px', letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--n-on-surface)', margin: '0 0 10px', letterSpacing: '-0.03em', lineHeight: 1.2 }}>
               Describe it. We build it.
             </h2>
             <p style={{ fontSize: 13, color: GT.sub, margin: 0, lineHeight: 1.6, maxWidth: 440, marginInline: 'auto' }}>
@@ -122,7 +122,7 @@ export default function QuickCreatePage() {
               disabled={!prompt.trim()}
               style={{
                 width: '100%', padding: '14px', borderRadius: 11, fontSize: 13.5, fontWeight: 700,
-                background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : 'rgba(255,255,255,0.08)',
+                background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : 'var(--n-tint-8)',
                 color: prompt.trim() ? '#fff' : GT.sub,
                 border: 'none', cursor: prompt.trim() ? 'pointer' : 'not-allowed',
                 fontFamily: 'inherit',
@@ -158,7 +158,7 @@ export default function QuickCreatePage() {
               ].map((f, i) => (
                 <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: GT.glass, border: `1px solid ${GT.glassLine}` }}>
                   <div style={{ marginBottom: 8 }}>{f.icon}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', marginBottom: 4 }}>{f.title}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-ink-2)', marginBottom: 4 }}>{f.title}</div>
                   <div style={{ fontSize: 11, color: GT.sub, lineHeight: 1.5 }}>{f.sub}</div>
                 </div>
               ))}

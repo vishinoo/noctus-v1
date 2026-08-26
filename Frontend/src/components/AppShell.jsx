@@ -58,9 +58,9 @@ export default function AppShell() {
             style={{
               display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '8px 10px',
               borderRadius: 8, cursor: 'pointer', border: 'none', background: 'transparent',
-              color: '#fff', textAlign: 'left', transition: 'background 0.15s',
+              color: 'var(--n-on-surface)', textAlign: 'left', transition: 'background 0.15s',
             }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+            onMouseOver={e => e.currentTarget.style.background = 'var(--n-tint-5)'}
             onMouseOut={e => e.currentTarget.style.background = 'transparent'}
           >
             <Avatar name={user?.name} src={user?.avatar} size={28} />
@@ -99,8 +99,8 @@ export default function AppShell() {
                 <span style={{
                   display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
                   borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                  color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
-                  background: isActive ? '#fff' : 'transparent',
+                  color: isActive ? 'var(--n-nav-active-fg)' : 'var(--n-nav-idle)',
+                  background: isActive ? 'var(--n-nav-active-bg)' : 'transparent',
                   transition: 'color 0.15s, background 0.15s',
                 }}>
                   <Icon active={isActive} />
@@ -118,8 +118,8 @@ export default function AppShell() {
               <span style={{
                 display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
                 borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
-                background: isActive ? '#fff' : 'transparent',
+                color: isActive ? 'var(--n-nav-active-fg)' : 'var(--n-nav-idle)',
+                background: isActive ? 'var(--n-nav-active-bg)' : 'transparent',
                 position: 'relative', transition: 'color 0.15s, background 0.15s',
               }}>
                 <CreateIcon active={isActive} />
@@ -138,8 +138,8 @@ export default function AppShell() {
               <span style={{
                 display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
                 borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
-                background: isActive ? '#fff' : 'transparent',
+                color: isActive ? 'var(--n-nav-active-fg)' : 'var(--n-nav-idle)',
+                background: isActive ? 'var(--n-nav-active-bg)' : 'transparent',
                 transition: 'color 0.15s, background 0.15s',
               }}>
                 <CompanyIcon active={isActive} /> Company
@@ -151,8 +151,8 @@ export default function AppShell() {
               <span style={{
                 display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
                 borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                color: isActive ? '#000' : 'rgba(255,255,255,0.45)',
-                background: isActive ? '#fff' : 'transparent',
+                color: isActive ? 'var(--n-nav-active-fg)' : 'var(--n-nav-idle)',
+                background: isActive ? 'var(--n-nav-active-bg)' : 'transparent',
                 transition: 'color 0.15s, background 0.15s',
               }}>
                 <SettingsIcon active={isActive} /> Settings
@@ -179,7 +179,7 @@ export default function AppShell() {
 
 const ddItemStyle = {
   display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px',
-  fontSize: 12, border: 'none', background: 'transparent', color: 'rgba(255,255,255,0.7)',
+  fontSize: 12, border: 'none', background: 'transparent', color: 'var(--n-on-surface-70)',
   cursor: 'pointer', transition: 'background 0.1s, color 0.1s', fontFamily: 'inherit',
 };
 
@@ -188,9 +188,9 @@ export function Avatar({ name, src, size = 32 }) {
   if (src) return <img src={src} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} alt="" />;
   return (
     <div style={{
-      width: size, height: size, borderRadius: '50%', background: '#222', display: 'flex',
+      width: size, height: size, borderRadius: '50%', background: 'var(--n-line)', display: 'flex',
       alignItems: 'center', justifyContent: 'center', fontSize: size * 0.38, fontWeight: 700,
-      color: '#fff', flexShrink: 0,
+      color: 'var(--n-on-surface)', flexShrink: 0,
     }}>{initials}</div>
   );
 }

@@ -7,7 +7,7 @@ import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 import api from '../lib/api.js';
 
 const PLANS = {
-  free:     { label: 'Free',     color: 'rgba(255,255,255,0.38)',   bg: '#111',    canQuickCreate: false },
+  free:     { label: 'Free',     color: 'rgba(255,255,255,0.38)',   bg: 'var(--n-card2)',    canQuickCreate: false },
   starter:  { label: 'Starter',  color: '#5B8AFF', bg: '#0e1a30', canQuickCreate: false },
   pro:      { label: 'Pro',      color: '#a78bfa', bg: '#1e1232', canQuickCreate: true  },
   business: { label: 'Business', color: '#f59e0b', bg: '#1c1508', canQuickCreate: true  },
@@ -16,7 +16,7 @@ const PLANS = {
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 24 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
+      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--n-on-surface-30)', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
       <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
         {children}
       </div>
@@ -35,7 +35,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
         display: 'flex', alignItems: 'center', gap: 13, padding: '13px 16px',
         borderBottom: last ? 'none' : '1px solid #0e0e0e',
         cursor: onClick ? 'pointer' : 'default',
-        background: hov && onClick ? 'rgba(255,255,255,0.02)' : 'transparent',
+        background: hov && onClick ? 'var(--n-lift-2)' : 'transparent',
         transition: 'background 0.12s',
       }}
     >
@@ -45,8 +45,8 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
         </div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: danger ? '#f06060' : '#ccc' }}>{label}</div>
-        {sublabel && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 1, lineHeight: 1.4 }}>{sublabel}</div>}
+        <div style={{ fontSize: 13, fontWeight: 500, color: danger ? '#f06060' : 'var(--n-ink-2)' }}>{label}</div>
+        {sublabel && <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', marginTop: 1, lineHeight: 1.4 }}>{sublabel}</div>}
       </div>
       {right}
       {onClick && !right && (
@@ -62,12 +62,12 @@ function Toggle({ on, onToggle }) {
       onClick={e => { e.stopPropagation(); onToggle(); }}
       style={{
         width: 36, height: 20, borderRadius: 10, border: 'none', cursor: 'pointer', padding: 2,
-        background: on ? '#fff' : '#1a1a1a', transition: 'background 0.2s', position: 'relative', flexShrink: 0,
+        background: on ? '#fff' : 'var(--n-border)', transition: 'background 0.2s', position: 'relative', flexShrink: 0,
       }}
     >
       <div style={{
         width: 16, height: 16, borderRadius: '50%',
-        background: on ? '#000' : '#333',
+        background: on ? '#000' : 'var(--n-ink-7)',
         position: 'absolute', top: 2, left: on ? 18 : 2,
         transition: 'left 0.2s, background 0.2s',
       }} />
@@ -102,8 +102,8 @@ function UsageBars({ data }) {
         <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:5 }}>
           <div title={`$${((d.cents||0)/100).toFixed(2)}`}
             style={{ width:'100%', height:`${Math.max(3,((d.cents||0)/max)*48)}px`, borderRadius:3,
-                     background:(d.cents||0)>0?'linear-gradient(180deg,#5B8AFF,#3a5fd0)':'#1a1a1a' }} />
-          <div style={{ fontSize:8.5, color:'#555' }}>{d.label || ''}</div>
+                     background:(d.cents||0)>0?'linear-gradient(180deg,#5B8AFF,#3a5fd0)':'var(--n-border)' }} />
+          <div style={{ fontSize:8.5, color:'var(--n-ink-6)' }}>{d.label || ''}</div>
         </div>
       ))}
     </div>
@@ -121,13 +121,13 @@ function PlanLadder({ currentPlanId, onChoose, busyPlanId }) {
             background: current ? plan.accent+'0F' : 'rgba(255,255,255,0.015)' }}>
             {plan.popular && !current && (
               <div style={{ position:'absolute', top:-7, right:10, fontSize:8, fontWeight:800, letterSpacing:'0.06em',
-                padding:'2px 6px', borderRadius:4, background:plan.accent, color:'#0a0a0a' }}>POPULAR</div>
+                padding:'2px 6px', borderRadius:4, background:plan.accent, color:'var(--n-card)' }}>POPULAR</div>
             )}
             <div style={{ fontSize:12, fontWeight:800, color:plan.accent }}>{plan.label}</div>
-            <div style={{ fontSize:18, fontWeight:800, color:'#eee', margin:'3px 0 2px' }}>
-              ${plan.price}<span style={{ fontSize:10, fontWeight:600, color:'#555' }}>/mo</span>
+            <div style={{ fontSize:18, fontWeight:800, color:'var(--n-ink)', margin:'3px 0 2px' }}>
+              ${plan.price}<span style={{ fontSize:10, fontWeight:600, color:'var(--n-ink-6)' }}>/mo</span>
             </div>
-            <div style={{ fontSize:10, color:'#666', lineHeight:1.45, minHeight:26 }}>{plan.tagline}</div>
+            <div style={{ fontSize:10, color:'var(--n-ink-5)', lineHeight:1.45, minHeight:26 }}>{plan.tagline}</div>
             <ul style={{ listStyle:'none', padding:0, margin:'9px 0 11px', display:'flex', flexDirection:'column', gap:4 }}>
               {plan.features.map((f,i) => (
                 <li key={i} style={{ fontSize:10, color:'#8a8a8a', lineHeight:1.45, display:'flex', gap:5 }}>
@@ -137,7 +137,7 @@ function PlanLadder({ currentPlanId, onChoose, busyPlanId }) {
             </ul>
             {current ? (
               <div style={{ fontSize:10, fontWeight:700, textAlign:'center', padding:'7px 0', borderRadius:7,
-                background:'rgba(255,255,255,0.04)', color:'#777' }}>Current plan</div>
+                background:'var(--n-lift-4)', color:'var(--n-ink-5)' }}>Current plan</div>
             ) : (
               <button onClick={() => onChoose(plan)} disabled={!!busyPlanId}
                 style={{ width:'100%', fontSize:10.5, fontWeight:700, padding:'7px 0', borderRadius:7, cursor:busyPlanId?'default':'pointer',
@@ -253,27 +253,27 @@ function BillingPanel() {
             {subscription && (
               <div style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid rgba(167,139,250,0.15)', borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>Plan</div>
-                <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: '#ccc' }}>{subscription.planName || subscription.planId}</div>
-                <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2, textTransform: 'capitalize' }}>{subscription.status || 'active'}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize', color: 'var(--n-ink-2)' }}>{subscription.planName || subscription.planId}</div>
+                <div style={{ fontSize: 9, color: 'var(--n-on-surface-30)', marginTop: 2, textTransform: 'capitalize' }}>{subscription.status || 'active'}</div>
               </div>
             )}
             <div style={{ background: 'rgba(91,138,255,0.05)', border: '1px solid rgba(91,138,255,0.12)', borderRadius: 10, padding: '10px 12px' }}>
               <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>This week</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc', fontVariantNumeric: 'tabular-nums' }}>${(weekTotal / 100).toFixed(2)}</div>
-              <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{weekRuns} executions</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-ink-2)', fontVariantNumeric: 'tabular-nums' }}>${(weekTotal / 100).toFixed(2)}</div>
+              <div style={{ fontSize: 9, color: 'var(--n-on-surface-30)', marginTop: 2 }}>{weekRuns} executions</div>
             </div>
             <div style={{ background: 'rgba(251,191,36,0.04)', border: '1px solid rgba(251,191,36,0.1)', borderRadius: 10, padding: '10px 12px' }}>
               <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub, marginBottom: 4 }}>Invoices</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#ccc' }}>{invoices.length}</div>
-              <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>total issued</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-ink-2)' }}>{invoices.length}</div>
+              <div style={{ fontSize: 9, color: 'var(--n-on-surface-30)', marginTop: 2 }}>total issued</div>
             </div>
           </div>
 
           {/* Invoice list */}
           <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--n-on-surface-30)', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
             {invoices.length === 0 ? (
-              <div style={{ padding: '20px 14px', fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
+              <div style={{ padding: '20px 14px', fontSize: 11, color: 'var(--n-on-surface-30)', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
             ) : (
               <div>
                 {invoices.slice(0, 6).map((inv, i) => {
@@ -282,14 +282,14 @@ function BillingPanel() {
                     <div key={inv.id || i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderBottom: i < Math.min(invoices.length, 6) - 1 ? '1px solid #0a0a0a' : 'none' }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: statusColor, flexShrink: 0 }} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 11, color: '#aaa', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: 11, color: 'var(--n-ink-3)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {inv.number || inv.description || 'Agent executions'}
                         </div>
-                        <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)', marginTop: 1 }}>
+                        <div style={{ fontSize: 9, color: 'var(--n-on-surface-30)', marginTop: 1 }}>
                           {new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </div>
                       </div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-ink-2)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                         ${((inv.amount_paid || inv.total || 0) / 100).toFixed(2)}
                       </div>
                       {inv.hosted_invoice_url ? (
@@ -318,7 +318,7 @@ function BillingPanel() {
                 Cancels {subscription.pendingPlanEffectiveAt ? `on ${new Date(subscription.pendingPlanEffectiveAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'at the end of this billing cycle'} — you'll keep access until then.
               </div>
               <button onClick={handleResume} disabled={resuming}
-                style={{ fontSize: 11, fontWeight: 600, padding: '6px 12px', borderRadius: 7, border: '1px solid #2a2a2a', background: '#141414', color: '#ccc', cursor: resuming ? 'default' : 'pointer', fontFamily: 'inherit', flexShrink: 0, opacity: resuming ? 0.6 : 1 }}>
+                style={{ fontSize: 11, fontWeight: 600, padding: '6px 12px', borderRadius: 7, border: '1px solid #2a2a2a', background: 'var(--n-raised)', color: 'var(--n-ink-2)', cursor: resuming ? 'default' : 'pointer', fontFamily: 'inherit', flexShrink: 0, opacity: resuming ? 0.6 : 1 }}>
                 {resuming ? 'Resuming…' : 'Resume plan'}
               </button>
             </div>
@@ -382,22 +382,22 @@ function BillingPanel() {
       {advBilling && cancelOpen && (
         <div style={{ marginTop: 18, paddingTop: 18, borderTop: `1px solid ${GT.glassLine}` }}>
           <div style={{ border: '1px solid rgba(240,96,96,0.22)', background: 'rgba(240,96,96,0.035)', borderRadius: 12, padding: 18 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4, color: '#eee' }}>End your membership</div>
-            <div style={{ fontSize: 11.5, color: '#666', marginBottom: 16, lineHeight: 1.5 }}>Choose when this takes effect. You can resume any time before it does.</div>
+            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4, color: 'var(--n-ink)' }}>End your membership</div>
+            <div style={{ fontSize: 11.5, color: 'var(--n-ink-5)', marginBottom: 16, lineHeight: 1.5 }}>Choose when this takes effect. You can resume any time before it does.</div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: cancelMode === 'immediate' ? 14 : 20 }}>
-              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'period_end' ? '#5B8AFF55' : '#1a1a1a'}`, background: cancelMode === 'period_end' ? 'rgba(91,138,255,0.06)' : 'transparent', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'period_end' ? '#5B8AFF55' : 'var(--n-border)'}`, background: cancelMode === 'period_end' ? 'rgba(91,138,255,0.06)' : 'transparent', cursor: 'pointer' }}>
                 <input type="radio" checked={cancelMode === 'period_end'} onChange={() => setCancelMode('period_end')} style={{ marginTop: 2 }} />
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#eee' }}>Cancel at end of billing cycle <span style={{ fontSize: 9, fontWeight: 700, color: '#4ade80', marginLeft: 4 }}>RECOMMENDED</span></div>
-                  <div style={{ fontSize: 11, color: '#666', marginTop: 2, lineHeight: 1.5 }}>Keep full access until your current period ends. You won't be charged again after that.</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-ink)' }}>Cancel at end of billing cycle <span style={{ fontSize: 9, fontWeight: 700, color: '#4ade80', marginLeft: 4 }}>RECOMMENDED</span></div>
+                  <div style={{ fontSize: 11, color: 'var(--n-ink-5)', marginTop: 2, lineHeight: 1.5 }}>Keep full access until your current period ends. You won't be charged again after that.</div>
                 </div>
               </label>
-              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606055' : '#1a1a1a'}`, background: cancelMode === 'immediate' ? 'rgba(240,96,96,0.06)' : 'transparent', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606055' : 'var(--n-border)'}`, background: cancelMode === 'immediate' ? 'rgba(240,96,96,0.06)' : 'transparent', cursor: 'pointer' }}>
                 <input type="radio" checked={cancelMode === 'immediate'} onChange={() => setCancelMode('immediate')} style={{ marginTop: 2 }} />
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#eee' }}>Cancel immediately</div>
-                  <div style={{ fontSize: 11, color: '#666', marginTop: 2, lineHeight: 1.5 }}>Access ends right now.</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-ink)' }}>Cancel immediately</div>
+                  <div style={{ fontSize: 11, color: 'var(--n-ink-5)', marginTop: 2, lineHeight: 1.5 }}>Access ends right now.</div>
                 </div>
               </label>
             </div>
@@ -413,11 +413,11 @@ function BillingPanel() {
 
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={() => setCancelOpen(false)} disabled={cancelling}
-                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: '#888', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: 'var(--n-ink-4)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
                 Keep my plan
               </button>
               <button onClick={handleCancel} disabled={cancelling}
-                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606033' : '#1e1e1e'}`, background: cancelMode === 'immediate' ? '#1a0808' : '#1a1a1a', color: cancelMode === 'immediate' ? '#f06060' : '#fff', fontSize: 13, fontWeight: 700, cursor: cancelling ? 'default' : 'pointer', fontFamily: 'inherit', opacity: cancelling ? 0.6 : 1 }}>
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: `1px solid ${cancelMode === 'immediate' ? '#f0606033' : 'var(--n-raised-2)'}`, background: cancelMode === 'immediate' ? '#1a0808' : 'var(--n-border)', color: cancelMode === 'immediate' ? '#f06060' : '#fff', fontSize: 13, fontWeight: 700, cursor: cancelling ? 'default' : 'pointer', fontFamily: 'inherit', opacity: cancelling ? 0.6 : 1 }}>
                 {cancelling ? 'Cancelling…' : cancelMode === 'immediate' ? 'Yes, cancel now' : 'Confirm cancellation'}
               </button>
             </div>
@@ -461,12 +461,12 @@ function PromoAdminSection() {
         {expanded && Array.isArray(redemptions) && (
           <div style={{ marginTop: 10 }}>
             {redemptions.length === 0 ? (
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)' }}>No redemptions yet.</div>
+              <div style={{ fontSize: 12, color: 'var(--n-on-surface-30)' }}>No redemptions yet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {redemptions.map((r, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#888', padding: '6px 0', borderBottom: i < redemptions.length - 1 ? '1px solid #0e0e0e' : 'none' }}>
-                    <span style={{ color: '#ccc', minWidth: 180 }}>{r.email || r.uid}</span>
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--n-ink-4)', padding: '6px 0', borderBottom: i < redemptions.length - 1 ? '1px solid #0e0e0e' : 'none' }}>
+                    <span style={{ color: 'var(--n-ink-2)', minWidth: 180 }}>{r.email || r.uid}</span>
                     <span style={{ color: '#a78bfa', fontWeight: 600 }}>{r.code}</span>
                     <span style={{ color: GT.sub }}>{r.redeemed_at ? new Date(r.redeemed_at).toLocaleDateString() : '—'}</span>
                   </div>
@@ -481,6 +481,8 @@ function PromoAdminSection() {
 }
 
 export default function SettingsPage() {
+  const theme    = useStore(s => s.theme);
+  const setTheme = useStore(s => s.setTheme);
   const { user, setUser } = useStore();
   const navigate = useNavigate();
 
@@ -536,7 +538,7 @@ export default function SettingsPage() {
           <div style={{ flex: 1 }}>
             <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Settings</h1>
             {user?.name && !user.name.includes('@') && (
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{user.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', marginTop: 2 }}>{user.name}</div>
             )}
           </div>
           {(user?.avatar || user?.name) && (
@@ -546,7 +548,7 @@ export default function SettingsPage() {
             >
               {user?.avatar
                 ? <img src={user.avatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                : <div style={{ width: '100%', height: '100%', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#fff' }}>
+                : <div style={{ width: '100%', height: '100%', background: 'var(--n-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#fff' }}>
                     {(user?.name || '?')[0].toUpperCase()}
                   </div>
               }
@@ -560,7 +562,7 @@ export default function SettingsPage() {
             icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>}
             label={user?.email || 'Email'}
             sublabel="Your login address"
-            right={<span style={{ fontSize: 11, color: '#2a2a2a' }}>Read-only</span>}
+            right={<span style={{ fontSize: 11, color: 'var(--n-line-2)' }}>Read-only</span>}
           />
           <Row
             icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>}
@@ -618,7 +620,7 @@ export default function SettingsPage() {
                 onKeyDown={e => e.key === 'Enter' && handlePromoRedeem()}
                 style={{
                   flex: 1, background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
-                  color: '#ccc', fontSize: 13, padding: '9px 12px', outline: 'none',
+                  color: 'var(--n-ink-2)', fontSize: 13, padding: '9px 12px', outline: 'none',
                   fontFamily: 'inherit', letterSpacing: '0.04em',
                 }}
               />
@@ -627,8 +629,8 @@ export default function SettingsPage() {
                 disabled={promoLoading || !promoCode.trim()}
                 style={{
                   padding: '9px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                  background: promoLoading || !promoCode.trim() ? '#1a1a1a' : '#fff',
-                  color: promoLoading || !promoCode.trim() ? '#444' : '#000',
+                  background: promoLoading || !promoCode.trim() ? 'var(--n-border)' : '#fff',
+                  color: promoLoading || !promoCode.trim() ? 'var(--n-ink-7)' : '#000',
                   fontSize: 13, fontWeight: 600, fontFamily: 'inherit', flexShrink: 0,
                   transition: 'background 0.15s, color 0.15s',
                 }}
@@ -676,6 +678,16 @@ export default function SettingsPage() {
         </Section>
 
         {/* Notifications */}
+        <Section title="Appearance">
+          <Row
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>}
+            label="Light mode"
+            sublabel={theme === 'light' ? 'Clear day — blue sky and drifting cloud' : 'Storm night — the dark default'}
+            right={<Toggle on={theme === 'light'} onToggle={() => setTheme(theme === 'light' ? 'dark' : 'light')} />}
+            last
+          />
+        </Section>
+
         <Section title="Notifications">
           <Row
             icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>}
@@ -704,7 +716,7 @@ export default function SettingsPage() {
             icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>}
             label="Authentication"
             sublabel="You sign in via magic link — no password needed"
-            right={<span style={{ fontSize: 11, color: '#2a2a2a' }}>Magic link</span>}
+            right={<span style={{ fontSize: 11, color: 'var(--n-line-2)' }}>Magic link</span>}
           />
           <Row
             icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>}
@@ -740,7 +752,7 @@ export default function SettingsPage() {
             <img src="/noctusg_logo2.png" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.4 }} alt="" />
             <span style={{ fontSize: 11, color: '#252525', fontWeight: 700, letterSpacing: '0.05em' }}>NOCTUS</span>
           </div>
-          <div style={{ fontSize: 10, color: '#1e1e1e' }}>Version 1.0.0 · © 2026 Noctus</div>
+          <div style={{ fontSize: 10, color: 'var(--n-raised-2)' }}>Version 1.0.0 · © 2026 Noctus</div>
         </div>
       </div>
 
@@ -759,14 +771,14 @@ export default function SettingsPage() {
                 <div style={{ fontSize: 11, color: GT.sub, marginTop: 1 }}>This cannot be undone.</div>
               </div>
             </div>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', lineHeight: 1.6, marginBottom: 22 }}>
+            <p style={{ fontSize: 12, color: 'var(--n-on-surface-30)', lineHeight: 1.6, marginBottom: 22 }}>
               All your agents, connections, and data will be permanently deleted. This action is irreversible.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={() => setShowConfirm(false)}
-                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: '#888', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
+                style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #1e1e1e', background: 'transparent', color: 'var(--n-ink-4)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
                 onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-                onMouseLeave={e => e.currentTarget.style.color = '#888'}>
+                onMouseLeave={e => e.currentTarget.style.color = 'var(--n-ink-4)'}>
                 Cancel
               </button>
               <button

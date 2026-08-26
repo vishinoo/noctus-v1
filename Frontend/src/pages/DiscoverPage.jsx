@@ -153,7 +153,7 @@ export default function DiscoverPage() {
 
         {/* Search */}
         <div style={{ position: 'relative', maxWidth: 380, marginBottom: 10 }}>
-          <svg style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.35)', pointerEvents: 'none' }}
+          <svg style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--n-on-surface-30)', pointerEvents: 'none' }}
             width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/>
           </svg>
@@ -188,7 +188,7 @@ export default function DiscoverPage() {
                 <span style={{
                   fontSize: 8, fontWeight: 700, padding: '1px 5px', borderRadius: 4,
                   background: activeTab === tab.id ? 'rgba(0,0,0,0.1)' : 'rgba(91,138,255,0.15)',
-                  color: activeTab === tab.id ? '#444' : '#5B8AFF',
+                  color: activeTab === tab.id ? 'var(--n-ink-7)' : '#5B8AFF',
                   textTransform: 'uppercase', letterSpacing: '0.04em',
                 }}>{tab.badge}</span>
               )}
@@ -205,13 +205,13 @@ export default function DiscoverPage() {
               flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20,
               fontFamily: 'inherit', cursor: 'pointer',
               fontWeight: category === 'All' ? 600 : 500,
-              border: `1px solid ${category === 'All' ? '#fff' : '#1a1a1a'}`,
+              border: `1px solid ${category === 'All' ? '#fff' : 'var(--n-border)'}`,
               background: category === 'All' ? '#fff' : 'transparent',
               color: category === 'All' ? '#000' : 'rgba(255,255,255,0.45)',
             }}
           >All</button>
 
-          <div style={{ width: 1, height: 16, background: '#1a1a1a', flexShrink: 0 }} />
+          <div style={{ width: 1, height: 16, background: 'var(--n-border)', flexShrink: 0 }} />
 
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             {canScrollLeft && (
@@ -239,7 +239,7 @@ export default function DiscoverPage() {
                     flexShrink: 0, fontSize: 11, padding: '5px 12px', borderRadius: 20, scrollSnapAlign: 'start',
                     fontFamily: 'inherit', cursor: 'pointer',
                     fontWeight: category === c ? 600 : 500,
-                    border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`,
+                    border: `1px solid ${category === c ? '#fff' : 'var(--n-border)'}`,
                     background: category === c ? '#fff' : 'transparent',
                     color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
                   }}
@@ -409,7 +409,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
           position: 'absolute', bottom: 10, left: 12,
           width: 36, height: 36, borderRadius: 10,
           background: 'rgba(0,0,0,0.42)',
-          border: '1px solid rgba(255,255,255,0.15)',
+          border: '1px solid var(--n-lift-15)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'rgba(255,255,255,0.95)',
         }}>
@@ -458,11 +458,11 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
             {chips.length > 0 ? chips.map(chip => (
               <span key={chip} style={{
                 fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5,
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)',
+                background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.5)',
                 whiteSpace: 'nowrap', letterSpacing: '0.02em',
               }}>{chip}</span>
             )) : (
-              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>AI Bundle</span>
+              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.35)' }}>AI Bundle</span>
             )}
           </div>
           <button
@@ -470,13 +470,13 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
             disabled={installing}
             style={{
               width: 22, height: 22, borderRadius: 6, flexShrink: 0,
-              background: '#141414', border: '1px solid #222',
+              background: 'var(--n-raised)', border: '1px solid #222',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'rgba(255,255,255,0.4)', cursor: installing ? 'not-allowed' : 'pointer',
               transition: 'all 0.15s',
             }}
             onMouseOver={e => { if (!installing) { e.currentTarget.style.background='rgba(91,138,255,0.08)'; e.currentTarget.style.borderColor='rgba(91,138,255,0.3)'; e.currentTarget.style.color='#5B8AFF'; } }}
-            onMouseOut={e => { if (!installing) { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}
+            onMouseOut={e => { if (!installing) { e.currentTarget.style.background='var(--n-raised)'; e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}
           >
             {installing
               ? <div style={{ width: 8, height: 8, border: '1.5px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -550,7 +550,7 @@ function AgentCard({ agent, onClick, style }) {
           position: 'absolute', bottom: 10, left: 12,
           width: 36, height: 36, borderRadius: 10,
           background: 'rgba(0,0,0,0.42)',
-          border: '1px solid rgba(255,255,255,0.15)',
+          border: '1px solid var(--n-lift-15)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'rgba(255,255,255,0.95)',
         }}>
@@ -587,21 +587,21 @@ function AgentCard({ agent, onClick, style }) {
             {chips.length > 0 ? chips.map(chip => (
               <span key={chip} style={{
                 fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5,
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)',
+                background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.5)',
                 whiteSpace: 'nowrap', letterSpacing: '0.02em',
               }}>{chip}</span>
             )) : (
-              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>Automation</span>
+              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.35)' }}>Automation</span>
             )}
           </div>
           <div style={{
             width: 22, height: 22, borderRadius: 6, flexShrink: 0,
-            background: '#141414', border: '1px solid #222',
+            background: 'var(--n-raised)', border: '1px solid #222',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'rgba(255,255,255,0.4)', transition: 'all 0.15s',
           }}
-            onMouseOver={e => { e.currentTarget.style.background='#1e1e1e'; e.currentTarget.style.borderColor='#333'; e.currentTarget.style.color='#aaa'; }}
-            onMouseOut={e => { e.currentTarget.style.background='#141414'; e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; }}>
+            onMouseOver={e => { e.currentTarget.style.background='var(--n-raised-2)'; e.currentTarget.style.borderColor='var(--n-ink-7)'; e.currentTarget.style.color='var(--n-ink-3)'; }}
+            onMouseOut={e => { e.currentTarget.style.background='var(--n-raised)'; e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; }}>
             <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M5 10h10M13 7l3 3-3 3"/>
             </svg>

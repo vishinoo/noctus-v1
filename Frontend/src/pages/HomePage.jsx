@@ -235,7 +235,7 @@ function Composer({ onSubmit, suggestions, onSuggest, greeting, connected, onCon
               return (
                 <span key={key} style={{ display: 'flex', alignItems: 'center', gap: 5,
                   padding: '3px 9px 3px 3px', borderRadius: 20,
-                  background: 'rgba(255,255,255,0.05)', border: `1px solid ${def.color}55` }}>
+                  background: 'var(--n-tint-5)', border: `1px solid ${def.color}55` }}>
                   <IntegrationIcon type={key} size={15} radius={5} />
                   <span style={{ fontSize: 10, fontWeight: 600, color: T.text, whiteSpace: 'nowrap' }}>
                     {def.label}
@@ -255,7 +255,7 @@ function Composer({ onSubmit, suggestions, onSuggest, greeting, connected, onCon
             knowing what it's actually willing to do. */}
         {suggestions.map(sug => (
           <button key={sug} onClick={() => onSuggest(sug)} style={{
-            border: `1px solid ${T.border}`, background: 'rgba(255,255,255,0.03)',
+            border: `1px solid ${T.border}`, background: 'var(--n-tint-3)',
             borderRadius: 16, padding: '5px 11px', fontSize: 10.5, color: T.sub,
             cursor: 'pointer', fontFamily: T.font, whiteSpace: 'nowrap',
             transition: 'color 0.15s, border-color 0.15s',
@@ -313,7 +313,7 @@ function RunningCard({ run, onClick }) {
       </div>
       {/* An indeterminate bar, not a percentage — the engine has no notion of
           how far through a workflow it is, and inventing 72% would be a lie. */}
-      <div style={{ height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
+      <div style={{ height: 3, borderRadius: 2, background: 'var(--n-lift-7)', overflow: 'hidden' }}>
         <div style={{ height: '100%', width: '45%', borderRadius: 2, background: accent,
           animation: awaiting ? 'none' : 'ccIndeterminate 1.5s ease-in-out infinite',
           opacity: awaiting ? 0.5 : 1 }} />
@@ -327,7 +327,7 @@ function MonitorCard({ agent, events, onClick }) {
   return (
     <button onClick={onClick} style={{
       textAlign: 'left', border: `1px solid ${T.border}`, borderRadius: 13,
-      background: 'rgba(255,255,255,0.02)', padding: '12px 13px 11px', cursor: 'pointer',
+      background: 'var(--n-lift-2)', padding: '12px 13px 11px', cursor: 'pointer',
       fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
       transition: 'border-color 0.15s, transform 0.15s',
     }}
@@ -432,7 +432,7 @@ function StandingByCard({ agent, runs, onClick }) {
   return (
     <button onClick={onClick} style={{
       textAlign: 'left', border: `1px solid ${T.border}`, borderRadius: 13,
-      background: 'rgba(255,255,255,0.02)', padding: '12px 13px 11px', cursor: 'pointer',
+      background: 'var(--n-lift-2)', padding: '12px 13px 11px', cursor: 'pointer',
       fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
       transition: 'border-color 0.15s, transform 0.15s',
     }}

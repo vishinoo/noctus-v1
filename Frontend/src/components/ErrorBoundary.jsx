@@ -25,15 +25,15 @@ export default class ErrorBoundary extends React.Component {
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           height: '100%', minHeight: 240, gap: 12, padding: 28, textAlign: 'center',
-          background: '#0a0a0a', color: '#ccc', fontFamily: 'system-ui, -apple-system, sans-serif',
+          background: 'var(--n-card)', color: 'var(--n-ink-2)', fontFamily: 'system-ui, -apple-system, sans-serif',
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>Something went wrong</div>
-          <div style={{ fontSize: 12, color: '#777', maxWidth: 420, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)' }}>Something went wrong</div>
+          <div style={{ fontSize: 12, color: 'var(--n-ink-5)', maxWidth: 420, lineHeight: 1.5 }}>
             {this.props.message || 'This section hit an error and stopped responding. Your other data is safe.'}
           </div>
           <button
             onClick={this.handleReset}
-            style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid #333', background: '#1a1a1a', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}
+            style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}
           >
             Try again
           </button>

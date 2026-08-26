@@ -109,12 +109,12 @@ function ActionReceipt({ msg, onGo }) {
           </span>
         </div>
         {msg.detail && (
-          <div style={{ fontSize: 11.5, color: '#ccc', lineHeight: 1.5 }}>{msg.detail}</div>
+          <div style={{ fontSize: 11.5, color: 'var(--n-ink-2)', lineHeight: 1.5 }}>{msg.detail}</div>
         )}
         {msg.items?.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 7 }}>
             {msg.items.map((it, i) => (
-              <span key={i} style={{ fontSize: 10, padding: '2.5px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: '#aaa' }}>{it}</span>
+              <span key={i} style={{ fontSize: 10, padding: '2.5px 7px', borderRadius: 5, background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-7)', color: 'var(--n-ink-3)' }}>{it}</span>
             ))}
           </div>
         )}
@@ -136,12 +136,12 @@ function MessageBubble({ msg, onUpgrade }) {
   return (
     <div style={{ display: 'flex', justifyContent: isUser ? 'flex-end' : 'flex-start', marginBottom: 10, alignItems: 'flex-end', gap: 7 }}>
       {!isUser && (
-        <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', overflow: 'hidden', flexShrink: 0, border: '1px solid var(--n-lift-10)' }}>
           <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
         </div>
       )}
       <div style={{ maxWidth: '85%' }}>
-        <div style={{ padding: '9px 13px', borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: isUser ? 'rgba(91,138,255,0.15)' : isLimit ? 'rgba(251,191,36,0.06)' : 'rgba(255,255,255,0.05)', color: isUser ? '#c8d8ff' : isLimit ? '#fbbf24' : '#ddd', fontSize: 12.5, lineHeight: 1.55, border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : isLimit ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`, backdropFilter: 'blur(8px)' }}>
+        <div style={{ padding: '9px 13px', borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: isUser ? 'rgba(91,138,255,0.15)' : isLimit ? 'rgba(251,191,36,0.06)' : 'var(--n-tint-5)', color: isUser ? '#c8d8ff' : isLimit ? '#fbbf24' : 'var(--n-ink-2)', fontSize: 12.5, lineHeight: 1.55, border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : isLimit ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`, backdropFilter: 'blur(8px)' }}>
           {msg.content}
         </div>
         {isLimit && (
@@ -160,14 +160,14 @@ function ThinkingBubble({ step, elapsed }) {
       <div style={{
         width: 24, height: 24, borderRadius: '50%',
         background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-        overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.1)',
+        overflow: 'hidden', flexShrink: 0, border: '1px solid var(--n-lift-10)',
       }}>
         <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
       </div>
 
       <div style={{
-        background: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.07)',
+        background: 'var(--n-lift-4)',
+        border: '1px solid var(--n-lift-7)',
         borderRadius: '14px 14px 14px 4px',
         padding: '10px 14px', minWidth: 180,
       }}>
@@ -216,7 +216,7 @@ function ThinkingBubble({ step, elapsed }) {
               ) : (
                 <div style={{
                   width: 12, height: 12, borderRadius: '50%', flexShrink: 0,
-                  border: '1px solid rgba(255,255,255,0.12)',
+                  border: '1px solid var(--n-lift-10)',
                 }} />
               )}
               <span style={{
@@ -263,7 +263,7 @@ function SparkPreviewCard({ action, onDeploy, deploying }) {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
             <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="rgba(91,138,255,0.6)" stroke="#5B8AFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{action.title || 'Custom Worker'}</span>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--n-on-surface)' }}>{action.title || 'Custom Worker'}</span>
           <span style={{
             marginLeft: 'auto', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em',
             padding: '2px 6px', borderRadius: 4,
@@ -272,13 +272,13 @@ function SparkPreviewCard({ action, onDeploy, deploying }) {
           }}>{action.category || 'Custom'}</span>
         </div>
         {action.description && (
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', margin: 0, lineHeight: 1.4 }}>
+          <p style={{ fontSize: 11, color: 'var(--n-on-surface-55)', margin: 0, lineHeight: 1.4 }}>
             {action.description}
           </p>
         )}
       </div>
       <div style={{ padding: '8px 12px 10px' }}>
-        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginBottom: 6, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+        <div style={{ fontSize: 10, color: 'var(--n-on-surface-30)', marginBottom: 6, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
           {agentCount} workers included
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 10 }}>
@@ -289,7 +289,7 @@ function SparkPreviewCard({ action, onDeploy, deploying }) {
           disabled={deploying}
           style={{
             width: '100%', padding: '8px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700,
-            background: deploying ? 'rgba(255,255,255,0.06)' : 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
+            background: deploying ? 'var(--n-lift-6)' : 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
             border: 'none', color: deploying ? 'rgba(255,255,255,0.3)' : '#fff',
             cursor: deploying ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -592,22 +592,22 @@ export default function Indy() {
           {/* Header */}
           <div style={{
             padding: '14px 16px 12px', flexShrink: 0,
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            borderBottom: '1px solid var(--n-lift-6)',
             display: 'flex', alignItems: 'center', gap: 10,
-            background: 'rgba(255,255,255,0.02)',
+            background: 'var(--n-lift-2)',
           }}>
             <div style={{
               width: 34, height: 34, borderRadius: '50%',
               background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
               overflow: 'hidden', flexShrink: 0,
-              border: '1.5px solid rgba(255,255,255,0.15)',
+              border: '1.5px solid var(--n-lift-15)',
               boxShadow: '0 0 12px rgba(91,138,255,0.3)',
             }}>
               <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
             </div>
             <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: '#fff', letterSpacing: '-0.01em' }}>Indy</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>AI Chief of Staff</div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--n-on-surface)', letterSpacing: '-0.01em' }}>Indy</div>
+              <div style={{ fontSize: 10, color: 'var(--n-on-surface-30)', marginTop: 1 }}>AI Chief of Staff</div>
             </div>
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{
@@ -640,14 +640,14 @@ export default function Indy() {
           <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 6px' }}>
             {messages.length === 0 && (
               <div style={{ padding: '12px 0 10px' }}>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginBottom: 14, textAlign: 'center' }}>
+                <div style={{ fontSize: 12, color: 'var(--n-on-surface-30)', marginBottom: 14, textAlign: 'center' }}>
                   {GREETINGS[0]}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                   {QUICK_PROMPTS.map(p => (
                     <button key={p} onClick={() => sendMessage(p)} style={{
                       padding: '8px 13px', borderRadius: 9, fontSize: 11.5,
-                      background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
+                      background: 'var(--n-lift-4)', border: '1px solid var(--n-lift-7)',
                       color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontFamily: 'inherit',
                       textAlign: 'left', transition: 'all 0.15s', backdropFilter: 'blur(8px)',
                     }}
@@ -687,7 +687,7 @@ export default function Indy() {
           {/* Input */}
           <div style={{
             padding: '8px 12px 12px',
-            borderTop: '1px solid rgba(255,255,255,0.06)',
+            borderTop: '1px solid var(--n-lift-6)',
             background: 'rgba(0,0,0,0.2)', flexShrink: 0,
           }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
@@ -700,8 +700,8 @@ export default function Indy() {
                 rows={1}
                 style={{
                   flex: 1,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'var(--n-tint-5)',
+                  border: '1px solid var(--n-lift-7)',
                   borderRadius: 11, padding: '9px 11px', color: '#fff', fontSize: 12.5,
                   fontFamily: 'inherit', outline: 'none', resize: 'none',
                   lineHeight: 1.45, maxHeight: 80, overflowY: 'auto',
@@ -709,7 +709,7 @@ export default function Indy() {
                   transition: 'border-color 0.15s',
                 }}
                 onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}
-                onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
+                onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'}
               />
               <button
                 onClick={() => sendMessage()}
@@ -719,7 +719,7 @@ export default function Indy() {
                   background: loading || !input.trim()
                     ? 'rgba(255,255,255,0.06)'
                     : 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  border: '1px solid var(--n-lift-7)',
                   cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   transition: 'background 0.15s, box-shadow 0.15s',
@@ -744,7 +744,7 @@ export default function Indy() {
         @keyframes indyStepPulse { 0%,100%{opacity:0.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.15)} }
         [data-indy-scroll]::-webkit-scrollbar { width: 3px }
         [data-indy-scroll]::-webkit-scrollbar-track { background: transparent }
-        [data-indy-scroll]::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px }
+        [data-indy-scroll]::-webkit-scrollbar-thumb { background: var(--n-lift-10); border-radius: 3px }
       `}</style>
     </>
   );

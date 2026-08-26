@@ -195,25 +195,25 @@ export default function SparkDetailPage() {
 
       {/* Breadcrumb */}
       <div style={{ padding: '12px 20px', borderBottom: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, position: 'relative', zIndex: 1 }}>
-        <button onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 7, border: '1px solid #222', background: 'transparent', cursor: 'pointer', color: '#666', transition: 'all 0.15s' }}
-          onMouseOver={e => { e.currentTarget.style.borderColor='#333'; e.currentTarget.style.color='#fff'; }}
-          onMouseOut={e => { e.currentTarget.style.borderColor='#222'; e.currentTarget.style.color='#666'; }}>
+        <button onClick={() => navigate(-1)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 7, border: '1px solid #222', background: 'transparent', cursor: 'pointer', color: 'var(--n-ink-5)', transition: 'all 0.15s' }}
+          onMouseOver={e => { e.currentTarget.style.borderColor='var(--n-ink-7)'; e.currentTarget.style.color='#fff'; }}
+          onMouseOut={e => { e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.color='var(--n-ink-5)'; }}>
           <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M13 4l-6 6 6 6"/>
           </svg>
         </button>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>/</span>
+        <span style={{ fontSize: 11, color: 'var(--n-on-surface-30)' }}>/</span>
         <button onClick={() => navigate(fromMyTeam ? '/my-agents' : '/discover')}
           style={{ fontSize: 11, color: GT.sub, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', transition: 'color 0.15s' }}
-          onMouseOver={e => e.currentTarget.style.color='#aaa'}
+          onMouseOver={e => e.currentTarget.style.color='var(--n-ink-3)'}
           onMouseOut={e => e.currentTarget.style.color=GT.sub}>
           {fromMyTeam ? 'My Team' : 'Discover'}
         </button>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>/</span>
-        <span style={{ fontSize: 11, color: '#fff', fontWeight: 600 }}>{spark?.title}</span>
+        <span style={{ fontSize: 11, color: 'var(--n-on-surface-30)' }}>/</span>
+        <span style={{ fontSize: 11, color: 'var(--n-on-surface)', fontWeight: 600 }}>{spark?.title}</span>
         {fromMyTeam && (
           <>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginLeft: 'auto' }}></span>
+            <span style={{ fontSize: 11, color: 'var(--n-on-surface-30)', marginLeft: 'auto' }}></span>
             <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 4, background: 'rgba(91,138,255,0.12)', color: '#5B8AFF', letterSpacing: '0.04em' }}>
               {agents.filter(a => a.status === 'active').length}/{agents.length} active
             </span>
@@ -231,7 +231,7 @@ export default function SparkDetailPage() {
 
           <div style={{ position: 'absolute', bottom: 20, left: 24, right: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
                 <AgentSvgIcon agentId={spark?.id} category={spark?.category} size={26} />
               </div>
               <div>
@@ -242,7 +242,7 @@ export default function SparkDetailPage() {
                     SPARK
                   </span>
                 </div>
-                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', lineHeight: 1.2 }}>{spark?.title}</h1>
+                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--n-on-surface)', letterSpacing: '-0.02em', lineHeight: 1.2 }}>{spark?.title}</h1>
               </div>
             </div>
           </div>
@@ -318,7 +318,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
               {stat.icon}
               <span style={{ fontSize: 9, fontWeight: 600, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</span>
             </div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{stat.value}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--n-on-surface)', fontVariantNumeric: 'tabular-nums' }}>{stat.value}</div>
           </div>
         ))}
       </div>
@@ -342,7 +342,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
         </svg>
         Workers
-        <span style={{ color: 'rgba(255,255,255,0.28)', fontWeight: 400 }}>· {agents.length}</span>
+        <span style={{ color: 'var(--n-on-surface-30)', fontWeight: 400 }}>· {agents.length}</span>
       </div>
 
       {loading ? (
@@ -386,7 +386,7 @@ function KpiBarChart({ agents }) {
         return (
           <div key={a.instanceId} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 88, fontSize: 9.5, color: GT.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>{a.title}</div>
-            <div style={{ flex: 1, height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ flex: 1, height: 6, background: 'var(--n-lift-6)', borderRadius: 3, overflow: 'hidden' }}>
               <div style={{
                 height: '100%',
                 width: `${pct}%`,
@@ -426,7 +426,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
                 <AgentSvgIcon agentId={spark.id} category={spark.category} size={22} />
               </div>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{spark.title}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--n-on-surface)', lineHeight: 1.2 }}>{spark.title}</div>
                 <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>{spark.agentIds?.length || 0} workers included</div>
               </div>
             </div>
@@ -455,12 +455,12 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
                 <span style={{ fontSize: 10, color: '#5B8AFF', fontWeight: 600, marginLeft: 'auto' }}>Connect →</span>
               )}
               {stripeConnected === null && (
-                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginLeft: 'auto' }}>Checking…</span>
+                <span style={{ fontSize: 10, color: 'var(--n-on-surface-30)', marginLeft: 'auto' }}>Checking…</span>
               )}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={onCancelInstall} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: `1px solid ${GT.glassLine}`, background: 'transparent', color: GT.sub, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
-                onMouseOver={e => { e.currentTarget.style.borderColor=GT.glassLineHover; e.currentTarget.style.color='#aaa'; }}
+                onMouseOver={e => { e.currentTarget.style.borderColor=GT.glassLineHover; e.currentTarget.style.color='var(--n-ink-3)'; }}
                 onMouseOut={e => { e.currentTarget.style.borderColor=GT.glassLine; e.currentTarget.style.color=GT.sub; }}>
                 Cancel
               </button>
@@ -476,10 +476,10 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
       {/* Description + install */}
       <div style={{ display: 'flex', gap: 24, marginBottom: 28, alignItems: 'flex-start' }}>
         <div style={{ flex: 1 }}>
-          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>{spark.description}</p>
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--n-on-surface-45)', lineHeight: 1.7 }}>{spark.description}</p>
           {kpis.length > 0 && (
             <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 9, fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', marginRight: 2 }}>KPIs</span>
+              <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--n-on-surface-30)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', marginRight: 2 }}>KPIs</span>
               {kpis.map((kpi, i) => (
                 <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '4px 10px', borderRadius: 8, background: 'rgba(74,222,128,0.07)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.15)' }}>{kpi}</span>
               ))}
@@ -490,7 +490,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
           <div style={{ fontSize: 11, color: GT.sub }}>{spark.agentIds?.length || 0} agents in bundle</div>
           <button
             onClick={onRequestInstall} disabled={installing}
-            style={{ padding: '11px 22px', borderRadius: 10, border: 'none', cursor: installing ? 'not-allowed' : 'pointer', background: installing ? 'rgba(255,255,255,0.06)' : 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: installing ? GT.sub : '#fff', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 7, transition: 'opacity 0.15s', whiteSpace: 'nowrap' }}>
+            style={{ padding: '11px 22px', borderRadius: 10, border: 'none', cursor: installing ? 'not-allowed' : 'pointer', background: installing ? 'var(--n-lift-6)' : 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: installing ? GT.sub : '#fff', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 7, transition: 'opacity 0.15s', whiteSpace: 'nowrap' }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg>
             {installing ? 'Installing…' : 'Install Spark'}
           </button>
@@ -500,7 +500,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
       {/* Agent flow diagram */}
       {agents.length > 1 && (
         <div style={{ marginBottom: 28 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke={GT.sub} strokeWidth="1.8" strokeLinecap="round">
               <circle cx="4" cy="10" r="2.5"/><circle cx="16" cy="4" r="2.5"/><circle cx="16" cy="16" r="2.5"/>
               <path d="M6.5 9L13.5 5M6.5 11L13.5 15"/>
@@ -513,7 +513,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
 
       {/* Agent cards */}
       <div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', marginBottom: 12 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface)', marginBottom: 12 }}>
           Included Agents
           <span style={{ fontSize: 10, fontWeight: 400, color: GT.sub, marginLeft: 6 }}>· {spark.agentIds?.length || 0} total</span>
         </div>
@@ -552,8 +552,8 @@ function AgentFlowGraph({ agents }) {
                 <div style={{ width: 32, height: 32, borderRadius: 8, marginBottom: 8, background: `linear-gradient(${th.g})`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
                   <AgentSvgIcon agentId={agent.id} category={agent.category} size={15} />
                 </div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>{agent.title}</div>
-                <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)' }}>{agent.category}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--n-on-surface)', lineHeight: 1.3, marginBottom: 3 }}>{agent.title}</div>
+                <div style={{ fontSize: 9, color: 'var(--n-on-surface-30)' }}>{agent.category}</div>
               </div>
               {i < visible.length - 1 && (
                 <div style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -593,7 +593,7 @@ function CompactAgentCard({ agent, idx }) {
         </svg>
         <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{agent.category}</span>
         <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 8, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: isFree ? 'rgba(34,197,94,0.18)' : 'rgba(0,0,0,0.45)', color: isFree ? '#4ade80' : 'rgba(255,255,255,0.7)', border: isFree ? '1px solid rgba(34,197,94,0.25)' : 'none' }}>{isFree ? 'Free' : `$${agent.price}`}</span>
-        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.42)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+        <div style={{ position: 'absolute', bottom: 8, left: 10, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.42)', border: '1px solid var(--n-lift-10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
           <AgentSvgIcon agentId={agent.id} category={agent.category} size={14} />
         </div>
       </div>
@@ -602,7 +602,7 @@ function CompactAgentCard({ agent, idx }) {
         <div style={{ fontSize: 9, color: GT.sub, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginBottom: 7 }}>{agent.description}</div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'nowrap', overflow: 'hidden' }}>
           {chips.slice(0,2).map(chip => (
-            <span key={chip} style={{ fontSize: 8, fontWeight: 600, padding: '2px 5px', borderRadius: 4, background: 'rgba(255,255,255,0.06)', border: `1px solid ${GT.glassLine}`, color: GT.sub, whiteSpace: 'nowrap' }}>{chip}</span>
+            <span key={chip} style={{ fontSize: 8, fontWeight: 600, padding: '2px 5px', borderRadius: 4, background: 'var(--n-lift-6)', border: `1px solid ${GT.glassLine}`, color: GT.sub, whiteSpace: 'nowrap' }}>{chip}</span>
           ))}
         </div>
       </div>

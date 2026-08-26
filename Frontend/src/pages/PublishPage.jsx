@@ -39,8 +39,8 @@ const ICONS = ['⚡','🤖','📞','📧','💼','🛒','📊','🎯','🔗','�
 
 const inputStyle = { width: '100%', background: '#050505', border: '1px solid #1a1a1a', borderRadius: 8, padding: '9px 12px', color: '#fff', fontSize: 12, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', transition: 'border-color 0.15s' };
 const labelStyle = { fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: 5 };
-const focusIn  = e => e.target.style.borderColor = '#2a2a2a';
-const focusOut = e => e.target.style.borderColor = '#1a1a1a';
+const focusIn  = e => e.target.style.borderColor = 'var(--n-line-2)';
+const focusOut = e => e.target.style.borderColor = 'var(--n-border)';
 
 export default function PublishPage() {
   const navigate = useNavigate();
@@ -175,7 +175,7 @@ export default function PublishPage() {
                 {opt.icon}
               </div>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', marginBottom: 5 }}>{opt.label}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-surface)', marginBottom: 5 }}>{opt.label}</div>
                 <div style={{ fontSize: 11, color: GT.sub, lineHeight: 1.5 }}>{opt.desc}</div>
               </div>
             </button>
@@ -203,8 +203,8 @@ export default function PublishPage() {
             <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleFileUpload} />
             <button onClick={() => fileRef.current?.click()} disabled={uploading}
               style={{ width: '100%', border: '1.5px dashed #1a1a1a', borderRadius: 12, padding: '48px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, background: 'none', cursor: uploading ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s' }}
-              onMouseOver={e => !uploading && (e.currentTarget.style.borderColor='#333')}
-              onMouseOut={e => e.currentTarget.style.borderColor='#1a1a1a'}>
+              onMouseOver={e => !uploading && (e.currentTarget.style.borderColor='var(--n-ink-7)')}
+              onMouseOut={e => e.currentTarget.style.borderColor='var(--n-border)'}>
               {uploading ? (
                 <><div style={{ width: 28, height: 28, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} /><div style={{ fontSize: 12, color: GT.sub }}>Parsing…</div></>
               ) : (
@@ -261,7 +261,7 @@ export default function PublishPage() {
           <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Quick Create</h1>
         </div>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 1 }}>
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>
+          <div style={{ textAlign: 'center', color: 'var(--n-on-surface-30)', fontSize: 12 }}>
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="1.5" strokeLinecap="round" style={{ marginBottom: 12 }}>
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
             </svg>
@@ -293,10 +293,10 @@ export default function PublishPage() {
                   onClick={e => { e.currentTarget.nextSibling.style.display = e.currentTarget.nextSibling.style.display === 'none' ? 'grid' : 'none'; }}>
                   {icon}
                 </button>
-                <div style={{ display: 'none', position: 'absolute', top: 68, left: 0, zIndex: 50, background: '#111', border: '1px solid #1a1a1a', borderRadius: 10, padding: 10, gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, width: 180 }}>
+                <div style={{ display: 'none', position: 'absolute', top: 68, left: 0, zIndex: 50, background: 'var(--n-card2)', border: '1px solid #1a1a1a', borderRadius: 10, padding: 10, gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, width: 180 }}>
                   {ICONS.map(ic => (
                     <button key={ic} onClick={() => { setIcon(ic); document.activeElement?.blur?.(); }}
-                      style={{ width: 30, height: 30, fontSize: 18, background: ic === icon ? '#1a1a1a' : 'none', border: 'none', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ width: 30, height: 30, fontSize: 18, background: ic === icon ? 'var(--n-border)' : 'none', border: 'none', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {ic}
                     </button>
                   ))}
@@ -326,7 +326,7 @@ export default function PublishPage() {
               {CATEGORIES.map(c => (
                 <button key={c} onClick={() => setCategory(c)} style={{
                   fontSize: 11, padding: '5px 12px', borderRadius: 20,
-                  border: `1px solid ${category === c ? '#fff' : '#1a1a1a'}`,
+                  border: `1px solid ${category === c ? '#fff' : 'var(--n-border)'}`,
                   background: category === c ? '#fff' : 'transparent',
                   color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
                   fontWeight: category === c ? 600 : 400, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
@@ -352,8 +352,8 @@ export default function PublishPage() {
               ].map(opt => (
                 <button key={opt.id} onClick={() => setListingType(opt.id)} style={{
                   flex: 1, padding: '12px 14px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-                  border: `1px solid ${listingType === opt.id ? '#fff' : '#1a1a1a'}`,
-                  background: listingType === opt.id ? 'rgba(255,255,255,0.06)' : GT.glass, transition: 'all 0.15s',
+                  border: `1px solid ${listingType === opt.id ? '#fff' : 'var(--n-border)'}`,
+                  background: listingType === opt.id ? 'var(--n-lift-6)' : GT.glass, transition: 'all 0.15s',
                 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: listingType === opt.id ? '#fff' : GT.sub, marginBottom: 3 }}>{opt.label}</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.36)', lineHeight: 1.4 }}>{opt.desc}</div>
@@ -369,13 +369,13 @@ export default function PublishPage() {
 
               {/* Cost breakdown */}
               {workflow.nodes?.length > 0 && (
-                <div style={{ marginBottom: 14, padding: 12, borderRadius: 8, background: 'rgba(0,0,0,0.22)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ marginBottom: 14, padding: 12, borderRadius: 8, background: 'rgba(0,0,0,0.22)', border: '1px solid var(--n-lift-6)' }}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.36)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Cost breakdown</div>
                   {workflow.nodes.map((n, i) => {
                     const c = getNodeCost(n);
                     if (c === 0) return null;
                     return (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#666', marginBottom: 3 }}>
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--n-ink-5)', marginBottom: 3 }}>
                         <span>{n.label}</span>
                         <span>${c.toFixed(4)}</span>
                       </div>
@@ -383,7 +383,7 @@ export default function PublishPage() {
                   })}
                   <div style={{ borderTop: '1px solid #1a1a1a', marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
                     <span style={{ color: GT.sub }}>Base cost</span>
-                    <span style={{ color: '#888' }}>${cost.base.toFixed(4)}</span>
+                    <span style={{ color: 'var(--n-ink-4)' }}>${cost.base.toFixed(4)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 3 }}>
                     <span style={{ color: GT.sub }}>+ 25% platform</span>
@@ -441,7 +441,7 @@ export default function PublishPage() {
         </div>
         <div style={{ fontSize: 20, fontWeight: 700 }}>{listingType === 'internal' ? 'Saved!' : 'Published!'}</div>
         <div style={{ fontSize: 13, color: GT.sub, lineHeight: 1.6 }}>
-          <strong style={{ color: '#fff' }}>{icon} {title}</strong> is {listingType === 'internal' ? 'saved to your account' : 'live in the NOCTUS marketplace'}.
+          <strong style={{ color: 'var(--n-on-surface)' }}>{icon} {title}</strong> is {listingType === 'internal' ? 'saved to your account' : 'live in the NOCTUS marketplace'}.
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
           <button onClick={reset}

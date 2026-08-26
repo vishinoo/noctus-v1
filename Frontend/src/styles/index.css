@@ -4,12 +4,179 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── THEME ────────────────────────────────────────────────────────────────
+   Two palettes, one set of names. Every colour token in GT (lib/theme.jsx)
+   resolves to one of these, so a theme switch is a single attribute flip on
+   <html> rather than a re-render — inline styles keep working untouched.
+
+   Dark is the default and lives on :root, so anything that renders before the
+   theme attribute is applied still looks right instead of flashing white.
+   ------------------------------------------------------------------------ */
+:root {
+  --n-bg:          #000;
+  --n-card:        #0a0a0a;
+  --n-card2:       #111;
+  --n-border:      #1a1a1a;
+  --n-muted:       #0d0d0d;
+  --n-text:        #f8fafc;
+  --n-sub:         rgba(255,255,255,0.46);
+  --n-dim:         #1e1e1e;
+
+  --n-glass:       linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94));
+  --n-glass-line:  rgba(255,255,255,0.10);
+  --n-glass-line-h:rgba(255,255,255,0.22);
+  --n-glint:       inset 0 1px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.4);
+  --n-glint-lg:    inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 60px rgba(0,0,0,0.45);
+  --n-card-solid:  linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94));
+
+  /* Neutral ramp. Named by role, not by lightness, so "raised" is a surface
+     that sits above the page in BOTH themes — in dark it's lighter than the
+     background, in light it's darker. Flipping the values flips the meaning
+     correctly, which a --grey-800 style name could never do. */
+  --n-raised:      #141414;
+  --n-raised-2:    #1e1e1e;
+  --n-line:        #222;
+  --n-line-2:      #2a2a2a;
+  --n-ink:         #fff;      /* highest-contrast text on a page surface */
+  --n-ink-2:       #ccc;
+  --n-ink-3:       #aaa;
+  --n-ink-4:       #888;
+  --n-ink-5:       #666;
+  --n-ink-6:       #505050;
+  --n-ink-7:       #333;
+
+  /* Translucent overlays. In dark these lift a surface with white; in light
+     they need to darken with black, so they're tokens rather than literals. */
+  --n-tint-3:      rgba(255,255,255,0.03);
+  --n-tint-5:      rgba(255,255,255,0.05);
+  --n-tint-8:      rgba(255,255,255,0.08);
+  --n-tint-12:     rgba(255,255,255,0.12);
+  --n-scrim:       rgba(0,0,0,0.8);
+
+  --n-scrollbar:   #222;
+  --n-scrollbar-h: #333;
+
+  /* Storm-lit night: cool slate lobes over near-black. */
+  --n-bg-gradient:
+    radial-gradient(1200px 700px at 12% -15%, rgba(48,56,82,0.14), transparent 62%),
+    radial-gradient(1000px 650px at 92% -5%,  rgba(40,46,72,0.11), transparent 60%),
+    radial-gradient(1100px 750px at 50% 120%, rgba(26,30,50,0.16), transparent 62%),
+    radial-gradient(700px 500px at 60% 35%,   rgba(14,16,28,0.32), transparent 65%),
+    #03040a;
+  --n-rail-gradient:
+    radial-gradient(600px 400px at 20% 0%, rgba(48,56,82,0.10), transparent 60%),
+    #05060c;
+  --n-cloud-1: rgba(180,190,215,0.16);
+  --n-cloud-2: rgba(255,255,255,0.09);
+  --n-cloud-3: rgba(150,160,190,0.13);
+  --n-cloud-4: rgba(170,180,205,0.10);
+
+  /* Text on a page surface, by emphasis. Separate from the --n-ink ramp
+     because these are alpha-based in dark and need real colours in light. */
+  --n-on-surface:    #fff;
+  --n-on-surface-80: rgba(255,255,255,0.80);
+  --n-on-surface-70: rgba(255,255,255,0.70);
+  --n-on-surface-55: rgba(255,255,255,0.55);
+  --n-on-surface-45: rgba(255,255,255,0.45);
+  --n-on-surface-30: rgba(255,255,255,0.30);
+
+  /* Sidebar: the active item inverts against the rail in both themes. */
+  /* Surface tints — these LIFT a panel above its background in dark, and must
+     DARKEN it in light, so they cannot stay as literal white. */
+  --n-lift-2:  rgba(255,255,255,0.02);
+  --n-lift-4:  rgba(255,255,255,0.04);
+  --n-lift-6:  rgba(255,255,255,0.06);
+  --n-lift-7:  rgba(255,255,255,0.07);
+  --n-lift-10: rgba(255,255,255,0.10);
+  --n-lift-15: rgba(255,255,255,0.15);
+  --n-lift-20: rgba(255,255,255,0.20);
+
+  --n-nav-idle:      rgba(255,255,255,0.45);
+  --n-nav-active-bg: #fff;
+  --n-nav-active-fg: #000;
+}
+
+[data-theme="light"] {
+  --n-bg:          #eef4fd;
+  --n-card:        #ffffff;
+  --n-card2:       #f6f9fe;
+  --n-border:      #d8e3f2;
+  --n-muted:       #f2f6fc;
+  --n-text:        #0f1b2d;
+  --n-sub:         rgba(16,32,56,0.56);
+  --n-dim:         #e3ebf7;
+
+  --n-glass:       linear-gradient(165deg, rgba(255,255,255,0.96), rgba(240,246,255,0.94));
+  --n-glass-line:  rgba(16,42,80,0.12);
+  --n-glass-line-h:rgba(16,42,80,0.26);
+  --n-glint:       inset 0 1px 0 rgba(255,255,255,0.9), 0 10px 28px rgba(23,52,99,0.10);
+  --n-glint-lg:    inset 0 1px 0 rgba(255,255,255,0.9), 0 18px 44px rgba(23,52,99,0.13);
+  --n-card-solid:  linear-gradient(165deg, rgba(255,255,255,0.96), rgba(240,246,255,0.94));
+
+  --n-raised:      #ffffff;
+  --n-raised-2:    #eaf1fb;
+  --n-line:        #dbe6f5;
+  --n-line-2:      #c9d8ee;
+  --n-ink:         #0f1b2d;
+  --n-ink-2:       #24374f;
+  --n-ink-3:       #3d5a7d;
+  --n-ink-4:       #5b6f8a;
+  --n-ink-5:       #7286a1;
+  --n-ink-6:       #8496ae;
+  --n-ink-7:       #b3c2d6;
+
+  --n-tint-3:      rgba(16,42,80,0.035);
+  --n-tint-5:      rgba(16,42,80,0.055);
+  --n-tint-8:      rgba(16,42,80,0.08);
+  --n-tint-12:     rgba(16,42,80,0.12);
+  --n-scrim:       rgba(18,32,52,0.45);
+
+  --n-scrollbar:   #c9d8ee;
+  --n-scrollbar-h: #a8bcd8;
+
+  /* Clear day: warm sun low-left, deeper blue toward the top, haze at the
+     horizon. Lighter than the cards so surfaces still read as raised. */
+  --n-bg-gradient:
+    radial-gradient(1100px 680px at 12% -10%, rgba(255,236,189,0.55), transparent 62%),
+    radial-gradient(1000px 650px at 92% -5%,  rgba(168,206,255,0.60), transparent 62%),
+    radial-gradient(1200px 780px at 50% 118%, rgba(214,232,255,0.75), transparent 64%),
+    radial-gradient(760px 520px at 62% 30%,   rgba(255,255,255,0.55), transparent 66%),
+    #dceafc;
+  --n-rail-gradient:
+    radial-gradient(600px 400px at 20% 0%, rgba(255,240,205,0.45), transparent 60%),
+    #e8f1fd;
+  --n-cloud-1: rgba(255,255,255,0.85);
+  --n-cloud-2: rgba(255,252,240,0.72);
+  --n-cloud-3: rgba(255,255,255,0.68);
+  --n-cloud-4: rgba(226,240,255,0.70);
+
+  --n-on-surface:    #0f1b2d;
+  --n-on-surface-80: rgba(15,27,45,0.86);
+  --n-on-surface-70: rgba(15,27,45,0.76);
+  --n-on-surface-55: rgba(15,27,45,0.62);
+  --n-on-surface-45: rgba(15,27,45,0.54);
+  --n-on-surface-30: rgba(15,27,45,0.42);
+
+  --n-lift-2:  rgba(16,42,80,0.025);
+  --n-lift-4:  rgba(16,42,80,0.045);
+  --n-lift-6:  rgba(16,42,80,0.06);
+  --n-lift-7:  rgba(16,42,80,0.07);
+  --n-lift-10: rgba(16,42,80,0.11);
+  --n-lift-15: rgba(16,42,80,0.16);
+  --n-lift-20: rgba(16,42,80,0.22);
+
+  --n-nav-idle:      rgba(15,27,45,0.58);
+  --n-nav-active-bg: #12233d;
+  --n-nav-active-fg: #ffffff;
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #000000;
-  color: #fff;
+  background: var(--n-bg);
+  color: var(--n-text);
+  transition: background 0.25s ease, color 0.25s ease;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -20,8 +187,8 @@ body {
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #333; }
+::-webkit-scrollbar-thumb { background: var(--n-scrollbar); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--n-scrollbar-h); }
 
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }

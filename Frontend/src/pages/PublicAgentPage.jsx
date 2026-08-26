@@ -31,7 +31,7 @@ export default function PublicAgentPage() {
     <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 28px' }}>
       <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer' }}>
         <img src="/noctus_star.png" alt="Noctus" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: '#fff' }}>NOCTUS</span>
+        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--n-on-surface)' }}>NOCTUS</span>
       </div>
       <button onClick={() => navigate('/auth')}
         style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
@@ -56,7 +56,7 @@ export default function PublicAgentPage() {
     <div style={{ minHeight: '100vh', background: BG_GRADIENT, position: 'relative' }}>
       <NightSky /><Header />
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: 10 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>Agent not found</div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--n-on-surface)' }}>Agent not found</div>
         <div style={{ fontSize: 13, color: GT.sub }}>This link may be out of date.</div>
       </div>
     </div>
@@ -90,34 +90,34 @@ export default function PublicAgentPage() {
                 <AgentSvgIcon agentId={agent.id} category={agent.category} size={38} />
               </div>
               <div>
-                <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 3px', letterSpacing: '-0.02em', lineHeight: 1.1, color: '#fff' }}>{agent.title}</h1>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>by Noctus</div>
+                <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 3px', letterSpacing: '-0.02em', lineHeight: 1.1, color: 'var(--n-on-surface)' }}>{agent.title}</h1>
+                <div style={{ fontSize: 12, color: 'var(--n-on-surface-45)' }}>by Noctus</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* About */}
-        <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 10px', color: '#fff' }}>What it does</h2>
-        <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
+        <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 10px', color: 'var(--n-on-surface)' }}>What it does</h2>
+        <p style={{ fontSize: 13.5, color: 'var(--n-on-surface-55)', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
 
         {agent.idealFor && (
           <>
-            <h3 style={{ fontSize: 12, fontWeight: 700, margin: '0 0 6px', color: '#aaa' }}>Built for</h3>
+            <h3 style={{ fontSize: 12, fontWeight: 700, margin: '0 0 6px', color: 'var(--n-ink-3)' }}>Built for</h3>
             <p style={{ fontSize: 12, color: GT.sub, lineHeight: 1.6, margin: '0 0 24px' }}>{agent.idealFor}</p>
           </>
         )}
 
         {agent.requiredBindings?.length > 0 && (
           <>
-            <h3 style={{ fontSize: 12, fontWeight: 700, margin: '0 0 10px', color: '#aaa' }}>Required to run</h3>
+            <h3 style={{ fontSize: 12, fontWeight: 700, margin: '0 0 10px', color: 'var(--n-ink-3)' }}>Required to run</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 28 }}>
               {agent.requiredBindings.map(b => {
                 const def = INTEGRATION_DEFS[b];
                 return (
                   <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 13px 6px 6px', borderRadius: 20, background: GT.glass, border: `1px solid ${GT.glassLine}` }}>
                     <IntegrationIcon type={b} size={22} />
-                    <span style={{ fontSize: 11, color: '#aaa', fontWeight: 500 }}>{def?.label || b}</span>
+                    <span style={{ fontSize: 11, color: 'var(--n-ink-3)', fontWeight: 500 }}>{def?.label || b}</span>
                   </div>
                 );
               })}
@@ -128,7 +128,7 @@ export default function PublicAgentPage() {
         {/* Install CTA — the one action that actually needs an account */}
         <div style={{ padding: '22px 24px', borderRadius: 16, background: GT.glass, border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 3 }}>Want this running for your business?</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)', marginBottom: 3 }}>Want this running for your business?</div>
             <div style={{ fontSize: 12, color: GT.sub }}>Create a free account — installs in seconds, no card required.</div>
           </div>
           <button onClick={() => navigate('/auth')}

@@ -34,6 +34,18 @@ import NoctusSpinner from './components/NoctusSpinner.jsx';
 // dev, if someone hits the raw Vite port (5173) instead of the backend
 // (4000) that actually has the landing page. Bounce them to the real thing
 // instead of showing a blank/broken screen.
+// Mirrors the stored theme onto <html data-theme>, which is what every colour
+// token in index.css resolves against. Dark is the :root default, so the first
+// paint is correct even before this runs — no white flash on load.
+function ThemeSync() {
+  const theme = useStore(s => s.theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+  }, [theme]);
+  return null;
+}
+
 function RootRedirect() {
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -130,16 +142,17 @@ export default function App() {
     <ErrorBoundary
       message="Noctus hit an unexpected error and couldn't continue safely."
       fallback={(error, reset) => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 14, padding: 24, textAlign: 'center', background: '#050506', color: '#ccc', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>Something went wrong</div>
-          <div style={{ fontSize: 13, color: '#777', maxWidth: 420, lineHeight: 1.5 }}>Noctus hit an unexpected error. Reloading usually fixes it — your data is saved.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 14, padding: 24, textAlign: 'center', background: '#050506', color: 'var(--n-ink-2)', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--n-on-surface)' }}>Something went wrong</div>
+          <div style={{ fontSize: 13, color: 'var(--n-ink-5)', maxWidth: 420, lineHeight: 1.5 }}>Noctus hit an unexpected error. Reloading usually fixes it — your data is saved.</div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={reset} style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid #333', background: '#1a1a1a', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>Try again</button>
+            <button onClick={reset} style={{ padding: '9px 18px', borderRadius: 8, border: '1px solid #333', background: 'var(--n-border)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>Try again</button>
             <button onClick={() => window.location.reload()} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#5B8AFF', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 12 }}>Reload page</button>
           </div>
         </div>
       )}
     >
+      <ThemeSync />
     <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path="/auth" element={<AuthPage />} />

@@ -167,7 +167,7 @@ function PanZoomViewer({ workflow }) {
               <rect x={n.x} y={n.y} width={NW} height={NH} rx={7}
                 fill={NC[n.type] || '#0a0a10'} stroke={NB[n.type] || '#1a1a2a'} strokeWidth="1.5" />
               {/* Type label top-left */}
-              <text x={n.x + 9} y={n.y + 13} fontSize="7.5" fill={NT[n.type] || '#555'} fontFamily="system-ui,sans-serif" fontWeight="700" textTransform="uppercase">
+              <text x={n.x + 9} y={n.y + 13} fontSize="7.5" fill={NT[n.type] || 'var(--n-ink-6)'} fontFamily="system-ui,sans-serif" fontWeight="700" textTransform="uppercase">
                 {(n.type || '').toUpperCase()}
               </text>
               {/* Node label centered */}
@@ -188,9 +188,9 @@ function PanZoomViewer({ workflow }) {
           { icon: '⊙', fn: refit },
         ].map(b => (
           <button key={b.icon} onClick={b.fn}
-            style={{ width: 26, height: 26, borderRadius: 6, background: 'rgba(5,5,14,0.9)', border: '1px solid #151528', color: '#444', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 26, height: 26, borderRadius: 6, background: 'rgba(5,5,14,0.9)', border: '1px solid #151528', color: 'var(--n-ink-7)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             onMouseOver={e => { e.currentTarget.style.color='#fff'; e.currentTarget.style.borderColor='#2a2a3a'; }}
-            onMouseOut={e => { e.currentTarget.style.color='#444'; e.currentTarget.style.borderColor='#151528'; }}>
+            onMouseOut={e => { e.currentTarget.style.color='var(--n-ink-7)'; e.currentTarget.style.borderColor='#151528'; }}>
             {b.icon}
           </button>
         ))}
@@ -316,7 +316,7 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
           <div style={{ display: 'flex', gap: 10, padding: '16px 24px' }}>
             <button onClick={onClose}
               style={{ flex: 1, padding: '13px', borderRadius: 14, border: `1px solid ${GT.glassLine}`, background: 'transparent', color: GT.sub, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.1s' }}
-              onMouseOver={e => { e.currentTarget.style.background='rgba(255,255,255,0.06)'; e.currentTarget.style.color='#aaa'; }}
+              onMouseOver={e => { e.currentTarget.style.background='rgba(255,255,255,0.06)'; e.currentTarget.style.color='var(--n-ink-3)'; }}
               onMouseOut={e => { e.currentTarget.style.background='transparent'; e.currentTarget.style.color=GT.sub; }}>
               Cancel
             </button>
@@ -408,8 +408,8 @@ export default function MarketplaceAgentPage() {
           <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
           Discover
         </button>
-        <span style={{ color: '#1a1a1a', fontSize: 13 }}>›</span>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>{agent.title}</span>
+        <span style={{ color: 'var(--n-border)', fontSize: 13 }}>›</span>
+        <span style={{ fontSize: 12, color: 'var(--n-on-surface-30)' }}>{agent.title}</span>
         <button onClick={handleShare}
           style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, padding: '6px 14px', borderRadius: 8, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s, border-color 0.15s' }}
           onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
@@ -449,7 +449,7 @@ export default function MarketplaceAgentPage() {
                 </div>
                 <div>
                   <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 4px', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{agent.title}</h1>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>by Noctus · ★ {rating}</div>
+                  <div style={{ fontSize: 12, color: 'var(--n-on-surface-45)' }}>by Noctus · ★ {rating}</div>
                 </div>
               </div>
               <button onClick={() => setShowConfirm(true)} disabled={!!installing}
@@ -480,11 +480,11 @@ export default function MarketplaceAgentPage() {
         {/* ── About (readme-style) ──────────────────────────────────────── */}
         <div style={{ maxWidth: 760, padding: '40px 40px 0' }}>
           <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 12px', letterSpacing: '-0.02em' }}>What it does</h2>
-          <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.6)', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
+          <p style={{ fontSize: 13.5, color: 'var(--n-on-surface-55)', lineHeight: 1.75, margin: '0 0 24px' }}>{agent.description}</p>
 
           {agent.idealFor && (
             <>
-              <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 8px', color: '#aaa' }}>Built for</h3>
+              <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 8px', color: 'var(--n-ink-3)' }}>Built for</h3>
               <p style={{ fontSize: 13, color: GT.sub, lineHeight: 1.6, margin: '0 0 24px' }}>{agent.idealFor}</p>
             </>
           )}
@@ -498,16 +498,16 @@ export default function MarketplaceAgentPage() {
           {/* Required integrations */}
           {agent.requiredBindings?.length > 0 && (
             <>
-              <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 12px', color: '#aaa' }}>Required to run</h3>
+              <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 12px', color: 'var(--n-ink-3)' }}>Required to run</h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 32 }}>
                 {agent.requiredBindings.map(b => {
                   const def = INTEGRATION_DEFS[b];
                   const label = def?.label || BINDING_META[b]?.label || b;
-                  const color = def?.color || BINDING_META[b]?.color || '#555';
+                  const color = def?.color || BINDING_META[b]?.color || 'var(--n-ink-6)';
                   return (
                     <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 6px 6px', borderRadius: 20, background: `${color}14`, border: `1px solid ${color}22` }}>
                       <IntegrationIcon type={b} size={26} />
-                      <span style={{ fontSize: 11, color: '#aaa', fontWeight: 500 }}>{label}</span>
+                      <span style={{ fontSize: 11, color: 'var(--n-ink-3)', fontWeight: 500 }}>{label}</span>
                     </div>
                   );
                 })}
@@ -517,7 +517,7 @@ export default function MarketplaceAgentPage() {
 
           {/* Billing info */}
           <div style={{ padding: '20px 22px', borderRadius: 14, background: GT.glass, border: `1px solid ${GT.glassLine}`, marginBottom: 40 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 10px', color: '#aaa' }}>Pricing</h3>
+            <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 10px', color: 'var(--n-ink-3)' }}>Pricing</h3>
             <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>
               {agent.price > 0 ? `$${agent.price.toFixed(2)}` : 'Free'}
               {agent.price > 0 && <span style={{ fontSize: 13, fontWeight: 400, color: GT.sub }}> per execution</span>}
@@ -544,7 +544,7 @@ export default function MarketplaceAgentPage() {
           {/* Node type legend */}
           <div style={{ display: 'flex', gap: 20, justifyContent: 'center', marginTop: 12 }}>
             {[['#7c3aed','Trigger'],['#4f46e5','AI'],['#d97706','Condition'],['#059669','Action']].map(([c,l]) => (
-              <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>
+              <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--n-on-surface-30)' }}>
                 <div style={{ width: 8, height: 8, borderRadius: 2, background: c }} />
                 {l}
               </div>

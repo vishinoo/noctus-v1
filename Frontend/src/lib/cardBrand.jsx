@@ -22,14 +22,14 @@ export function CardBrandMark({ brand, size = 22 }) {
   if (brand === 'amex' || brand === 'american_express') {
     return (
       <div style={{ width: w, height: h, borderRadius: 4, background: '#2E77BC', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ fontSize: h * 0.4, fontWeight: 800, color: '#fff', letterSpacing: '0.02em' }}>AMEX</span>
+        <span style={{ fontSize: h * 0.4, fontWeight: 800, color: 'var(--n-on-surface)', letterSpacing: '0.02em' }}>AMEX</span>
       </div>
     );
   }
   if (brand === 'discover') {
     return (
       <div style={{ width: w, height: h, borderRadius: 4, background: '#f47216', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ fontSize: h * 0.32, fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>DISC</span>
+        <span style={{ fontSize: h * 0.32, fontWeight: 800, color: 'var(--n-on-surface)', letterSpacing: '-0.01em' }}>DISC</span>
       </div>
     );
   }

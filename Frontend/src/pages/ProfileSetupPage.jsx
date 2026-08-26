@@ -75,10 +75,10 @@ export default function ProfileSetupPage() {
 
         <img src="/noctusg_logo2.png" style={{ width: 44, height: 44, objectFit: 'contain', marginBottom: 28 }} alt="Noctus" />
 
-        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff', margin: '0 0 6px' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--n-on-surface)', margin: '0 0 6px' }}>
           {isEdit ? 'Edit your profile' : 'Set up your profile'}
         </h1>
-        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginBottom: 32, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', marginBottom: 32, lineHeight: 1.6 }}>
           {isEdit ? 'Update your name or photo.' : "You're in. Add your name and a photo."}
         </p>
 
@@ -90,7 +90,7 @@ export default function ProfileSetupPage() {
           onDrop={e => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files[0]); }}
           style={{
             width: 96, height: 96, borderRadius: '50%', cursor: 'pointer', marginBottom: 12,
-            background: avatar ? 'transparent' : '#111',
+            background: avatar ? 'transparent' : 'var(--n-card2)',
             border: `2px dashed ${dragging ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.15)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
             transition: 'border-color 0.15s', position: 'relative',
@@ -134,7 +134,7 @@ export default function ProfileSetupPage() {
           autoFocus
           style={{
             width: '100%', padding: '13px 15px', borderRadius: 10, boxSizing: 'border-box',
-            background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+            background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-10)',
             color: '#fff', fontSize: 15, fontFamily: 'inherit', outline: 'none',
             marginBottom: 10, transition: 'border-color 0.15s',
           }}
@@ -148,7 +148,7 @@ export default function ProfileSetupPage() {
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             width: '100%', padding: '14px 20px', borderRadius: 10,
-            background: saving || !name.trim() ? 'rgba(255,255,255,0.08)' : '#fff',
+            background: saving || !name.trim() ? 'var(--n-tint-8)' : '#fff',
             color: saving || !name.trim() ? 'rgba(255,255,255,0.25)' : '#000',
             border: 'none', fontSize: 14, fontWeight: 700,
             cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit',
@@ -181,6 +181,6 @@ export default function ProfileSetupPage() {
 
 function Spinner() {
   return (
-    <div style={{ width: 14, height: 14, border: '2px solid rgba(0,0,0,0.2)', borderTopColor: '#555', borderRadius: '50%', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />
+    <div style={{ width: 14, height: 14, border: '2px solid rgba(0,0,0,0.2)', borderTopColor: 'var(--n-ink-6)', borderRadius: '50%', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />
   );
 }

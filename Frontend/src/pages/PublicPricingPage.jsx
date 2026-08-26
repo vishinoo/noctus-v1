@@ -51,7 +51,7 @@ export default function PublicPricingPage() {
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 28px' }}>
         <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer' }}>
           <img src="/noctus_star.png" alt="Noctus" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: '#fff' }}>NOCTUS</span>
+          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--n-on-surface)' }}>NOCTUS</span>
         </div>
         <button onClick={() => navigate('/auth')}
           style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
@@ -63,7 +63,7 @@ export default function PublicPricingPage() {
 
       {/* Content */}
       <div style={{ position: 'relative', zIndex: 1, maxWidth: 1080, margin: '0 auto', padding: '48px 24px 100px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: 'clamp(32px,4.4vw,48px)', fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 12px', color: '#fff' }}>
+        <h1 style={{ fontSize: 'clamp(32px,4.4vw,48px)', fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 12px', color: 'var(--n-on-surface)' }}>
           Simple, usage-based pricing
         </h1>
         <p style={{ fontSize: 15, color: T.sub, lineHeight: 1.6, margin: '0 auto 48px', maxWidth: 480 }}>
@@ -87,7 +87,7 @@ export default function PublicPricingPage() {
               <div style={{ fontSize: 15, fontWeight: 700, color: plan.accent, marginBottom: 3 }}>{plan.label}</div>
               <div style={{ fontSize: 11, color: T.sub, marginBottom: 16, lineHeight: 1.4 }}>{plan.tagline}</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 20 }}>
-                <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', color: '#fff' }}>${plan.price}</span>
+                <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--n-on-surface)' }}>${plan.price}</span>
                 {plan.price > 0 && <span style={{ fontSize: 12, color: T.sub }}>/mo + usage</span>}
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 22 }}>

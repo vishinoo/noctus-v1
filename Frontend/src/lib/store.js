@@ -31,6 +31,12 @@ export const useStore = create(
       setBuiltinAgents:     (agents) => set({ builtinAgents: agents }),
 
       // UI
+      // 'dark' | 'light'. Applied to <html data-theme> by an effect in App,
+      // which is what every colour token resolves against.
+      theme: 'dark',
+      setTheme: (t) => set({ theme: t === 'light' ? 'light' : 'dark' }),
+      toggleTheme: () => set(s => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
+
       sidebarOpen: true,
       activeTab:   'discover',
       setActiveTab: (tab) => set({ activeTab: tab }),
@@ -87,6 +93,7 @@ export const useStore = create(
       partialize: (state) => ({
         demoMode: state.demoMode,
         indyMessages: state.indyMessages,
+        theme: state.theme,
       }),
     }
   )

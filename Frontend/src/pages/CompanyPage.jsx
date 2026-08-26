@@ -45,8 +45,8 @@ function Field({ field, value, onChange }) {
           placeholder={field.placeholder}
           rows={3}
           style={{ ...inputStyle, resize: 'vertical', minHeight: 72, lineHeight: 1.5 }}
-          onFocus={e => e.target.style.borderColor = '#333'}
-          onBlur={e => e.target.style.borderColor = '#1a1a1a'}
+          onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
+          onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
         />
       ) : (
         <input
@@ -55,8 +55,8 @@ function Field({ field, value, onChange }) {
           onChange={e => onChange(field.key, e.target.value)}
           placeholder={field.placeholder}
           style={inputStyle}
-          onFocus={e => e.target.style.borderColor = '#333'}
-          onBlur={e => e.target.style.borderColor = '#1a1a1a'}
+          onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
+          onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
         />
       )}
     </div>
@@ -74,11 +74,11 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
           flex: 2, background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
           padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
         }}
-        onFocus={e => e.target.style.borderColor = '#333'}
-        onBlur={e => e.target.style.borderColor = '#1a1a1a'}
+        onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
+        onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
       />
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}>
-        <span style={{ fontSize: 12, color: '#444' }}>$</span>
+        <span style={{ fontSize: 12, color: 'var(--n-ink-7)' }}>$</span>
         <input
           value={service.avgPrice || ''}
           onChange={e => onChange(idx, 'avgPrice', e.target.value)}
@@ -88,13 +88,13 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
             width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
             padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
           }}
-          onFocus={e => e.target.style.borderColor = '#333'}
-          onBlur={e => e.target.style.borderColor = '#1a1a1a'}
+          onFocus={e => e.target.style.borderColor = 'var(--n-ink-7)'}
+          onBlur={e => e.target.style.borderColor = 'var(--n-border)'}
         />
       </div>
       <button onClick={() => onRemove(idx)} style={{
         width: 28, height: 28, borderRadius: 6, background: 'transparent', border: '1px solid #1a1a1a',
-        color: '#444', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: 'var(--n-ink-7)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>×</button>
     </div>
   );
@@ -155,7 +155,7 @@ export default function CompanyPage() {
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: BG_GRADIENT, color: GT.sub }}>
-      <div style={{ width: 14, height: 14, border: '1.5px solid #222', borderTopColor: '#444', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ width: 14, height: 14, border: '1.5px solid #222', borderTopColor: 'var(--n-ink-7)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
@@ -174,7 +174,7 @@ export default function CompanyPage() {
 
           {/* Completeness bar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: 1, height: 4, background: '#111', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ flex: 1, height: 4, background: 'var(--n-card2)', borderRadius: 4, overflow: 'hidden' }}>
               <div style={{ width: `${completeness}%`, height: '100%', background: completeness < 60 ? '#a07800' : '#3d9e3d', borderRadius: 4, transition: 'width 0.4s' }} />
             </div>
             <span style={{ fontSize: 11, color: completeness < 60 ? '#a07800' : '#3d9e3d', fontWeight: 600, minWidth: 36 }}>{completeness}%</span>
@@ -207,11 +207,11 @@ export default function CompanyPage() {
             </div>
             <button type="button" onClick={addService} style={{
               padding: '8px 14px', borderRadius: 8, background: 'transparent',
-              border: '1px dashed #222', color: '#444', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
+              border: '1px dashed #222', color: 'var(--n-ink-7)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
               transition: 'border-color 0.15s, color 0.15s',
             }}
-              onMouseOver={e => { e.currentTarget.style.borderColor = '#444'; e.currentTarget.style.color = '#888'; }}
-              onMouseOut={e => { e.currentTarget.style.borderColor = '#222'; e.currentTarget.style.color = '#444'; }}
+              onMouseOver={e => { e.currentTarget.style.borderColor = 'var(--n-ink-7)'; e.currentTarget.style.color = 'var(--n-ink-4)'; }}
+              onMouseOut={e => { e.currentTarget.style.borderColor = 'var(--n-line)'; e.currentTarget.style.color = 'var(--n-ink-7)'; }}
             >
               + Add service
             </button>
@@ -223,7 +223,7 @@ export default function CompanyPage() {
             disabled={saving}
             style={{
               width: '100%', padding: '12px 0', borderRadius: 8, fontWeight: 600, fontSize: 14,
-              background: saving ? '#111' : '#fff', color: saving ? '#444' : '#000',
+              background: saving ? 'var(--n-card2)' : '#fff', color: saving ? 'var(--n-ink-7)' : '#000',
               border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
               transition: 'background 0.15s, color 0.15s', fontFamily: 'inherit',
             }}

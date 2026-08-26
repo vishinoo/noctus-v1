@@ -144,7 +144,7 @@ export default function MyAgentsPage() {
           </div>
         </div>
         <button onClick={() => navigate('/discover')}
-          style={{ background: '#fff', color: '#111', border: 'none', borderRadius: 20, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s' }}
+          style={{ background: '#fff', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s' }}
           onMouseOver={e => e.currentTarget.style.background = '#e8e8e8'} onMouseOut={e => e.currentTarget.style.background = '#fff'}>
           + Add More
         </button>
@@ -168,7 +168,7 @@ export default function MyAgentsPage() {
               <div style={{ fontSize: 12, color: GT.sub, marginTop: 4 }}>Add sparks or individual agents from the marketplace</div>
             </div>
             <button onClick={() => navigate('/discover')}
-              style={{ background: '#fff', color: '#111', border: 'none', borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+              style={{ background: '#fff', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
               Browse Marketplace
             </button>
           </div>
@@ -218,18 +218,18 @@ export default function MyAgentsPage() {
                           <div style={{
                             width: 34, height: 34, borderRadius: 10, flexShrink: 0,
                             background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
-                            border: '1px solid rgba(255,255,255,0.12)',
+                            border: '1px solid var(--n-lift-10)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: 'rgba(255,255,255,0.9)',
                           }}>
                             <AgentSvgIcon agentId={sId} category={displayInfo.category} size={16} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-surface)', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
                               {displayInfo.title}
                             </div>
                             {meta?.outcome && (
-                              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', marginTop: 3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <div style={{ fontSize: 10, color: 'var(--n-on-surface-55)', marginTop: 3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {meta.outcome.split('.')[0]}
                               </div>
                             )}
@@ -254,7 +254,7 @@ export default function MyAgentsPage() {
                             {openMenu === sId && (
                               <div onClick={e => e.stopPropagation()} style={{
                                 position: 'absolute', top: 30, right: 0, zIndex: 100,
-                                background: '#111', border: '1px solid #222', borderRadius: 10,
+                                background: 'var(--n-card2)', border: '1px solid #222', borderRadius: 10,
                                 padding: '4px', minWidth: 148,
                                 boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
                               }}>
@@ -281,13 +281,13 @@ export default function MyAgentsPage() {
                         </div>
 
                         {/* Row 2: stats */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, paddingTop: 9, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                          <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.45)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--n-lift-10)' }}>
+                          <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-45)', display: 'flex', alignItems: 'center', gap: 4 }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                             {totalRuns.toLocaleString()} run{totalRuns !== 1 ? 's' : ''}
                           </span>
                           {lastRun ? (
-                            <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-30)', display: 'flex', alignItems: 'center', gap: 4 }}>
                               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
                               Last active {formatRelative(lastRun)}
                             </span>
@@ -297,7 +297,7 @@ export default function MyAgentsPage() {
                           <span style={{ fontSize: 9.5, color: activeN === members.length ? '#4ade80' : 'rgba(255,255,255,0.35)', background: 'rgba(0,0,0,0.28)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
                             {activeN}/{members.length} active
                           </span>
-                          <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+                          <span style={{ fontSize: 9.5, color: 'var(--n-on-surface-30)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             {members.length} worker{members.length !== 1 ? 's' : ''}
                           </span>
@@ -309,7 +309,7 @@ export default function MyAgentsPage() {
                   {/* Agent grid inside group */}
                   <div style={{
                     display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '1px',
-                    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.06)',
+                    background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-6)',
                     borderTop: 'none', borderRadius: '0 0 12px 12px', overflow: 'hidden',
                   }}>
                     {members.map(agent => (

@@ -28,8 +28,8 @@ function StepRow({ step, idx }) {
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid #111' }}>
       <div style={{
-        width: 24, height: 24, borderRadius: '50%', background: step.agentId ? '#0a1a0a' : '#111',
-        border: `1px solid ${step.agentId ? '#2a4a2a' : '#222'}`,
+        width: 24, height: 24, borderRadius: '50%', background: step.agentId ? '#0a1a0a' : 'var(--n-card2)',
+        border: `1px solid ${step.agentId ? '#2a4a2a' : 'var(--n-line)'}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 10, fontWeight: 700, color: step.agentId ? '#4a9e4a' : GT.sub, flexShrink: 0,
       }}>
@@ -37,7 +37,7 @@ function StepRow({ step, idx }) {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#fff' }}>{step.title || step.agentTitle}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--n-on-surface)' }}>{step.title || step.agentTitle}</span>
           {step.automated && (
             <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 4, background: '#0a1a0a', color: '#3d9e3d', border: '1px solid #1a3a1a', fontWeight: 700 }}>AUTO</span>
           )}
@@ -56,16 +56,16 @@ function PlanCard({ plan }) {
   return (
     <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', marginTop: 12 }}>
       <div style={{ padding: '16px 20px', borderBottom: '1px solid #111' }}>
-        <p style={{ margin: '0 0 8px', fontSize: 13, color: '#aaa', lineHeight: 1.5 }}>{plan.objectiveSummary}</p>
+        <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--n-ink-3)', lineHeight: 1.5 }}>{plan.objectiveSummary}</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {plan.category && (
-            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: '#111', color: '#666', border: '1px solid #222' }}>{plan.category}</span>
+            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'var(--n-card2)', color: 'var(--n-ink-5)', border: '1px solid #222' }}>{plan.category}</span>
           )}
           {plan.estimatedTime && (
-            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: '#111', color: '#666', border: '1px solid #222' }}>⏱ {plan.estimatedTime}</span>
+            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'var(--n-card2)', color: 'var(--n-ink-5)', border: '1px solid #222' }}>⏱ {plan.estimatedTime}</span>
           )}
           {plan.agentIds?.length > 0 && (
-            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: '#111', color: '#666', border: '1px solid #222' }}>{plan.agentIds.length} agents</span>
+            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'var(--n-card2)', color: 'var(--n-ink-5)', border: '1px solid #222' }}>{plan.agentIds.length} agents</span>
           )}
         </div>
       </div>
@@ -83,7 +83,7 @@ function PlanCard({ plan }) {
       {plan.successMetric && (
         <div style={{ padding: '12px 20px', borderTop: '1px solid #111' }}>
           <span style={{ fontSize: 10, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Success metric </span>
-          <span style={{ fontSize: 11, color: '#888' }}>{plan.successMetric}</span>
+          <span style={{ fontSize: 11, color: 'var(--n-ink-4)' }}>{plan.successMetric}</span>
         </div>
       )}
     </div>
@@ -134,7 +134,7 @@ function GoalItem({ goal, onActivate }) {
               disabled={activating}
               style={{
                 marginTop: 12, width: '100%', padding: '11px 0', borderRadius: 8,
-                background: activating ? 'rgba(255,255,255,0.08)' : '#fff', color: activating ? GT.sub : '#000',
+                background: activating ? 'var(--n-tint-8)' : '#fff', color: activating ? GT.sub : '#000',
                 border: 'none', fontSize: 13, fontWeight: 600, cursor: activating ? 'not-allowed' : 'pointer',
                 transition: 'background 0.15s, color 0.15s',
               }}
@@ -254,7 +254,7 @@ export default function GoalsPage() {
                     background: 'transparent', border: `1px solid ${GT.glassLine}`, color: GT.sub,
                     cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, color 0.15s',
                   }}
-                    onMouseOver={e => { e.currentTarget.style.borderColor = GT.glassLineHover; e.currentTarget.style.color = '#ccc'; }}
+                    onMouseOver={e => { e.currentTarget.style.borderColor = GT.glassLineHover; e.currentTarget.style.color = 'var(--n-ink-2)'; }}
                     onMouseOut={e => { e.currentTarget.style.borderColor = GT.glassLine; e.currentTarget.style.color = GT.sub; }}
                   >
                     {s.split(' ').slice(0, 5).join(' ')}…
@@ -266,7 +266,7 @@ export default function GoalsPage() {
                 disabled={loading || !objective.trim()}
                 style={{
                   padding: '8px 16px', borderRadius: 8, fontWeight: 600, fontSize: 12,
-                  background: loading || !objective.trim() ? 'rgba(255,255,255,0.08)' : '#fff',
+                  background: loading || !objective.trim() ? 'var(--n-tint-8)' : '#fff',
                   color: loading || !objective.trim() ? GT.sub : '#000',
                   border: 'none', cursor: loading || !objective.trim() ? 'not-allowed' : 'pointer',
                   transition: 'background 0.15s, color 0.15s', fontFamily: 'inherit',

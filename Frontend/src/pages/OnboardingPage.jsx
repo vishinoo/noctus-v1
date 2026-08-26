@@ -14,7 +14,7 @@ function ToolIconBox({ iconType, size = 30 }) {
   const s = Math.round(size * 0.54);
   if (iconType === 'notion') {
     return (
-      <div style={{ width: size, height: size, borderRadius: r, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px rgba(255,255,255,0.15)' }}>
+      <div style={{ width: size, height: size, borderRadius: r, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px var(--n-lift-15)' }}>
         <svg width={s} height={s} viewBox="0 0 24 24" fill="black">
           <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.934z"/>
         </svg>
@@ -103,8 +103,8 @@ function BuildingScreen() {
           <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 8 }} />
         </div>
 
-        <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: '#fff', margin: '0 0 8px' }}>Hiring your team</h2>
-        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: '0 0 32px' }}>Building your AI workers — they start immediately</p>
+        <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--n-on-surface)', margin: '0 0 8px' }}>Hiring your team</h2>
+        <p style={{ fontSize: 13, color: 'var(--n-on-surface-45)', margin: '0 0 32px' }}>Building your AI workers — they start immediately</p>
 
         <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
           {BRAIN_PHASES.map((p, i) => (
@@ -121,12 +121,12 @@ function BuildingScreen() {
                   ? <div style={{ width: 6, height: 6, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.7)', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite' }} />
                   : null}
               </div>
-              <span style={{ fontSize: 12, color: phases[i] === 'active' ? '#fff' : phases[i] === 'done' ? 'rgba(255,255,255,0.5)' : '#2a2a2a', transition: 'color 0.3s' }}>{p.msg}</span>
+              <span style={{ fontSize: 12, color: phases[i] === 'active' ? '#fff' : phases[i] === 'done' ? 'rgba(255,255,255,0.5)' : 'var(--n-line-2)', transition: 'color 0.3s' }}>{p.msg}</span>
             </div>
           ))}
         </div>
 
-        <div style={{ height: 3, background: '#111', borderRadius: 4, overflow: 'hidden' }}>
+        <div style={{ height: 3, background: 'var(--n-card2)', borderRadius: 4, overflow: 'hidden' }}>
           <div style={{ height: '100%', background: '#fff', borderRadius: 4, width: `${progress}%`, transition: 'width 0.8s ease' }} />
         </div>
       </div>
@@ -173,7 +173,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
         </div>
         {/* Title overlay */}
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '6px 12px 9px', background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{spark.title}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)', lineHeight: 1.2 }}>{spark.title}</div>
         </div>
         {/* Selected check */}
         {selected && (
@@ -190,7 +190,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1.5, opacity: 0.9 }}>
               <path d="M13 2L3 14h9l-2 8L21 10h-9z" />
             </svg>
-            <p style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: '#fff', lineHeight: 1.45 }}>{spark.outcome}</p>
+            <p style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: 'var(--n-on-surface)', lineHeight: 1.45 }}>{spark.outcome}</p>
           </div>
         </div>
       )}
@@ -209,13 +209,13 @@ function SparkStyleCard({ spark, selected, onClick }) {
 
       {/* Description */}
       <div style={{ padding: '12px 14px 10px' }}>
-        <p style={{ margin: '0 0 9px', fontSize: 12, color: 'rgba(255,255,255,0.35)', lineHeight: 1.55, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        <p style={{ margin: '0 0 9px', fontSize: 12, color: 'var(--n-on-surface-30)', lineHeight: 1.55, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {spark.description}
         </p>
         {chips.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
             {chips.map((chip, i) => (
-              <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.32)' }}>
+              <span key={i} style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--n-lift-4)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.32)' }}>
                 {chip}
               </span>
             ))}
@@ -236,7 +236,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
                 <div style={{ width: 20, height: 20, borderRadius: 5, background: agTh.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <AgentSvgIcon category={agent.category} size={10} color="#fff" />
                 </div>
-                <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.5)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{agent.title}</span>
+                <span style={{ fontSize: 11.5, color: 'var(--n-on-surface-55)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{agent.title}</span>
                 {agent.timeSaved && (
                   <span style={{ fontSize: 10, color: 'rgba(76,217,122,0.6)', flexShrink: 0, whiteSpace: 'nowrap' }}>saves {agent.timeSaved}</span>
                 )}
@@ -367,18 +367,18 @@ export default function OnboardingPage() {
         {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 22, height: 22, objectFit: 'contain', borderRadius: 5, flexShrink: 0 }} />
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'rgba(255,255,255,0.4)' }}>NOCTUS</span>
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--n-on-surface-45)' }}>NOCTUS</span>
         </div>
 
         {/* Content */}
         <div>
           {step === 0 && (
             <>
-              <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', marginBottom: 16, color: '#fff' }}>
+              <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', marginBottom: 16, color: 'var(--n-on-surface)' }}>
                 Tell us what you're building —<br />
-                <span style={{ color: 'rgba(255,255,255,0.5)' }}>we handle the rest.</span>
+                <span style={{ color: 'var(--n-on-surface-55)' }}>we handle the rest.</span>
               </div>
-              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.7, marginBottom: 28 }}>
+              <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', lineHeight: 1.7, marginBottom: 28 }}>
                 Describe your business and we build a full AI team that runs it. Workers get assigned automatically — leads, customers, ops, all handled.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -388,10 +388,10 @@ export default function OnboardingPage() {
                   { title: 'Activate and walk away', sub: 'One click deploys your whole team — they run automatically from day one', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-2 8L21 10h-9z"/></svg> },
                 ].map(({ icon, title, sub }) => (
                   <div key={title} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ width: 30, height: 30, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'rgba(255,255,255,0.6)' }}>{icon}</div>
+                    <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--n-tint-5)', border: '1px solid var(--n-lift-7)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'rgba(255,255,255,0.6)' }}>{icon}</div>
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.8)', marginBottom: 2 }}>{title}</div>
-                      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.28)', lineHeight: 1.4 }}>{sub}</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface-80)', marginBottom: 2 }}>{title}</div>
+                      <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', lineHeight: 1.4 }}>{sub}</div>
                     </div>
                   </div>
                 ))}
@@ -404,7 +404,7 @@ export default function OnboardingPage() {
               {brain.company?.name && (
                 <div style={{ marginBottom: 10 }}>
                   <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.2)' }}>Team built for</span>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', marginTop: 4 }}>{brain.company.name}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--n-on-surface)', marginTop: 4 }}>{brain.company.name}</div>
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
@@ -414,8 +414,8 @@ export default function OnboardingPage() {
                 {brain.company?.avgJobValue  && <InfoRow label="Avg job value" value={`$${brain.company.avgJobValue}`} />}
               </div>
               {brain.insight && (
-                <div style={{ marginTop: 20, padding: '12px 14px', background: 'rgba(255,255,255,0.04)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <p style={{ margin: 0, fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5, fontStyle: 'italic' }}>"{brain.insight}"</p>
+                <div style={{ marginTop: 20, padding: '12px 14px', background: 'var(--n-lift-4)', borderRadius: 10, border: '1px solid var(--n-lift-7)' }}>
+                  <p style={{ margin: 0, fontSize: 11, color: 'var(--n-on-surface-55)', lineHeight: 1.5, fontStyle: 'italic' }}>"{brain.insight}"</p>
                 </div>
               )}
               {brain.initialGoal && (
@@ -429,8 +429,8 @@ export default function OnboardingPage() {
 
           {step === 2 && (
             <>
-              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', marginBottom: 12, color: '#fff' }}>Almost there.</div>
-              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.7, marginBottom: 20 }}>
+              <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em', marginBottom: 12, color: 'var(--n-on-surface)' }}>Almost there.</div>
+              <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', lineHeight: 1.7, marginBottom: 20 }}>
                 Connect the tools your business already uses — Noctus will plug into them so your agents can take real action.
               </p>
               <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.18)', lineHeight: 1.7 }}>
@@ -445,7 +445,7 @@ export default function OnboardingPage() {
           {[0, 1, 2].map(i => (
             <div key={i} style={{
               height: 3, borderRadius: 2, transition: 'all 0.3s',
-              background: i === step ? '#fff' : i < step ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)',
+              background: i === step ? '#fff' : i < step ? 'rgba(255,255,255,0.25)' : 'var(--n-tint-8)',
               width: i === step ? 20 : 8,
             }} />
           ))}
@@ -460,35 +460,35 @@ export default function OnboardingPage() {
             {/* ── STEP 0: Describe your business ── */}
             {step === 0 && (
               <div className="step-enter">
-                <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 8, color: '#fff' }}>Tell me about your business</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 24 }}>
+                <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 8, color: 'var(--n-on-surface)' }}>Tell me about your business</h1>
+                <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', lineHeight: 1.6, marginBottom: 24 }}>
                   Describe what you do, where you operate, your services, and your current challenges. The more detail, the better your AI team will be.
                 </p>
 
                 {/* Personal info */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your first name *</label>
+                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'var(--n-on-surface-30)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your first name *</label>
                     <input
                       type="text"
                       placeholder="Alex"
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
-                      onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
+                      onBlur={e => e.target.style.borderColor='var(--n-tint-8)'}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your role</label>
+                    <label style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'var(--n-on-surface-30)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 5 }}>Your role</label>
                     <input
                       type="text"
                       placeholder="Owner, CEO, Manager…"
                       value={role}
                       onChange={e => setRole(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
-                      onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
+                      onBlur={e => e.target.style.borderColor='var(--n-tint-8)'}
                     />
                   </div>
                 </div>
@@ -500,13 +500,13 @@ export default function OnboardingPage() {
                   placeholder="e.g. I want to start a plumbing company in Austin. Just me to start, doing drain clearing and water heater installs. I need my first 20 customers and a way to handle leads without missing calls."
                   style={{
                     width: '100%', boxSizing: 'border-box', minHeight: 140, marginBottom: 16,
-                    background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'var(--n-tint-5)', backdropFilter: 'blur(8px)', border: '1px solid var(--n-lift-10)',
                     borderRadius: 14, padding: '16px', color: '#fff', fontSize: 13,
                     fontFamily: 'inherit', outline: 'none', resize: 'none', lineHeight: 1.7,
                     transition: 'border-color 0.2s',
                   }}
                   onFocus={e => { e.target.style.borderColor = 'rgba(255,255,255,0.3)'; }}
-                  onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.08)'; }}
+                  onBlur={e => { e.target.style.borderColor = 'var(--n-tint-8)'; }}
                   onKeyDown={e => { if (e.key === 'Enter' && e.metaKey) handleBuildBrain(); }}
                 />
 
@@ -516,7 +516,7 @@ export default function OnboardingPage() {
                     {EXAMPLES.map((ex, i) => (
                       <button key={i} onClick={() => setDescription(ex)} style={{
                         padding: '8px 12px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-                        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+                        background: 'var(--n-lift-2)', border: '1px solid var(--n-lift-6)',
                         color: 'rgba(255,255,255,0.38)', fontSize: 11, lineHeight: 1.4, transition: 'all 0.15s',
                         display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                       }}
@@ -542,8 +542,8 @@ export default function OnboardingPage() {
             {/* ── STEP 1: Meet your sparks ── */}
             {step === 1 && (
               <div className="step-enter">
-                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 6, color: '#fff' }}>Here's what changes</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 20 }}>
+                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 6, color: 'var(--n-on-surface)' }}>Here's what changes</h1>
+                <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', lineHeight: 1.6, marginBottom: 20 }}>
                   {sparks.length} bundle{sparks.length !== 1 ? 's' : ''} picked for your business — each one is a concrete result, not just a list of agents. Deselect anything that doesn't fit.
                 </p>
 
@@ -576,16 +576,16 @@ export default function OnboardingPage() {
             {/* ── STEP 2: Connect tools ── */}
             {step === 2 && (
               <div className="step-enter">
-                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 8, color: '#fff' }}>Connect your tools</h1>
-                <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, marginBottom: 24 }}>Which tools does your business use? We'll guide you to connect them right after.</p>
+                <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 8, color: 'var(--n-on-surface)' }}>Connect your tools</h1>
+                <p style={{ fontSize: 13, color: 'var(--n-on-surface-30)', lineHeight: 1.6, marginBottom: 24 }}>Which tools does your business use? We'll guide you to connect them right after.</p>
 
                 <div style={{ marginBottom: 20 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', marginBottom: 10 }}>Free to connect</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--n-on-surface-45)', marginBottom: 10 }}>Free to connect</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6 }}>
                     {INTEGRATIONS.filter(i => i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'var(--n-tint-5)' : 'var(--n-lift-2)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: sel ? '#fff' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
@@ -603,10 +603,10 @@ export default function OnboardingPage() {
                     {INTEGRATIONS.filter(i => !i.free).map((int, i) => {
                       const sel = selectedTools.has(int.id);
                       return (
-                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)' }}>
+                        <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${(7 + i) * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'var(--n-tint-5)' : 'var(--n-lift-2)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
+                            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--n-on-surface-55)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
                           </div>
                           {sel && <div style={{ width: 13, height: 13, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg></div>}
                         </button>
@@ -637,9 +637,9 @@ export default function OnboardingPage() {
         .tool-tile  { display:flex; align-items:center; gap:8px; padding:10px 11px; border-radius:10px; cursor:pointer; font-family:inherit; transition:all 0.2s; animation:tileIn 0.3s cubic-bezier(0.16,1,0.3,1) both; }
         .cta-btn    { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px 20px; border-radius:12px; border:none; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; color:#000; background:#fff; transition:opacity 0.2s,transform 0.15s; }
         .cta-btn:hover:not(:disabled) { transform:translateY(-1px); opacity:0.92; }
-        .back-btn   { padding:13px 18px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:rgba(255,255,255,0.45); cursor:pointer; font-family:inherit; font-size:13px; font-weight:500; transition:all 0.15s; white-space:nowrap; }
+        .back-btn   { padding:13px 18px; border-radius:12px; border:1px solid var(--n-lift-10); background:var(--n-lift-4); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:rgba(255,255,255,0.45); cursor:pointer; font-family:inherit; font-size:13px; font-weight:500; transition:all 0.15s; white-space:nowrap; }
         .back-btn:hover { border-color:rgba(255,255,255,0.2); color:rgba(255,255,255,0.8); }
-        ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); border-radius:2px; }
+        ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--n-lift-7); border-radius:2px; }
       `}</style>
     </div>
   );
@@ -649,7 +649,7 @@ function InfoRow({ label, value }) {
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
       <span style={{ fontSize: 10, fontWeight: 600, color: 'rgba(255,255,255,0.2)', textTransform: 'uppercase', letterSpacing: '0.05em', paddingTop: 1, minWidth: 80, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.4 }}>{value}</span>
+      <span style={{ fontSize: 11, color: 'var(--n-on-surface-55)', lineHeight: 1.4 }}>{value}</span>
     </div>
   );
 }

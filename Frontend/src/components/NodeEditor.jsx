@@ -62,8 +62,8 @@ const INTEGRATIONS = {
   scrape:       { label: 'Web Scraper',     color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M11 20A7 7 0 1111 6a7 7 0 000 14z','M21 21l-4.35-4.35'] },
   escalate:     { label: 'Human Agent',     color: '#EC4899', icon: null,                  bindingKey: null,      svgPaths: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2','M9 11a4 4 0 100-8 4 4 0 000 8z'] },
   generate_media: { label: 'Generate Media', color: '#d1fe17', icon: '/higgsfield.svg',     bindingKey: 'higgsfield', svgPaths: ['M3 4h18v14H3z','M3 14.5l4.5-4a2 2 0 012.7 0L15 15'] },
-  wait:         { label: 'Delay',           color: '#888',    icon: null,                  bindingKey: null,      svgPaths: ['M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z','M12 6v6l4 2'] },
-  generic:      { label: 'Internal',        color: '#555',    icon: null,                  bindingKey: null,      svgPaths: ['M12 20h9','M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z'] },
+  wait:         { label: 'Delay',           color: 'var(--n-ink-4)',    icon: null,                  bindingKey: null,      svgPaths: ['M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z','M12 6v6l4 2'] },
+  generic:      { label: 'Internal',        color: 'var(--n-ink-6)',    icon: null,                  bindingKey: null,      svgPaths: ['M12 20h9','M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z'] },
   voice_call:   { label: 'Voice (Telnyx)', color: '#00B4D8', icon: null,                  bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
   hubspot_deal: { label: 'HubSpot Deal',   color: '#FF7A59', icon: '/hubspot.svg',         bindingKey: 'crm',     svgPaths: null },
   create_invoice:{ label: 'QuickBooks',    color: '#2CA01C', icon: null,                  bindingKey: 'accounting', svgPaths: ['M12 1v22M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6'] },
@@ -220,7 +220,7 @@ const CUSTOM_PILL_PALETTE = [
 
 function pillColor(text) {
   const t = (text || '').toLowerCase().trim();
-  if (!t) return { bg: '#111', stroke: '#222', fg: '#555' };
+  if (!t) return { bg: 'var(--n-card2)', stroke: 'var(--n-line)', fg: 'var(--n-ink-6)' };
   if (['yes','true','success','done','continue'].includes(t))
     return { bg: '#061408', stroke: '#1a4828', fg: '#4cd97a' };
   if (['no','false','error','fail','failed','ended'].includes(t))
@@ -262,7 +262,7 @@ const NodeBox = React.memo(function NodeBox({
         onMouseUp={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }}
         onClick={e => e.stopPropagation()} />
       <circle cx={inp2.x} cy={inp2.y} r={PORT_R}
-        fill={connecting ? c.border : '#0a0a0a'} stroke={c.border} strokeWidth={1.5}
+        fill={connecting ? c.border : 'var(--n-card)'} stroke={c.border} strokeWidth={1.5}
         style={{ pointerEvents: 'none' }} />
 
       {/* Node body */}
@@ -319,7 +319,7 @@ const NodeBox = React.memo(function NodeBox({
               <div
                 onDoubleClick={e => { e.stopPropagation(); onStartLabelEdit(node); }}
                 title="Double-click to retype"
-                style={{ fontSize: 12, fontWeight: 700, color: labelBusy ? '#888' : '#e8e8e8', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2, cursor: 'text' }}>
+                style={{ fontSize: 12, fontWeight: 700, color: labelBusy ? 'var(--n-ink-4)' : '#e8e8e8', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2, cursor: 'text' }}>
                 {labelBusy ? 'Updating…' : node.label}
               </div>
             )}
@@ -339,7 +339,7 @@ const NodeBox = React.memo(function NodeBox({
                 onBlur={onDescBlur}
                 placeholder="Say what this step should do, then press Enter…"
                 rows={2}
-                style={{ width: '100%', fontSize: 9, color: '#ddd', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '3px 5px', fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.35, boxSizing: 'border-box' }}
+                style={{ width: '100%', fontSize: 9, color: 'var(--n-ink-2)', background: 'var(--n-lift-6)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '3px 5px', fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.35, boxSizing: 'border-box' }}
               />
             ) : node.type === 'ai' ? (
               <div
@@ -389,8 +389,8 @@ const NodeBox = React.memo(function NodeBox({
 // ── Panel shared styles ────────────────────────────────────────────────────────
 const S = {
   lbl:  { display: 'block', fontSize: 9, color: GT.sub, fontWeight: 700, letterSpacing: '0.07em', marginBottom: 4, textTransform: 'uppercase' },
-  inp:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: `1px solid ${GT.glassLine}`, color: '#eee', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' },
-  sel:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: `1px solid ${GT.glassLine}`, color: '#eee', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' },
+  inp:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'var(--n-lift-6)', border: `1px solid ${GT.glassLine}`, color: 'var(--n-ink)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' },
+  sel:  { width: '100%', fontSize: 11, padding: '7px 9px', borderRadius: 7, background: 'var(--n-lift-6)', border: `1px solid ${GT.glassLine}`, color: 'var(--n-ink)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', cursor: 'pointer' },
   div:  { height: 1, background: GT.glassLine, margin: '0' },
   hint: { fontSize: 9, color: 'rgba(255,255,255,0.32)', marginTop: 4, lineHeight: 1.5 },
 };
@@ -415,16 +415,16 @@ function ConnectBanner({ integ, navigate, instanceId, agentTitle }) {
     navigate(`/connections${qs ? `?${qs}` : ''}`);
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', background: 'rgba(255,255,255,0.05)', border: `1px solid ${GT.glassLine}`, borderRadius: 8, marginBottom: 10 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 11px', background: 'var(--n-tint-5)', border: `1px solid ${GT.glassLine}`, borderRadius: 8, marginBottom: 10 }}>
       <BrandIcon type={integ.bindingKey} size={28} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, color: '#ccc', fontWeight: 600 }}>{integ.label}</div>
-        <div style={{ fontSize: 9, color: '#444' }}>
+        <div style={{ fontSize: 10, color: 'var(--n-ink-2)', fontWeight: 600 }}>{integ.label}</div>
+        <div style={{ fontSize: 9, color: 'var(--n-ink-7)' }}>
           {isEmail ? 'Not connected — separate from signing in with Google' : 'Not connected'}
         </div>
       </div>
       <button onClick={goConnect}
-        style={{ fontSize: 10, padding: '5px 11px', borderRadius: 6, border: '1px solid #2a2a2a', background: '#111', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
+        style={{ fontSize: 10, padding: '5px 11px', borderRadius: 6, border: '1px solid #2a2a2a', background: 'var(--n-card2)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
         Connect →
       </button>
     </div>
@@ -475,13 +475,13 @@ function SheetColumnHelper({ sheetUrl, sheetTab }) {
       </button>
       {columns?.length > 0 && (
         <>
-          <div style={{ fontSize: 9, color: '#555', margin: '7px 0 5px' }}>Click a column to copy a reference to it:</div>
+          <div style={{ fontSize: 9, color: 'var(--n-ink-6)', margin: '7px 0 5px' }}>Click a column to copy a reference to it:</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
             {columns.map(col => (
               <button key={col} type="button" onClick={() => copyRef(col)} title={`Copy {{newRows.0.${col}}}`}
-                style={{ fontSize: 10, padding: '4px 9px', borderRadius: 5, background: '#141414', border: '1px solid #2a2a2a', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit' }}
+                style={{ fontSize: 10, padding: '4px 9px', borderRadius: 5, background: 'var(--n-raised)', border: '1px solid #2a2a2a', color: 'var(--n-ink-2)', cursor: 'pointer', fontFamily: 'inherit' }}
                 onMouseOver={e => { e.currentTarget.style.borderColor = '#4a9e4a'; e.currentTarget.style.color = '#fff'; }}
-                onMouseOut={e => { e.currentTarget.style.borderColor = '#2a2a2a'; e.currentTarget.style.color = '#ccc'; }}>
+                onMouseOut={e => { e.currentTarget.style.borderColor = 'var(--n-line-2)'; e.currentTarget.style.color = 'var(--n-ink-2)'; }}>
                 {col}
               </button>
             ))}
@@ -1147,9 +1147,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
         {/* Toolbar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, flexShrink: 0 }}>
           {connectingFrom ? (
-            <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
+            <span style={{ fontSize: 11, color: 'var(--n-ink-4)', fontWeight: 500 }}>
               Drag to a target node to connect &nbsp;·&nbsp;
-              <span style={{ cursor: 'pointer', textDecoration: 'underline', color: '#666' }} onClick={() => setConnectingFrom(null)}>Cancel</span>
+              <span style={{ cursor: 'pointer', textDecoration: 'underline', color: 'var(--n-ink-5)' }} onClick={() => setConnectingFrom(null)}>Cancel</span>
             </span>
           ) : (
             <div style={{ position: 'relative' }}>
@@ -1162,7 +1162,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   {Object.entries(NODE_COLORS).map(([type, c]) => (
                     <button key={type} onClick={() => addNode(type)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', fontSize: 12, textAlign: 'left', color: c.text, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
-                      onMouseOver={e => e.currentTarget.style.background = '#1e1e1e'} onMouseOut={e => e.currentTarget.style.background = 'none'}>
+                      onMouseOver={e => e.currentTarget.style.background = 'var(--n-raised-2)'} onMouseOut={e => e.currentTarget.style.background = 'none'}>
                       <div style={{ width: 7, height: 7, borderRadius: '50%', background: c.border, flexShrink: 0 }} />
                       {type === 'loop' ? '↻ Loop' : c.label}
                     </button>
@@ -1184,7 +1184,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {!connectingFrom && nodes.length > 1 && (
             <button onClick={() => commitNow({ ...workflow, nodes: applyAutoLayout(nodes, edges) })}
               style={{ fontSize: 11, padding: '5px 11px', borderRadius: 7, background: 'none', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit' }}
-              onMouseOver={e => { e.currentTarget.style.color = '#aaa'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
+              onMouseOver={e => { e.currentTarget.style.color = 'var(--n-ink-3)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
               onMouseOut={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
               Re-layout
             </button>
@@ -1211,10 +1211,10 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
             </div>
             <button onClick={fitView}
               style={{ fontSize: 11, padding: '5px 10px', borderRadius: 7, background: 'none', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit' }}
-              onMouseOver={e => { e.currentTarget.style.color='#aaa'; e.currentTarget.style.borderColor=GT.glassLineHover; }}
+              onMouseOver={e => { e.currentTarget.style.color='var(--n-ink-3)'; e.currentTarget.style.borderColor=GT.glassLineHover; }}
               onMouseOut={e => { e.currentTarget.style.color=GT.sub; e.currentTarget.style.borderColor=GT.glassLine; }}>Fit</button>
             <button onClick={handleSave} disabled={saving}
-              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'rgba(255,255,255,0.08)' : '#fff', color: saving ? GT.sub : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
+              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'var(--n-tint-8)' : '#fff', color: saving ? GT.sub : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
               {saving ? 'Saving…' : !instanceId && onSaveWithoutInstance ? 'Save & Continue →' : 'Save'}
             </button>
           </div>
@@ -1294,7 +1294,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       onBlur={confirmEdgeLabel}
                       onClick={e => e.stopPropagation()}
                       placeholder="label this path (optional)"
-                      style={{ width: '100%', fontSize: 10, padding: '5px 9px', borderRadius: 8, background: '#141414', border: '1px solid #2a2a2a', color: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', textAlign: 'center' }}
+                      style={{ width: '100%', fontSize: 10, padding: '5px 9px', borderRadius: 8, background: 'var(--n-raised)', border: '1px solid #2a2a2a', color: '#fff', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', textAlign: 'center' }}
                     />
                   </foreignObject>
                 )}
@@ -1339,7 +1339,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
 
         {nodes.length === 0 && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, pointerEvents: 'none' }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.4)' }}>Start building your workflow</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--n-on-surface-45)' }}>Start building your workflow</div>
             <div style={{ display: 'flex', gap: 8, pointerEvents: 'auto' }}>
               {Object.entries(NODE_COLORS).map(([type, c]) => (
                 <button key={type} onClick={() => addNode(type)}
@@ -1356,7 +1356,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                 </button>
               ))}
             </div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)' }}>Hold Space + drag to pan · Scroll to zoom</div>
+            <div style={{ fontSize: 10, color: 'var(--n-on-surface-30)' }}>Hold Space + drag to pan · Scroll to zoom</div>
           </div>
         )}
         </div>
@@ -1478,9 +1478,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {/* ─ TRIGGER ─ */}
           {advancedOpen && selectedNode.type === 'trigger' && (() => {
             const tt = selectedNode.triggerType || 'missed_call';
-            const codeStyle = { color: '#666', fontFamily: 'monospace', fontSize: 9 };
+            const codeStyle = { color: 'var(--n-ink-5)', fontFamily: 'monospace', fontSize: 9 };
             const VarBox = ({ vars }) => (
-              <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.8, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginTop: 6 }}>
+              <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.8, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e', marginTop: 6 }}>
                 Variables: {vars.map(v => <code key={v} style={codeStyle}>{`{{${v}}}`} </code>)}
               </div>
             );
@@ -1537,7 +1537,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
 
                 {/* ── Manual (run button only) ── */}
                 {tt === 'manual' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.8, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginTop: 6 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.8, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e', marginTop: 6 }}>
                     No automatic trigger — this agent only runs when you press Run from its detail page or the dashboard.
                   </div>
                 )}
@@ -1587,7 +1587,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         <option value={45}>:45 — quarter to</option>
                       </select>
                     </F>
-                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>This workflow runs every hour at the chosen minute, 24/7.</div>
+                    <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>This workflow runs every hour at the chosen minute, 24/7.</div>
                   </>
                 )}
 
@@ -1631,7 +1631,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                             <button key={d} onClick={() => {
                               const next = active ? days.filter(x => x !== i + 1) : [...days, i + 1];
                               updateConfig('weekDays', next.length ? next.sort() : [i + 1]);
-                            }} style={{ fontSize: 10, padding: '5px 9px', borderRadius: 5, border: `1px solid ${active ? '#4cd97a50' : '#1a1a1a'}`, background: active ? '#061408' : 'transparent', color: active ? '#4cd97a' : '#333', cursor: 'pointer', fontFamily: 'inherit', fontWeight: active ? 700 : 400 }}>{d}</button>
+                            }} style={{ fontSize: 10, padding: '5px 9px', borderRadius: 5, border: `1px solid ${active ? '#4cd97a50' : 'var(--n-border)'}`, background: active ? '#061408' : 'transparent', color: active ? '#4cd97a' : 'var(--n-ink-7)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: active ? 700 : 400 }}>{d}</button>
                           );
                         })}
                       </div>
@@ -1656,22 +1656,22 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
 
                 {/* ── Fixed-schedule crons (server-side timing, not per-agent configurable) ── */}
                 {tt === 'cron_daily_check' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e' }}>
                     Runs every day at a fixed 9:00 AM server time, alongside every other agent using this trigger. Not individually configurable.
                   </div>
                 )}
                 {tt === 'cron_daily_schedule' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e' }}>
                     Runs every day at a fixed 10:00 AM server time, alongside every other agent using this trigger. Not individually configurable.
                   </div>
                 )}
                 {tt === 'cron_midweek' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e' }}>
                     Runs every Wednesday at a fixed 8:00 AM server time. Not individually configurable.
                   </div>
                 )}
                 {tt === 'cron_monthly' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e' }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e' }}>
                     Runs on the 1st of every month at a fixed 9:00 AM server time. Not individually configurable.
                   </div>
                 )}
@@ -1710,9 +1710,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <>
                     <F label="Your webhook URL" hint="POST to this URL to trigger the workflow. Accepts JSON or form data.">
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <input readOnly value={instanceId ? `[your-api-url]/webhooks/${instanceId}` : 'Save agent first to get URL'} style={{ ...S.inp, flex: 1, color: '#555', fontSize: 10 }} />
+                        <input readOnly value={instanceId ? `[your-api-url]/webhooks/${instanceId}` : 'Save agent first to get URL'} style={{ ...S.inp, flex: 1, color: 'var(--n-ink-6)', fontSize: 10 }} />
                         {instanceId && <button onClick={() => { navigator.clipboard.writeText(`/webhooks/${instanceId}`); toast.success('Copied!'); }}
-                          style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: '#111', color: '#666', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0 }}>Copy</button>}
+                          style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: 'var(--n-card2)', color: 'var(--n-ink-5)', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0 }}>Copy</button>}
                       </div>
                     </F>
                     <F label="Expected fields (for docs)" hint="List what your webhook will send — becomes available as template variables.">
@@ -1721,7 +1721,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     <F label="Secret key (optional)" hint="If set, Noctus validates the X-Noctus-Signature header.">
                       <input value={selectedNode.config?.webhookSecret || ''} onChange={e => updateConfig('webhookSecret', e.target.value)} placeholder="my-secret-key-123" style={S.inp} />
                     </F>
-                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>POST body fields are automatically available as variables in downstream nodes.</div>
+                    <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>POST body fields are automatically available as variables in downstream nodes.</div>
                   </>
                 )}
 
@@ -1730,9 +1730,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <>
                     <F label="Form endpoint URL" hint="Point your HTML form's action attribute to this URL.">
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <input readOnly value={instanceId ? `[your-api-url]/forms/${instanceId}` : 'Save agent first to get URL'} style={{ ...S.inp, flex: 1, color: '#555', fontSize: 10 }} />
+                        <input readOnly value={instanceId ? `[your-api-url]/forms/${instanceId}` : 'Save agent first to get URL'} style={{ ...S.inp, flex: 1, color: 'var(--n-ink-6)', fontSize: 10 }} />
                         {instanceId && <button onClick={() => { navigator.clipboard.writeText(`/forms/${instanceId}`); toast.success('Copied!'); }}
-                          style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: '#111', color: '#666', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0 }}>Copy</button>}
+                          style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: 'var(--n-card2)', color: 'var(--n-ink-5)', cursor: 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0 }}>Copy</button>}
                       </div>
                     </F>
                     <F label="Form fields" hint="Comma-separated field names that your form submits.">
@@ -1741,13 +1741,13 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     <F label="Redirect after submit" hint="Where to send the user after successful form submission.">
                       <input value={selectedNode.config?.redirectUrl || ''} onChange={e => updateConfig('redirectUrl', e.target.value)} placeholder="https://yoursite.com/thank-you" style={S.inp} />
                     </F>
-                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Form fields become template variables in downstream nodes.</div>
+                    <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Form fields become template variables in downstream nodes.</div>
                   </>
                 )}
 
                 {/* ── Input conditions (manual-run form) ── */}
                 {tt === 'input_conditions' && (
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginBottom: 4 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5, marginBottom: 4 }}>
                     No external system triggers this — someone runs it by hand from the Overview tab, filling in the fields you define below first.
                   </div>
                 )}
@@ -1756,7 +1756,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                 {tt === 'list_upload' && (
                   <>
                     {!instanceId ? (
-                      <div style={{ fontSize: 10, color: '#505050', padding: '7px 9px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 7 }}>
+                      <div style={{ fontSize: 10, color: 'var(--n-ink-6)', padding: '7px 9px', background: 'var(--n-raised)', border: '1px solid #1e1e1e', borderRadius: 7 }}>
                         Save this agent first, then come back here to upload your list.
                       </div>
                     ) : (
@@ -1764,10 +1764,10 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         <label style={{
                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                           padding: '14px', borderRadius: 8, border: '1.5px dashed #2e2e2e', cursor: listUploading ? 'default' : 'pointer',
-                          color: listUploading ? '#444' : '#888', fontSize: 11, fontWeight: 600, background: '#141414',
+                          color: listUploading ? 'var(--n-ink-7)' : 'var(--n-ink-4)', fontSize: 11, fontWeight: 600, background: 'var(--n-raised)',
                         }}>
                           {listUploading ? (
-                            <div style={{ width: 12, height: 12, border: '1.5px solid #333', borderTopColor: '#888', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+                            <div style={{ width: 12, height: 12, border: '1.5px solid #333', borderTopColor: 'var(--n-ink-4)', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
                           ) : (
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                           )}
@@ -1778,21 +1778,21 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     )}
 
                     {listBatch && (
-                      <div style={{ padding: '9px 10px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 8, marginTop: 4 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#888', marginBottom: 6 }}>
+                      <div style={{ padding: '9px 10px', background: 'var(--n-raised)', border: '1px solid #1e1e1e', borderRadius: 8, marginTop: 4 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--n-ink-4)', marginBottom: 6 }}>
                           <span>{listBatch.done ? 'Campaign complete' : 'Running…'}</span>
                           <span>{listBatch.processed} / {listBatch.total}</span>
                         </div>
-                        <div style={{ height: 4, borderRadius: 3, background: '#0a0a0a', overflow: 'hidden', marginBottom: listBatch.done ? 6 : 0 }}>
+                        <div style={{ height: 4, borderRadius: 3, background: 'var(--n-card)', overflow: 'hidden', marginBottom: listBatch.done ? 6 : 0 }}>
                           <div style={{ height: '100%', width: `${listBatch.total ? (listBatch.processed / listBatch.total) * 100 : 0}%`, background: listBatch.done ? '#4cd97a' : '#5B8AFF', transition: 'width 0.4s ease' }} />
                         </div>
                         {listBatch.done && (
-                          <div style={{ fontSize: 9, color: '#666' }}>{listBatch.succeeded} succeeded, {listBatch.failed} failed</div>
+                          <div style={{ fontSize: 9, color: 'var(--n-ink-5)' }}>{listBatch.succeeded} succeeded, {listBatch.failed} failed</div>
                         )}
                       </div>
                     )}
 
-                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 8 }}>
+                    <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5, marginTop: 8 }}>
                       Runs this workflow once per row, staggered a few seconds apart so it reads as real outreach — not a spam burst. Every column becomes a <code style={{ fontFamily: 'monospace' }}>{'{{variable}}'}</code> downstream (e.g. a "phone" column becomes <code style={{ fontFamily: 'monospace' }}>{'{{phone}}'}</code>).
                     </div>
                   </>
@@ -1887,7 +1887,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     <div style={{ marginTop: 4, paddingTop: 14, borderTop: '1px solid #1c1c1c' }}>
                       <F label="Manual input fields" hint="Shown as a form on the Overview tab when someone runs this agent by hand — each field becomes a {{variable}} you can use in your prompts.">
                         {schema.length === 0 && (
-                          <div style={{ fontSize: 10, color: '#444', marginBottom: 8 }}>No input fields yet.</div>
+                          <div style={{ fontSize: 10, color: 'var(--n-ink-7)', marginBottom: 8 }}>No input fields yet.</div>
                         )}
                         {schema.map((f, i) => (
                           <div key={i} style={{ marginBottom: 8, padding: 10, borderRadius: 8, background: '#161616', border: '1px solid #232323' }}>
@@ -1899,8 +1899,8 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                                 style={{ ...S.inp, flex: 1 }}
                               />
                               <button onClick={() => removeField(i)} title="Remove field"
-                                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 14, padding: '0 4px', flexShrink: 0 }}
-                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>×</button>
+                                style={{ background: 'none', border: 'none', color: 'var(--n-ink-6)', cursor: 'pointer', fontSize: 14, padding: '0 4px', flexShrink: 0 }}
+                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = 'var(--n-ink-6)'}>×</button>
                             </div>
                             <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
                               <select value={f.type} onChange={e => updateField(i, { type: e.target.value })} style={{ ...S.sel, flex: 1 }}>
@@ -1911,7 +1911,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                                 <option value="url">URL</option>
                                 <option value="select">Dropdown</option>
                               </select>
-                              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#888', flexShrink: 0, cursor: 'pointer', userSelect: 'none' }}>
+                              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--n-ink-4)', flexShrink: 0, cursor: 'pointer', userSelect: 'none' }}>
                                 <input type="checkbox" checked={!!f.required} onChange={e => updateField(i, { required: e.target.checked })} />
                                 Required
                               </label>
@@ -1937,7 +1937,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                           </div>
                         ))}
                         <button onClick={addField}
-                          style={{ fontSize: 10.5, padding: '6px 12px', borderRadius: 7, background: '#1a1a1a', border: '1px solid #2e2e2e', color: '#ccc', cursor: 'pointer', fontFamily: 'inherit', width: '100%' }}>
+                          style={{ fontSize: 10.5, padding: '6px 12px', borderRadius: 7, background: 'var(--n-border)', border: '1px solid #2e2e2e', color: 'var(--n-ink-2)', cursor: 'pointer', fontFamily: 'inherit', width: '100%' }}>
                           + Add input field
                         </button>
                       </F>
@@ -1951,10 +1951,10 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {/* ─ AI ─ */}
           {advancedOpen && selectedNode.type === 'ai' && (
             <div style={{ padding: 14 }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 10px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 8, marginBottom: 14 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 10px', background: 'var(--n-raised)', border: '1px solid #1e1e1e', borderRadius: 8, marginBottom: 14 }}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                <div style={{ fontSize: 10, color: '#888', lineHeight: 1.6 }}>
-                  Click the text on this node on the canvas and retype what it should do, then press <strong style={{ color: '#bbb' }}>Enter</strong> — that turns it into the instructions below.
+                <div style={{ fontSize: 10, color: 'var(--n-ink-4)', lineHeight: 1.6 }}>
+                  Click the text on this node on the canvas and retype what it should do, then press <strong style={{ color: 'var(--n-ink-3)' }}>Enter</strong> — that turns it into the instructions below.
                 </div>
               </div>
 
@@ -1980,7 +1980,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     {knowledgeFiles.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                 ) : (
-                  <div style={{ fontSize: 10, color: '#505050', padding: '7px 9px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 7 }}>
+                  <div style={{ fontSize: 10, color: 'var(--n-ink-6)', padding: '7px 9px', background: 'var(--n-raised)', border: '1px solid #1e1e1e', borderRadius: 7 }}>
                     No documents yet — upload in the Knowledge tab.
                   </div>
                 )}
@@ -2000,7 +2000,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               <F label="Max iterations" hint="Safety cap — stops runaway loops from a huge sheet or list.">
                 <input type="number" min="1" max="200" value={selectedNode.config?.maxIterations ?? 20} onChange={e => updateConfig('maxIterations', parseInt(e.target.value))} style={{ ...S.inp, width: 70 }} />
               </F>
-              <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 4 }}>
+              <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5, marginTop: 4 }}>
                 Inside each iteration, the current item's fields are available the same way trigger variables are — e.g. <code style={{ fontFamily: 'monospace' }}>{'{{Name}}'}</code>, <code style={{ fontFamily: 'monospace' }}>{'{{Email}}'}</code> — matching whatever columns the item has.
               </div>
             </div>
@@ -2060,8 +2060,8 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                               style={{ ...S.inp, flex: 1, color: pc.fg, fontWeight: 700 }} />
                             {branches.length > 1 && (
                               <button onClick={() => removeBranch(i)} title="Remove branch"
-                                style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: 15, padding: '0 4px' }}
-                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#555'}>×</button>
+                                style={{ background: 'none', border: 'none', color: 'var(--n-ink-6)', cursor: 'pointer', fontSize: 15, padding: '0 4px' }}
+                                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = 'var(--n-ink-6)'}>×</button>
                             )}
                           </div>
                           <textarea value={b.script} onChange={e => updateBranch(i, 'script', e.target.value)}
@@ -2079,7 +2079,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   </>
                 )}
 
-                <div style={{ fontSize: 9, color: '#555', lineHeight: 1.5, marginTop: 10 }}>
+                <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5, marginTop: 10 }}>
                   Tip: click on any connection drawn from this node to label it — {isBranch ? 'match a branch name above so the AI\'s pick routes down the right edge.' : <>use <span style={{ color: '#4cd97a' }}>Yes</span> or <span style={{ color: '#f06060' }}>No</span>.</>}
                 </div>
               </div>
@@ -2165,9 +2165,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   style={{
                     width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                     padding: '8px', borderRadius: 8, marginBottom: 14, fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
-                    border: `1px solid ${isPro ? 'rgba(160,112,224,0.3)' : '#2a2a2a'}`,
+                    border: `1px solid ${isPro ? 'rgba(160,112,224,0.3)' : 'var(--n-line-2)'}`,
                     background: isPro ? 'rgba(160,112,224,0.08)' : '#161616',
-                    color: autofillLoading ? '#555' : isPro ? '#c0a0f0' : '#777',
+                    color: autofillLoading ? 'var(--n-ink-6)' : isPro ? '#c0a0f0' : 'var(--n-ink-5)',
                     cursor: autofillLoading ? 'default' : 'pointer',
                   }}>
                   {autofillLoading ? (
@@ -2193,7 +2193,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     <textarea value={selectedNode.config?.body || ''} onChange={e => updateConfig('body', e.target.value)}
                       placeholder="Hi {{name}}, thanks for reaching out! We'll get back to you shortly." rows={3} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050' }}>One SMS is sent per recipient. Standard Twilio rates apply.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)' }}>One SMS is sent per recipient. Standard Twilio rates apply.</div>
                 </>
               )}
 
@@ -2424,7 +2424,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <option value={3}>Top 3</option><option value={5}>Top 5</option><option value={10}>Top 10</option>
                     </select>
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Results are passed to the next node as <code style={{ color: '#666' }}>{'{{searchResults}}'}</code>.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Results are passed to the next node as <code style={{ color: 'var(--n-ink-5)' }}>{'{{searchResults}}'}</code>.</div>
                 </>
               )}
 
@@ -2449,7 +2449,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         placeholder={'{"name": "{{name}}", "email": "{{email}}"}'} rows={3} style={{ ...S.inp, resize: 'vertical', fontFamily: 'monospace', fontSize: 10, lineHeight: 1.5 }} />
                     </F>
                   )}
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Response body available as <code style={{ color: '#666' }}>{'{{fetchResponse}}'}</code> in downstream nodes.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Response body available as <code style={{ color: 'var(--n-ink-5)' }}>{'{{fetchResponse}}'}</code> in downstream nodes.</div>
                 </>
               )}
 
@@ -2466,7 +2466,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <F label="CSS selector (optional)" hint="If you know the exact selector, enter it here for faster extraction.">
                     <input value={selectedNode.config?.cssSelector || ''} onChange={e => updateConfig('cssSelector', e.target.value)} placeholder=".product-card .price" style={{ ...S.inp, fontFamily: 'monospace', fontSize: 10 }} />
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Extracted data available as <code style={{ color: '#666' }}>{'{{scrapedData}}'}</code>.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Extracted data available as <code style={{ color: 'var(--n-ink-5)' }}>{'{{scrapedData}}'}</code>.</div>
                 </>
               )}
 
@@ -2486,7 +2486,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <option value="1h">1 hour</option><option value="6h">6 hours</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="all">All items</option>
                     </select>
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Feed items available as <code style={{ color: '#666' }}>{'{{feedItems}}'}</code> (array with title, link, pubDate, summary).</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Feed items available as <code style={{ color: 'var(--n-ink-5)' }}>{'{{feedItems}}'}</code> (array with title, link, pubDate, summary).</div>
                 </>
               )}
 
@@ -2552,7 +2552,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       fire-and-forget, and flipping that for every existing
                       agent would silently freeze workflows mid-run. */}
                   <F label="Pause for approval" hint="The run stops here and waits for you to approve or reject it on your dashboard. Nothing after this step happens until you decide.">
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#ccc', cursor: 'pointer' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--n-ink-2)', cursor: 'pointer' }}>
                       <input type="checkbox" checked={!!selectedNode.config?.requiresApproval}
                         onChange={e => updateConfig('requiresApproval', e.target.checked)} />
                       Wait for my approval before continuing
@@ -2613,8 +2613,8 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         placeholder="{{action_1.url}}" style={S.inp} />
                     </F>
                   )}
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, padding: '2px 2px 0' }}>
-                    Runs on <strong style={{ color: 'rgba(255,255,255,0.7)' }}>your own Higgsfield credits</strong> — connect your
+                  <div style={{ fontSize: 11, color: 'var(--n-on-surface-45)', lineHeight: 1.6, padding: '2px 2px 0' }}>
+                    Runs on <strong style={{ color: 'var(--n-on-surface-70)' }}>your own Higgsfield credits</strong> — connect your
                     key in Integrations. The step outputs <code style={{ color: '#7C5CFF' }}>{'{{this.url}}'}</code>, a link you can
                     email, post to Slack, or write to Sheets. Video can outlast this step; if it does you get the request id back
                     and the file finishes on Higgsfield.
@@ -2639,7 +2639,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical — immediate</option>
                     </select>
                   </F>
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, padding: '2px 2px 0' }}>
+                  <div style={{ fontSize: 11, color: 'var(--n-on-surface-45)', lineHeight: 1.6, padding: '2px 2px 0' }}>
                     Everything downstream of this node waits. Rejecting stops the run —
                     the remaining steps are skipped, not executed. Approval gates can't
                     be placed inside a loop.
@@ -2722,7 +2722,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <option value={120}>2 min</option><option value={300}>5 min</option>
                     </select>
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Powered by Telnyx. Requires phone binding. ~$0.02/min.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Powered by Telnyx. Requires phone binding. ~$0.02/min.</div>
                 </>
               )}
 
@@ -2775,7 +2775,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <F label="Memo (optional)">
                     <input value={selectedNode.config?.memo || ''} onChange={e => updateConfig('memo', e.target.value)} placeholder="Thanks for your business!" style={S.inp} />
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Requires QuickBooks connection. Invoice ID available as <code style={{ color: '#666' }}>{'{{invoiceId}}'}</code>.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Requires QuickBooks connection. Invoice ID available as <code style={{ color: 'var(--n-ink-5)' }}>{'{{invoiceId}}'}</code>.</div>
                 </>
               )}
 
@@ -2819,7 +2819,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <option value="html">HTML formatted email</option>
                     </select>
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>Requires Gmail connection to send from your address.</div>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>Requires Gmail connection to send from your address.</div>
                 </>
               )}
 
@@ -2849,7 +2849,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       <input value={selectedNode.config?.serverUrl || ''} onChange={e => updateConfig('serverUrl', e.target.value)}
                         placeholder="https://mcp.example.com" style={{ ...S.inp, flex: 1 }} />
                       <button onClick={() => discoverMcpTools(selectedNode.config?.serverUrl)} disabled={mcpLoading}
-                        style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: '#111', color: mcpLoading ? '#444' : '#888', cursor: mcpLoading ? 'default' : 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                        style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #1a1a1a', background: 'var(--n-card2)', color: mcpLoading ? 'var(--n-ink-7)' : 'var(--n-ink-4)', cursor: mcpLoading ? 'default' : 'pointer', fontSize: 10, fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
                         {mcpLoading ? '…' : 'Discover'}
                       </button>
                     </div>
@@ -2867,7 +2867,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                       style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6, fontFamily: 'monospace', fontSize: 10 }}
                     />
                   </F>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>
                     Built-in tools need zero setup. A server URL calls any external MCP server (Notion, GitHub, Slack, etc. all ship official ones) via JSON-RPC instead.
                   </div>
                 </>
@@ -2876,7 +2876,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               {/* ── Accounting ── */}
               {selectedNode.actionType === 'accounting' && (
                 <>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
                     Posts to your connected accounting platform (QuickBooks or Xero). Requires an Accounting connection in Settings → Integrations — until then this step logs a note instead of posting.
                   </div>
                   <F label="Memo / description" hint="Optional note attached to the accounting entry.">
@@ -2888,7 +2888,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               {/* ── Phone (legacy SMS alias) ── */}
               {selectedNode.actionType === 'phone' && (
                 <>
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.6, padding: '8px 10px', background: '#141414', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.6, padding: '8px 10px', background: 'var(--n-raised)', borderRadius: 7, border: '1px solid #1e1e1e', marginBottom: 10 }}>
                     Legacy action — sends an SMS the same way "Send SMS" does. Prefer Send SMS for new workflows.
                   </div>
                   <F label="Recipients" hint="One number per line. Use {{callerNumber}} to reply to the caller.">
@@ -2912,9 +2912,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     </select>
                   </F>
                   {subAgents.length === 0 && (
-                    <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5 }}>No other installed agents found to call. Install one from the Marketplace first.</div>
+                    <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5 }}>No other installed agents found to call. Install one from the Marketplace first.</div>
                   )}
-                  <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 6 }}>
+                  <div style={{ fontSize: 9, color: 'var(--n-ink-6)', lineHeight: 1.5, marginTop: 6 }}>
                     The target agent's most recent AI text output becomes available downstream, as <code style={{ fontFamily: 'monospace' }}>{'{{parentOutput}}'}</code>. Nesting depth is capped to prevent runaway loops.
                   </div>
                 </>
@@ -2925,11 +2925,11 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {/* ─ Connections out ─ */}
           <div style={{ height: 1, background: '#1c1c1c' }} />
           <div style={{ padding: 14 }}>
-            <div style={{ fontSize: 9, color: '#666', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>
+            <div style={{ fontSize: 9, color: 'var(--n-ink-5)', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>
               Connections out {selectedNode.type === 'condition' && outEdges.length > 0 && '(your Yes/No branches)'}
             </div>
             {outEdges.length === 0
-              ? <div style={{ fontSize: 10, color: '#444' }}>None — click the white dot on the node's right edge to draw one.</div>
+              ? <div style={{ fontSize: 10, color: 'var(--n-ink-7)' }}>None — click the white dot on the node's right edge to draw one.</div>
               : (
                 <>
                   <div style={{ fontSize: 9, color: '#3a3a3a', marginBottom: 6 }}>Click the × to remove a branch.</div>
@@ -2937,9 +2937,9 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     const toN = nodes.find(n => n.id === e.to);
                     const lc = pillColor(e.label);
                     return (
-                      <div key={e.idx} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 7px', borderRadius: 6, background: '#141414', marginBottom: 3 }}>
+                      <div key={e.idx} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 7px', borderRadius: 6, background: 'var(--n-raised)', marginBottom: 3 }}>
                         {e.label && <span style={{ fontSize: 9, fontWeight: 700, color: lc.fg, padding: '1px 6px', background: lc.bg, border: `1px solid ${lc.stroke}`, borderRadius: 8, flexShrink: 0 }}>{e.label}</span>}
-                        <span style={{ fontSize: 10, color: '#555', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>→ {toN?.label || '?'}</span>
+                        <span style={{ fontSize: 10, color: 'var(--n-ink-6)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>→ {toN?.label || '?'}</span>
                         <button onClick={() => deleteEdge(e.idx)}
                           style={{ background: 'none', border: 'none', color: '#3a3a3a', cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, flexShrink: 0 }}
                           onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#3a3a3a'}>×</button>

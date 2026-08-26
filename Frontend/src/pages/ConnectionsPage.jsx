@@ -304,7 +304,7 @@ function ConnectForm({ integration, onConnect, onCancel }) {
   const [phase, setPhase] = useState('idle');
 
   const inputStyle = {
-    width: '100%', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
+    width: '100%', background: 'var(--n-tint-3)', border: '1px solid var(--n-lift-7)',
     borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 12, fontFamily: 'inherit',
     outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
   };
@@ -342,7 +342,7 @@ function ConnectForm({ integration, onConnect, onCancel }) {
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {visibleFields.map(f => (
         <div key={f.name} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--n-on-surface-30)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {f.label}
             {f.optional && <span style={{ color: 'rgba(255,255,255,0.2)', fontWeight: 400, textTransform: 'none' }}> — optional</span>}
           </label>
@@ -351,13 +351,13 @@ function ConnectForm({ integration, onConnect, onCancel }) {
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
               style={{ ...inputStyle, resize: 'none' }}
               onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}
-              onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'} />
+              onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'} />
           ) : (
             <input type={f.type} value={values[f.name] || ''} placeholder={f.placeholder}
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
               style={inputStyle} autoComplete="off"
               onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}
-              onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'} />
+              onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'} />
           )}
           {f.hint && (
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', lineHeight: 1.4 }}>{f.hint}</div>
@@ -366,7 +366,7 @@ function ConnectForm({ integration, onConnect, onCancel }) {
       ))}
       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
         <button type="button" onClick={onCancel} disabled={phase === 'working'}
-          style={{ padding: '9px 18px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.08)', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
+          style={{ padding: '9px 18px', borderRadius: 20, border: '1px solid var(--n-lift-7)', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
           Cancel
         </button>
         <button type="submit" disabled={phase === 'working'}
@@ -410,7 +410,7 @@ function PlatformCard({ feature }) {
         </div>
 
         <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 5 }}>{feature.label}</div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, flex: 1 }}>{feature.desc}</div>
+        <div style={{ fontSize: 11, color: 'var(--n-on-surface-45)', lineHeight: 1.5, flex: 1 }}>{feature.desc}</div>
       </div>
     </div>
   );
@@ -450,7 +450,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
     : isRequired
     ? 'rgba(91,138,255,0.45)'
     : isOpen
-    ? 'rgba(255,255,255,0.12)'
+    ? 'var(--n-tint-12)'
     : 'rgba(255,255,255,0.07)';
 
   return (
@@ -472,8 +472,8 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 11 }}>
           <div style={{
             width: 38, height: 38, borderRadius: 10,
-            background: isConnected ? 'rgba(74,222,128,0.08)' : 'rgba(255,255,255,0.05)',
-            border: `1px solid ${isConnected ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.08)'}`,
+            background: isConnected ? 'rgba(74,222,128,0.08)' : 'var(--n-tint-5)',
+            border: `1px solid ${isConnected ? 'rgba(74,222,128,0.15)' : 'var(--n-tint-8)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
             color: 'rgba(255,255,255,0.7)',
           }}>
@@ -495,10 +495,10 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
         </div>
 
         <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 5 }}>{int.label}</div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, marginBottom: 13, flex: 1 }}>
+        <div style={{ fontSize: 11, color: 'var(--n-on-surface-45)', lineHeight: 1.5, marginBottom: 13, flex: 1 }}>
           {int.desc}
           {isConnected && int.sublabel && (
-            <span style={{ display: 'block', marginTop: 5, color: 'rgba(255,255,255,0.28)' }}>{int.sublabel}</span>
+            <span style={{ display: 'block', marginTop: 5, color: 'var(--n-on-surface-30)' }}>{int.sublabel}</span>
           )}
         </div>
 
@@ -508,7 +508,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
             <>
               <button
                 onClick={() => hasOAuth ? handleOAuth() : setOpenKey(isOpen ? null : int.key)}
-                style={{ fontSize: 11, padding: '5px 13px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.1)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
+                style={{ fontSize: 11, padding: '5px 13px', borderRadius: 20, border: '1px solid var(--n-lift-10)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
                 onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
                 onMouseOut={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.5)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}>
                 Update
@@ -530,7 +530,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
               style={{
                 padding: '7px 15px', borderRadius: 20, fontSize: 11, fontWeight: 700,
                 cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
-                border: isOpen ? '1px solid rgba(255,255,255,0.1)' : 'none',
+                border: isOpen ? '1px solid var(--n-lift-10)' : 'none',
                 background: isOpen ? 'transparent' : 'rgba(255,255,255,0.92)',
                 color: isOpen ? 'rgba(255,255,255,0.45)' : '#000',
               }}>
@@ -555,32 +555,32 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
             onClick={e => e.stopPropagation()}
             style={{ width: 'min(430px, 100%)', maxHeight: 'calc(100vh - 48px)', overflowY: 'auto',
               background: 'linear-gradient(180deg, #16171f, #0c0d12)',
-              border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16,
+              border: '1px solid var(--n-lift-10)', borderRadius: 16,
               boxShadow: '0 24px 70px rgba(0,0,0,0.65)', padding: '18px 20px 20px',
               animation: 'intModalIn 0.16s cubic-bezier(0.16,1,0.3,1)' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
               <Icon />
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>Connect {int.label}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)' }}>Connect {int.label}</span>
               <button onClick={() => setOpenKey(null)} title="Close"
                 style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
                   color: 'rgba(255,255,255,0.4)', padding: 2, lineHeight: 0 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
               </button>
             </div>
-            <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, margin: '0 0 4px' }}>{int.desc}</p>
+            <p style={{ fontSize: 11.5, color: 'var(--n-on-surface-45)', lineHeight: 1.6, margin: '0 0 4px' }}>{int.desc}</p>
           <div style={{ paddingTop: 14 }}>
             {int.shopifyOAuth && hasOAuth ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <label style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--n-on-surface-30)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Your Shopify store domain
                 </label>
                 <input
                   type="text" placeholder="mystore.myshopify.com"
                   value={shopDomain} onChange={e => setShopDomain(e.target.value)}
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
+                  style={{ background: 'var(--n-tint-3)', border: '1px solid var(--n-lift-7)', borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none' }}
                   onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}
-                  onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
+                  onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'}
                 />
                 <button onClick={handleOAuth} disabled={!shopifyReady}
                   style={{ padding: '11px', borderRadius: 20, border: 'none', background: shopifyReady ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.06)', color: shopifyReady ? '#000' : 'rgba(255,255,255,0.25)', fontSize: 12, fontWeight: 700, cursor: shopifyReady ? 'pointer' : 'default', fontFamily: 'inherit' }}>
@@ -727,7 +727,7 @@ export default function ConnectionsPage() {
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
       <NightSky />
       {/* Header */}
-      <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
+      <div style={{ padding: '16px 22px 14px', borderBottom: '1px solid var(--n-lift-6)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {returnTo && (
           <button onClick={() => navigate(returnTo)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, marginBottom: 8 }}
             onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
@@ -736,7 +736,7 @@ export default function ConnectionsPage() {
           </button>
         )}
         <h1 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 3px' }}>Connections</h1>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>
+        <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)' }}>
           {returnTo
             ? `Connect what ${returnLabel || 'this agent'} needs — you'll come right back here once it's linked.`
             : 'Connect your tools — agents activate automatically once you link what they need.'}
@@ -746,7 +746,7 @@ export default function ConnectionsPage() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px', position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
-            <div style={{ width: 20, height: 20, border: '2px solid rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.5)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            <div style={{ width: 20, height: 20, border: '2px solid var(--n-lift-7)', borderTopColor: 'rgba(255,255,255,0.5)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -784,9 +784,9 @@ export default function ConnectionsPage() {
                 ))}
               </div>
             ) : (
-              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'var(--n-lift-4)', border: '1px solid var(--n-lift-7)' }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Start connecting your tools</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>
+                <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', lineHeight: 1.5 }}>
                   Gmail, Slack, HubSpot, and more — connect once and your agents handle the rest.
                 </div>
               </div>

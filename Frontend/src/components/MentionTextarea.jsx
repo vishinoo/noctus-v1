@@ -136,18 +136,18 @@ export default function MentionTextarea({ value, onChange, onBlur, onSubmit, men
           boxShadow: '0 8px 24px rgba(0,0,0,0.5)', padding: 4,
         }}>
           {mentions.length === 0 ? (
-            <div style={{ fontSize: 10, color: '#505050', padding: '8px 9px' }}>
+            <div style={{ fontSize: 10, color: 'var(--n-ink-6)', padding: '8px 9px' }}>
               No knowledge files yet — upload one in the Knowledge tab.
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ fontSize: 10, color: '#505050', padding: '8px 9px' }}>No matches.</div>
+            <div style={{ fontSize: 10, color: 'var(--n-ink-6)', padding: '8px 9px' }}>No matches.</div>
           ) : (
             filtered.map((m, i) => (
               <div
                 key={m.id}
                 onMouseDown={e => { e.preventDefault(); insertMention(m); }}
                 style={{
-                  fontSize: 11, color: i === 0 ? '#fff' : '#bbb', padding: '7px 9px', borderRadius: 6,
+                  fontSize: 11, color: i === 0 ? '#fff' : 'var(--n-ink-3)', padding: '7px 9px', borderRadius: 6,
                   cursor: 'pointer', background: i === 0 ? '#1f1f1f' : 'transparent',
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 }}

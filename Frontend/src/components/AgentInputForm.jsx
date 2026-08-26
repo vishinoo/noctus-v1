@@ -33,7 +33,7 @@ export default function AgentInputForm({ schema, instanceId, onRun, running, dis
     onRun(values);
   }
 
-  const inpStyle = { width: '100%', fontSize: 12, padding: '9px 11px', borderRadius: 8, background: '#141414', border: `1px solid ${T.border}`, color: T.text, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' };
+  const inpStyle = { width: '100%', fontSize: 12, padding: '9px 11px', borderRadius: 8, background: 'var(--n-raised)', border: `1px solid ${T.border}`, color: T.text, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' };
   const lblStyle = { display: 'block', fontSize: 10, fontWeight: 600, color: T.sub, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '.03em' };
 
   return (
@@ -61,10 +61,10 @@ export default function AgentInputForm({ schema, instanceId, onRun, running, dis
       {error && <div style={{ fontSize: 10.5, color: T.red }}>{error}</div>}
       <button onClick={handleSubmit} disabled={running || disabled} title={disabled ? disabledTitle : undefined}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 10,
-          background: running || disabled ? '#111' : '#fff', color: running || disabled ? T.sub : '#000',
+          background: running || disabled ? 'var(--n-card2)' : '#fff', color: running || disabled ? T.sub : '#000',
           border: 'none', fontSize: 12, fontWeight: 700, cursor: running || disabled ? 'default' : 'pointer', fontFamily: 'inherit' }}>
         {running
-          ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: '#888', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+          ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: 'var(--n-ink-4)', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
           : <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>}
         {running ? 'Running…' : 'Run with these inputs'}
       </button>

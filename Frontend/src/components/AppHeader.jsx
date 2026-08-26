@@ -140,7 +140,7 @@ function InboxPanel({ items, onOpenApprovals, onOpenAgent, onClose }) {
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.detail}</span>
                 {item.grouped && (
                   <span style={{ fontSize: 8.5, fontWeight: 700, padding: '1px 5px', borderRadius: 8,
-                    background: 'rgba(255,255,255,0.07)', color: T.sub, flexShrink: 0 }}>×{item.count}</span>
+                    background: 'var(--n-lift-7)', color: T.sub, flexShrink: 0 }}>×{item.count}</span>
                 )}
               </span>
             </span>

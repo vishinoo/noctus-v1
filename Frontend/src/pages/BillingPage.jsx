@@ -151,7 +151,7 @@ function PlanCard({ plan, isCurrent, isPending, checkingOut, onCheckout }) {
 
       <div style={{ flex: 1, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 7 }}>
         {plan.features.map(f => (
-          <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: 'rgba(255,255,255,0.6)' }}>
+          <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: 'var(--n-on-surface-55)' }}>
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke={plan.accent} strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}><polyline points="2 6 5 9 10 3" /></svg>
             {f}
           </div>
@@ -167,7 +167,7 @@ function PlanCard({ plan, isCurrent, isPending, checkingOut, onCheckout }) {
       <button
         onClick={() => !isCurrent && onCheckout(plan.id)}
         disabled={isCurrent || checkingOut === plan.id}
-        style={{ width: '100%', padding: '9px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: isCurrent ? 'default' : 'pointer', border: 'none', fontFamily: 'inherit', transition: 'opacity 0.15s', background: isCurrent ? T.dim : plan.popular ? `linear-gradient(135deg,#a78bfa,#5B8AFF)` : isFree ? 'rgba(255,255,255,0.08)' : `rgba(255,255,255,0.1)`, color: isCurrent ? T.sub : '#fff', boxShadow: plan.popular && !isCurrent ? '0 4px 20px rgba(167,139,250,0.3)' : 'none', opacity: checkingOut === plan.id ? 0.6 : 1 }}
+        style={{ width: '100%', padding: '9px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: isCurrent ? 'default' : 'pointer', border: 'none', fontFamily: 'inherit', transition: 'opacity 0.15s', background: isCurrent ? T.dim : plan.popular ? `linear-gradient(135deg,#a78bfa,#5B8AFF)` : isFree ? 'var(--n-tint-8)' : `rgba(255,255,255,0.1)`, color: isCurrent ? T.sub : '#fff', boxShadow: plan.popular && !isCurrent ? '0 4px 20px rgba(167,139,250,0.3)' : 'none', opacity: checkingOut === plan.id ? 0.6 : 1 }}
         onMouseOver={e => { if (!isCurrent) e.currentTarget.style.opacity = '0.85'; }}
         onMouseOut={e => { e.currentTarget.style.opacity = checkingOut === plan.id ? '0.6' : '1'; }}
       >
@@ -414,7 +414,7 @@ export default function BillingPage() {
             >
               <div style={{
                 width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.1)' : 'rgba(255,255,255,0.05)',
+                background: subscription?.hasPaymentMethod ? 'rgba(74,222,128,0.1)' : 'var(--n-tint-5)',
               }}>
                 {card ? <CardBrandMark brand={card.brand} size={18} /> : (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={subscription?.hasPaymentMethod ? T.green : T.sub} strokeWidth="1.8" strokeLinecap="round">
@@ -474,7 +474,7 @@ export default function BillingPage() {
                           <span style={{ fontSize: 12, color: T.text, fontWeight: 500 }}>{a.agentTitle || a.agentId}</span>
                           <div style={{ display: 'flex', gap: 14, fontSize: 10, color: T.sub }}>
                             <span>{a.runs} runs</span>
-                            <span style={{ fontVariantNumeric: 'tabular-nums', color: 'rgba(255,255,255,0.6)' }}>${(a.costCents / 100).toFixed(4)}</span>
+                            <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--n-on-surface-55)' }}>${(a.costCents / 100).toFixed(4)}</span>
                             <span style={{ color: accent, fontWeight: 600, minWidth: 30, textAlign: 'right' }}>{pct}%</span>
                           </div>
                         </div>
@@ -519,7 +519,7 @@ export default function BillingPage() {
                   <tbody>
                     {usage.rows.slice(0, 20).map((r, i) => (
                       <tr key={r.id || i} style={{ borderTop: `1px solid ${T.dim}` }}>
-                        <td style={{ padding: '8px 0', fontSize: 11, color: 'rgba(255,255,255,0.7)', maxWidth: 200 }}>
+                        <td style={{ padding: '8px 0', fontSize: 11, color: 'var(--n-on-surface-70)', maxWidth: 200 }}>
                           <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.agentTitle || r.agentId}</div>
                         </td>
                         <td style={{ padding: '8px 8px 8px 0' }}>
@@ -527,7 +527,7 @@ export default function BillingPage() {
                             {r.success ? 'OK' : 'FAIL'}
                           </span>
                         </td>
-                        <td style={{ padding: '8px 8px 8px 0', fontSize: 11, fontVariantNumeric: 'tabular-nums', color: 'rgba(255,255,255,0.5)' }}>${(r.costCents / 100).toFixed(4)}</td>
+                        <td style={{ padding: '8px 8px 8px 0', fontSize: 11, fontVariantNumeric: 'tabular-nums', color: 'var(--n-on-surface-55)' }}>${(r.costCents / 100).toFixed(4)}</td>
                         <td style={{ padding: '8px 0', fontSize: 10, color: T.sub, textAlign: 'right', whiteSpace: 'nowrap' }}>
                           {new Date(r.executedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </td>
@@ -566,7 +566,7 @@ export default function BillingPage() {
                       const sBdr   = inv.status === 'paid' ? 'rgba(74,222,128,0.2)' : inv.status === 'open' ? 'rgba(251,191,36,0.2)' : 'rgba(248,113,113,0.2)';
                       return (
                         <tr key={inv.id || i} style={{ borderTop: `1px solid ${T.dim}` }}>
-                          <td style={{ padding: '11px 0', fontSize: 11, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>{inv.number || inv.id?.slice(0, 12)}</td>
+                          <td style={{ padding: '11px 0', fontSize: 11, color: 'var(--n-on-surface-70)', fontWeight: 600 }}>{inv.number || inv.id?.slice(0, 12)}</td>
                           <td style={{ padding: '11px 12px 11px 0', fontSize: 11, color: T.sub, maxWidth: 220 }}>
                             <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.description || 'Agent executions'}</div>
                           </td>
@@ -607,16 +607,16 @@ export default function BillingPage() {
             </div>
             <div style={{ fontSize: 12, color: T.sub, marginBottom: 18, lineHeight: 1.6 }}>
               {isFirstSubscribe && confirmPlanDef.id !== 'free' && (
-                <>You'll be taken to secure checkout to start <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b> at ${confirmPlanDef.price}/mo, billed immediately.</>
+                <>You'll be taken to secure checkout to start <b style={{ color: 'var(--n-on-surface)' }}>{confirmPlanDef.label}</b> at ${confirmPlanDef.price}/mo, billed immediately.</>
               )}
               {isFirstSubscribe && confirmPlanDef.id === 'free' && (
-                <>Your plan will switch to <b style={{ color: '#fff' }}>Free</b> right away.</>
+                <>Your plan will switch to <b style={{ color: 'var(--n-on-surface)' }}>Free</b> right away.</>
               )}
               {isUpgrade && (
-                <>You'll be switched to <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b> (${confirmPlanDef.price}/mo) immediately, and charged the prorated difference for the rest of this billing cycle today.</>
+                <>You'll be switched to <b style={{ color: 'var(--n-on-surface)' }}>{confirmPlanDef.label}</b> (${confirmPlanDef.price}/mo) immediately, and charged the prorated difference for the rest of this billing cycle today.</>
               )}
               {isDowngrade && (
-                <>You'll keep your current <b style={{ color: '#fff' }}>{currentPlanDef.label}</b> plan and access until <b style={{ color: '#fff' }}>{periodEndLabel}</b>. After that, you'll move to <b style={{ color: '#fff' }}>{confirmPlanDef.label}</b>{confirmPlanDef.id !== 'free' ? ` ($${confirmPlanDef.price}/mo)` : ''} — nothing is charged today.</>
+                <>You'll keep your current <b style={{ color: 'var(--n-on-surface)' }}>{currentPlanDef.label}</b> plan and access until <b style={{ color: 'var(--n-on-surface)' }}>{periodEndLabel}</b>. After that, you'll move to <b style={{ color: 'var(--n-on-surface)' }}>{confirmPlanDef.label}</b>{confirmPlanDef.id !== 'free' ? ` ($${confirmPlanDef.price}/mo)` : ''} — nothing is charged today.</>
               )}
             </div>
             <div style={{ display: 'flex', gap: 10 }}>

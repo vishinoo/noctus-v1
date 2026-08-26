@@ -91,8 +91,8 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
           <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setMenuOpen(v => !v)}
-              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? '#2a2a2a' : 'transparent'}`, background: menuOpen ? '#111' : 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
-              onMouseOver={e => { e.currentTarget.style.borderColor='#2a2a2a'; e.currentTarget.style.background='#111'; e.currentTarget.style.color='#fff'; }}
+              style={{ width: 26, height: 26, borderRadius: 7, border: `1px solid ${menuOpen ? 'var(--n-line-2)' : 'transparent'}`, background: menuOpen ? 'var(--n-card2)' : 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
+              onMouseOver={e => { e.currentTarget.style.borderColor='var(--n-line-2)'; e.currentTarget.style.background='var(--n-card2)'; e.currentTarget.style.color='#fff'; }}
               onMouseOut={e => { if (!menuOpen) { e.currentTarget.style.borderColor='transparent'; e.currentTarget.style.background='none'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
@@ -126,14 +126,14 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <div style={{ fontSize: 9.5, color: GT.sub, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {runs.toLocaleString()} run{runs !== 1 ? 's' : ''}
-            {agent.lastRunAt && <span style={{ color: 'rgba(255,255,255,0.28)' }}> · {formatRelative(agent.lastRunAt)}</span>}
+            {agent.lastRunAt && <span style={{ color: 'var(--n-on-surface-30)' }}> · {formatRelative(agent.lastRunAt)}</span>}
           </div>
           <button
             onClick={e => { e.stopPropagation(); if (!isRunning && isActive) onRun(e); }}
             title={isRunning ? 'Running…' : isActive ? 'Run now' : 'Activate first'}
-            style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : '#222'}`, background: isRunning ? 'rgba(91,138,255,0.1)' : '#111', color: isRunning ? '#5B8AFF' : 'rgba(255,255,255,0.4)', cursor: isActive && !isRunning ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s', opacity: !isActive ? 0.3 : 1 }}
+            style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : 'var(--n-line)'}`, background: isRunning ? 'rgba(91,138,255,0.1)' : 'var(--n-card2)', color: isRunning ? '#5B8AFF' : 'rgba(255,255,255,0.4)', cursor: isActive && !isRunning ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s', opacity: !isActive ? 0.3 : 1 }}
             onMouseOver={e => { if (isActive && !isRunning) { e.currentTarget.style.borderColor='rgba(91,138,255,0.5)'; e.currentTarget.style.background='rgba(91,138,255,0.12)'; e.currentTarget.style.color='#5B8AFF'; } }}
-            onMouseOut={e => { if (!isRunning) { e.currentTarget.style.borderColor='#222'; e.currentTarget.style.background='#111'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
+            onMouseOut={e => { if (!isRunning) { e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.background='var(--n-card2)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
             {isRunning
               ? <div style={{ width: 10, height: 10, border: '1.5px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
               : <svg width="8" height="9" viewBox="0 0 8 9" fill="currentColor"><path d="M1.5 1.5l5 3-5 3V1.5z"/></svg>
@@ -146,7 +146,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
             <span style={{ fontSize: 9, fontWeight: 600, color: isActive ? '#4cd97a' : 'rgba(255,255,255,0.4)' }}>
               {toggling ? '…' : isActive ? 'Active' : 'Paused'}
             </span>
-            <div style={{ position: 'relative', width: 26, height: 14, borderRadius: 7, background: toggling ? '#2a2a2a' : isActive ? '#4cd97a' : '#1a1a1a', transition: 'background 0.2s', flexShrink: 0 }}>
+            <div style={{ position: 'relative', width: 26, height: 14, borderRadius: 7, background: toggling ? 'var(--n-line-2)' : isActive ? '#4cd97a' : 'var(--n-border)', transition: 'background 0.2s', flexShrink: 0 }}>
               <div style={{ position: 'absolute', top: 2, left: isActive ? 12 : 2, width: 10, height: 10, borderRadius: '50%', background: '#fff', transition: 'left 0.18s ease', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }} />
             </div>
           </div>

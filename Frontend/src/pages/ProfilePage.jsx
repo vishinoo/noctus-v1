@@ -125,17 +125,17 @@ export default function ProfilePage() {
                   <div style={{ width: 64, height: 64, borderRadius: '50%', overflow: 'hidden', border: `2px dashed ${dragging ? GT.glassLineHover : GT.glassLine}`, transition: 'border-color 0.15s' }}>
                     {avatar
                       ? <img src={avatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                      : <div style={{ width: '100%', height: '100%', background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700, color: GT.sub }}>
+                      : <div style={{ width: '100%', height: '100%', background: 'var(--n-lift-6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700, color: GT.sub }}>
                           {name ? name[0].toUpperCase() : '?'}
                         </div>
                     }
                   </div>
-                  <div style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20, borderRadius: '50%', background: '#222', border: '1.5px solid #111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20, borderRadius: '50%', background: 'var(--n-line)', border: '1.5px solid #111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#aaa" strokeWidth="2.5" strokeLinecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#aaa', marginBottom: 3 }}>Profile photo</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--n-ink-3)', marginBottom: 3 }}>Profile photo</div>
                   <div style={{ fontSize: 11, color: GT.sub, lineHeight: 1.5 }}>JPG or PNG · Click or drag to upload</div>
                   {avatar && (
                     <button onClick={() => setAvatar(null)} style={{ marginTop: 4, background: 'none', border: 'none', color: '#f06060', fontSize: 11, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>
@@ -200,7 +200,7 @@ export default function ProfilePage() {
                 <div style={{ fontSize: 11, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Published agents</div>
                 <button onClick={() => navigate('/publish')}
                   style={{ fontSize: 11, fontWeight: 600, padding: '5px 12px', borderRadius: 20, background: 'transparent', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s, border-color 0.15s' }}
-                  onMouseEnter={e => { e.currentTarget.style.color = '#aaa'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
+                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--n-ink-3)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
                   onMouseLeave={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
                   + Publish new
                 </button>
@@ -208,14 +208,14 @@ export default function ProfilePage() {
 
               {loadingPub ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 0' }}>
-                  <div style={{ width: 16, height: 16, border: '2px solid #1a1a1a', borderTopColor: '#555', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+                  <div style={{ width: 16, height: 16, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-ink-6)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
                 </div>
               ) : published.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '32px 0' }}>
-                  <div style={{ width: 42, height: 42, borderRadius: 12, border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', color: 'rgba(255,255,255,0.3)' }}>
+                  <div style={{ width: 42, height: 42, borderRadius: 12, border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', color: 'var(--n-on-surface-30)' }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
                   </div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.3)', marginBottom: 4 }}>No published agents</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--n-on-surface-30)', marginBottom: 4 }}>No published agents</div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.22)', lineHeight: 1.5 }}>Build an agent and share it with the community</div>
                 </div>
               ) : (
@@ -229,11 +229,11 @@ export default function ProfilePage() {
             <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '18px 22px', marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: GT.sub, marginBottom: 2 }}>Public profile</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>Your published agents are visible on the marketplace under your name.</div>
+                <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', lineHeight: 1.5 }}>Your published agents are visible on the marketplace under your name.</div>
               </div>
               <button onClick={() => navigate('/discover')}
                 style={{ fontSize: 11, padding: '6px 14px', borderRadius: 20, background: 'transparent', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', transition: 'color 0.15s' }}
-                onMouseEnter={e => e.currentTarget.style.color = '#aaa'}
+                onMouseEnter={e => e.currentTarget.style.color = 'var(--n-ink-3)'}
                 onMouseLeave={e => e.currentTarget.style.color = GT.sub}>
                 View marketplace →
               </button>
@@ -245,12 +245,12 @@ export default function ProfilePage() {
         <div style={{ marginTop: 28, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={() => navigate(-1)}
             style={{ padding: '10px 22px', borderRadius: 10, border: `1px solid ${GT.glassLine}`, background: 'transparent', color: GT.sub, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s' }}
-            onMouseEnter={e => e.currentTarget.style.color = '#aaa'}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--n-ink-3)'}
             onMouseLeave={e => e.currentTarget.style.color = GT.sub}>
             Cancel
           </button>
           <button onClick={handleSave} disabled={saving || !name.trim()}
-            style={{ padding: '10px 26px', borderRadius: 10, border: 'none', background: saving || !name.trim() ? 'rgba(255,255,255,0.08)' : '#fff', color: saving || !name.trim() ? GT.sub : '#000', fontSize: 13, fontWeight: 700, cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'background 0.15s, color 0.15s' }}
+            style={{ padding: '10px 26px', borderRadius: 10, border: 'none', background: saving || !name.trim() ? 'var(--n-tint-8)' : '#fff', color: saving || !name.trim() ? GT.sub : '#000', fontSize: 13, fontWeight: 700, cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'background 0.15s, color 0.15s' }}
             onMouseEnter={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#e8e8e8'; }}
             onMouseLeave={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#fff'; }}>
             {saving ? 'Saving…' : 'Save changes'}
@@ -268,14 +268,14 @@ function PublishedAgentRow({ agent, onView }) {
     <div onClick={onView} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: GT.glass, border: `1px solid ${GT.glassLine}`, cursor: 'pointer', transition: 'border-color 0.15s' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = GT.glassLineHover}
       onMouseLeave={e => e.currentTarget.style.borderColor = GT.glassLine}>
-      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 16 }}>
+      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--n-lift-6)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 16 }}>
         {agent.icon || '🤖'}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{agent.title}</div>
         <div style={{ fontSize: 10, color: GT.sub, marginTop: 2 }}>{agent.category} · {(agent.installs || 0).toLocaleString()} installs</div>
       </div>
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>${agent.price?.toFixed(2) || '0.00'}/run</div>
+      <div style={{ fontSize: 11, color: 'var(--n-on-surface-30)', flexShrink: 0 }}>${agent.price?.toFixed(2) || '0.00'}/run</div>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
     </div>
   );

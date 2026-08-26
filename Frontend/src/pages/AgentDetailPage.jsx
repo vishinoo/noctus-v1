@@ -10,7 +10,9 @@ import { IntegrationIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
-const TABS = ['Overview', 'Knowledge', 'Node Editor'];
+// Knowledge is a module inside Overview now — it's part of what the agent
+// has to work with, not a separate destination.
+const TABS = ['Overview', 'Node Editor'];
 
 const BINDING_META = {
   email:              { label: 'Gmail / Email',     color: '#4285F4' },
@@ -100,8 +102,8 @@ function StackedBars({ successData, failData, labels, height = 110 }) {
             style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0, cursor: 'default' }}>
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height }}>
               {fH > 0 && <div style={{ width: '100%', height: fH, background: isToday ? T.red : `${T.red}66`, borderRadius: f > 0 && s === 0 ? '3px 3px 0 0' : '3px 3px 0 0', flexShrink: 0 }} />}
-              {sH > 0 && <div style={{ width: '100%', height: sH, background: isEmpty ? '#1a1a1a' : isToday ? T.green : `${T.green}55`, borderRadius: fH > 0 ? '0' : '3px 3px 0 0', flexShrink: 0 }} />}
-              {isEmpty && <div style={{ width: '100%', height: 2, background: '#1a1a1a', borderRadius: '1px 1px 0 0', flexShrink: 0 }} />}
+              {sH > 0 && <div style={{ width: '100%', height: sH, background: isEmpty ? 'var(--n-border)' : isToday ? T.green : `${T.green}55`, borderRadius: fH > 0 ? '0' : '3px 3px 0 0', flexShrink: 0 }} />}
+              {isEmpty && <div style={{ width: '100%', height: 2, background: 'var(--n-border)', borderRadius: '1px 1px 0 0', flexShrink: 0 }} />}
             </div>
             <span style={{ fontSize: 7, color: isToday ? T.sub : 'rgba(255,255,255,0.28)', marginTop: 5, lineHeight: 1 }}>{labels?.[i] || ''}</span>
           </div>
@@ -154,8 +156,8 @@ function HourlyBars({ logs, height = 60 }) {
           <div title={`${i}:00 — ${v} runs`}
             style={{ width: '100%', height: Math.max(v === 0 ? 2 : 3, (v / max) * height),
               borderRadius: '2px 2px 0 0', transition: 'height 0.4s ease',
-              background: i === peak && v > 0 ? T.blue : v === 0 ? '#111' : `${T.blue}44` }} />
-          {LABEL[i] && <span style={{ fontSize: 6, color: 'rgba(255,255,255,0.28)', lineHeight: 1 }}>{LABEL[i]}</span>}
+              background: i === peak && v > 0 ? T.blue : v === 0 ? 'var(--n-card2)' : `${T.blue}44` }} />
+          {LABEL[i] && <span style={{ fontSize: 6, color: 'var(--n-on-surface-30)', lineHeight: 1 }}>{LABEL[i]}</span>}
         </div>
       ))}
     </div>
@@ -180,7 +182,7 @@ function DurationBars({ logs, n = 14 }) {
         const ms    = l.duration < 1000 ? `${l.duration}ms` : `${(l.duration/1000).toFixed(1)}s`;
         return (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, height: 5, background: '#111', borderRadius: 3 }}>
+            <div style={{ flex: 1, height: 5, background: 'var(--n-card2)', borderRadius: 3 }}>
               <div style={{ width: `${pct}%`, height: '100%', borderRadius: 3, background: color, transition: 'width 0.5s ease' }} />
             </div>
             <span style={{ fontSize: 8, color: T.sub, fontFamily: 'monospace', width: 34, textAlign: 'right', flexShrink: 0 }}>{ms}</span>
@@ -212,16 +214,40 @@ function fmtDur(ms) {
 // a draft, a report) as opposed to a downstream action node's status.
 function latestOutputText(log) {
   if (!log?.steps?.length) return null;
-  for (let i = log.steps.length - 1; i >= 0; i--) {
-    const step = log.steps[i];
-    if (step.type === 'ai' && typeof step.output?.text === 'string' && step.output.text.trim()) {
-      return step.output.text.trim();
+  const steps = log.steps;
+  // AI text first — it's the written artefact, the thing a person actually
+  // wanted. Falling back matters though: a run whose useful output came from
+  // a Sheets read or an HTTP fetch used to show "No output recorded", which
+  // is the opposite of a page about what the agent accomplished.
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const o = steps[i].output;
+    if (steps[i].type === 'ai' && typeof o?.text === 'string' && o.text.trim()) return o.text.trim();
+  }
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const o = steps[i].output;
+    if (!o || typeof o !== 'object') continue;
+    for (const k of ['text', 'summary', 'message', 'body', 'content', 'result']) {
+      if (typeof o[k] === 'string' && o[k].trim()) return o[k].trim();
     }
+  }
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const st = steps[i];
+    if (st.status !== 'success' || !st.output || typeof st.output !== 'object') continue;
+    const compact = Object.entries(st.output)
+      .filter(([k, v]) => !k.startsWith('__') && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'))
+      .map(([k, v]) => `${k}: ${v}`).join(' · ');
+    if (compact) return `${st.label || st.nodeId} → ${compact}`;
   }
   return null;
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
+const dlgBtn = {
+  padding: '8px 18px', borderRadius: 9, border: `1px solid rgba(255,255,255,0.14)`,
+  background: 'transparent', color: 'rgba(255,255,255,0.75)',
+  fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+};
+
 export default function AgentDetailPage() {
   const { instanceId } = useParams();
   const navigate = useNavigate();
@@ -236,6 +262,7 @@ export default function AgentDetailPage() {
   const [workflow,       setWorkflow]       = useState(null);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [knowledgeFiles, setKnowledgeFiles] = useState([]);
+  const [openLog, setOpenLog] = useState(null);
   const [uploading,      setUploading]      = useState(false);
   const [deletingFile,   setDeletingFile]   = useState(null);
 
@@ -247,25 +274,36 @@ export default function AgentDetailPage() {
   // instead of silently leaving the edit un-persisted.
   const savedWorkflowRef = useRef(null);
   const nodeEditorRef    = useRef(null);
-  const [pendingTab,     setPendingTab]     = useState(null);
-  const isWorkflowDirty = tab === 'Node Editor' && savedWorkflowRef.current !== null &&
+  const [pendingLeave, setPendingLeave] = useState(null);
+  // Dirty regardless of which tab is showing — switching Overview <-> Node
+  // Editor never loses an edit, so it never asks. Only actually leaving the
+  // agent does, which is the only moment the edit is at risk.
+  const isWorkflowDirty = savedWorkflowRef.current !== null &&
     JSON.stringify(workflow) !== savedWorkflowRef.current;
 
-  function requestTab(t) {
-    if (isWorkflowDirty && t !== tab) setPendingTab(t);
-    else setTab(t);
+  function requestLeave(to) {
+    if (isWorkflowDirty) setPendingLeave(to);
+    else navigate(to);
   }
   async function confirmSaveAndLeave() {
     const ok = await nodeEditorRef.current?.save();
     if (!ok) return; // save failed — stay put so the edit isn't lost
-    setTab(pendingTab);
-    setPendingTab(null);
+    navigate(pendingLeave);
+    setPendingLeave(null);
   }
   function confirmDiscardAndLeave() {
     if (savedWorkflowRef.current) setWorkflow(JSON.parse(savedWorkflowRef.current));
-    setTab(pendingTab);
-    setPendingTab(null);
+    navigate(pendingLeave);
+    setPendingLeave(null);
   }
+
+  // Closing the tab or hitting browser-back is the other way out.
+  useEffect(() => {
+    if (!isWorkflowDirty) return;
+    const warn = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isWorkflowDirty]);
 
   useEffect(() => { loadAgent(); loadLogs(); loadFiles(); }, [instanceId]);
 
@@ -466,7 +504,7 @@ export default function AgentDetailPage() {
 
       {/* ── Top bar ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
-        <button onClick={() => navigate('/my-agents')}
+        <button onClick={() => requestLeave('/my-agents')}
           style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: T.sub, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', transition: 'color .15s' }}
           onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=T.sub}>
           <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
@@ -476,12 +514,12 @@ export default function AgentDetailPage() {
         <button onClick={handleRun} disabled={running || !isActive || missB.length > 0}
           title={missB.length > 0 ? `Connect ${missB.map(b => BINDING_META[b]?.label || b).join(', ')} first` : undefined}
           style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 16px', borderRadius: 20,
-            background: running || !isActive || missB.length > 0 ? '#111' : '#fff',
+            background: running || !isActive || missB.length > 0 ? 'var(--n-card2)' : '#fff',
             color: running || !isActive || missB.length > 0 ? T.sub : '#000',
             border: 'none', fontSize: 12, fontWeight: 600,
             cursor: running || !isActive || missB.length > 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
           {running
-            ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: '#888', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
+            ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: 'var(--n-ink-4)', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
             : <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>}
           {running ? 'Running…' : 'Run now'}
         </button>
@@ -501,23 +539,6 @@ export default function AgentDetailPage() {
         </button>
       </div>
 
-      {/* ── Missing connections banner ── */}
-      {missB.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 20px', background: 'rgba(251,191,36,0.05)', borderBottom: '1px solid rgba(251,191,36,0.12)', flexShrink: 0, position: 'relative', zIndex: 1 }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-          <span style={{ fontSize: 11, color: '#fbbf24', flex: 1 }}>
-            Connect {missB.map(b => BINDING_META[b]?.label || b).join(' and ')} to enable runs
-          </span>
-          <button onClick={goToConnections}
-            style={{ fontSize: 10, padding: '4px 11px', borderRadius: 6, background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.22)', color: '#fbbf24', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0 }}>
-            Set up →
-          </button>
-        </div>
-      )}
-
       {/* ── Agent title header ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div style={{ width: 28, height: 28, borderRadius: 7, background: th.g, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -533,7 +554,7 @@ export default function AgentDetailPage() {
       {/* ── Tabs ── */}
       <div style={{ display: 'flex', padding: '0 20px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
         {TABS.map(t => (
-          <button key={t} onClick={() => requestTab(t)} style={{
+          <button key={t} onClick={() => setTab(t)} style={{
             padding: '10px 14px', fontSize: 12, fontWeight: tab === t ? 600 : 400,
             background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? '#fff' : 'transparent'}`,
             color: tab === t ? '#fff' : T.sub, cursor: 'pointer', fontFamily: 'inherit', marginBottom: -1, transition: 'color .15s',
@@ -548,410 +569,158 @@ export default function AgentDetailPage() {
         {tab === 'Overview' && (
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: T.gap }}>
 
-            {/* ── HERO BANNER ─────────────────────────────────────────────────── */}
-            <div style={{ borderRadius: T.r, overflow: 'hidden', border: `1px solid ${T.glassLine}` }}>
-              <div style={{ position: 'relative', height: 130, background: gradStyle }}>
-                {/* Watermark */}
-                <svg style={{ position: 'absolute', right: -18, top: -18, opacity: 0.06, pointerEvents: 'none' }}
-                  width="200" height="200" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="0.6" strokeLinecap="round">
-                  <path d={th.p} />
-                </svg>
-                {/* Category + price */}
-                <span style={{ position: 'absolute', top: 12, left: 16, fontSize: 9, fontWeight: 700,
-                  padding: '3px 9px', borderRadius: 6, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(6px)',
-                  color: 'rgba(255,255,255,0.75)', textTransform: 'uppercase', letterSpacing: '.07em' }}>{cat || 'Agent'}</span>
-                {template && (
-                  <span style={{ position: 'absolute', top: 12, right: 16, fontSize: 9, fontWeight: 700,
-                    padding: '3px 9px', borderRadius: 6, backdropFilter: 'blur(6px)',
-                    background: !template.price ? 'rgba(74,222,128,0.15)' : 'rgba(0,0,0,0.4)',
-                    color: !template.price ? T.green : 'rgba(255,255,255,0.8)',
-                    border: !template.price ? '1px solid rgba(74,222,128,0.22)' : 'none' }}>
-                    {template.price ? `$${template.price}/run` : 'Free'}
-                  </span>
-                )}
-                {/* Bottom: icon + name + toggle */}
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 18px 16px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
-                    <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0,
-                      background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(12px)',
-                      border: '1px solid rgba(255,255,255,0.18)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-                      <AgentSvgIcon agentId={agent.agentId} category={cat} size={22} />
-                    </div>
-                    <div style={{ paddingBottom: 2 }}>
-                      <div style={{ fontSize: 17, fontWeight: 700, color: '#fff', lineHeight: 1.2, marginBottom: 3 }}>{agent.title}</div>
-                      {template?.description && (
-                        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', lineHeight: 1.4, maxWidth: 420, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
-                          {template.description}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {/* Status toggle */}
-                  <div onClick={handleToggle} style={{ display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer',
-                    padding: '7px 12px', borderRadius: 20, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)',
-                    border: `1px solid ${isActive ? 'rgba(74,222,128,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                    transition: 'all .2s', userSelect: 'none' }}>
-                    {isActive && <div style={{ width: 6, height: 6, borderRadius: '50%', background: T.green, boxShadow: `0 0 8px ${T.green}`, animation: 'pulse 2s ease infinite' }} />}
-                    <div style={{ position: 'relative', width: 28, height: 15, borderRadius: 8, background: isActive ? T.green : '#2a2a2a', transition: 'background .2s' }}>
-                      <div style={{ position: 'absolute', top: 2.5, left: isActive ? 13 : 2.5, width: 10, height: 10, borderRadius: '50%', background: '#fff', transition: 'left .18s ease', boxShadow: '0 1px 3px rgba(0,0,0,0.5)' }} />
-                    </div>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: isActive ? T.green : 'rgba(255,255,255,0.4)' }}>{isActive ? 'Active' : 'Paused'}</span>
+            {/* This page answers "what has this agent done", so the record of its
+                work leads and the configuration sits underneath it. The old
+                layout opened with a hero banner, four KPI cards and three
+                charts before a single result appeared. */}
+
+            {/* ── What it's done ─────────────────────────────────────────── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+              {[
+                { label: 'Runs completed', value: succCount, tone: T.green },
+                { label: 'Failed',         value: failCount, tone: failCount ? T.red : T.sub },
+                { label: 'Last run',       value: logs[0] ? formatRel(logs[0].timestamp) : 'Never', tone: T.sub, small: true },
+                ...(missB.length ? [{ label: 'Needs connecting', value: missB.map(x => BINDING_META[x]?.label || x).join(', '), tone: T.amber, small: true, action: goToConnections }] : []),
+              ].map((k, i) => (
+                <div key={i} onClick={k.action}
+                  style={{ background: T.cardSolid, border: `1px solid ${k.action ? T.amber + '40' : T.glassLine}`,
+                    borderRadius: 14, padding: '13px 15px', cursor: k.action ? 'pointer' : 'default', minWidth: 0 }}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 7 }}>{k.label}</div>
+                  <div style={{ fontSize: k.small ? 13 : 24, fontWeight: k.small ? 600 : 800, color: k.tone,
+                    letterSpacing: '-0.02em', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {k.value}{k.action ? ' →' : ''}
                   </div>
                 </div>
-              </div>
-              {/* Tags row */}
-              {template?.tags?.length > 0 && (
-                <div style={{ background: T.glass, padding: '10px 18px', display: 'flex', gap: 5, flexWrap: 'wrap', borderTop: `1px solid ${T.glassLine}` }}>
-                  {template.tags.slice(0, 8).map(tag => (
-                    <span key={tag} style={{ fontSize: 9, padding: '2px 8px', borderRadius: 12, background: '#111', border: `1px solid ${T.glassLine}`, color: T.sub }}>#{tag}</span>
-                  ))}
-                </div>
-              )}
+              ))}
             </div>
 
-            {/* ── INPUT / OUTPUT — manual-run form + latest result, bento-style ── */}
-            {(inputSchema?.length > 0 || latestOutput || logs.length > 0) && (
-              <div style={{ display: 'grid', gridTemplateColumns: inputSchema?.length > 0 ? '1fr 1fr' : '1fr', gap: T.gap, alignItems: 'start' }}>
-                {inputSchema?.length > 0 && (
-                  <AgentInputForm
-                    schema={inputSchema}
-                    instanceId={instanceId}
-                    onRun={handleRun}
-                    running={running}
-                    disabled={!isActive || missB.length > 0}
-                    disabledTitle={!isActive ? 'Activate the agent first' : missB.length > 0 ? `Connect ${missB.map(b => BINDING_META[b]?.label || b).join(', ')} first` : undefined}
-                    T={T}
-                  />
-                )}
-                <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, display: 'flex', flexDirection: 'column', gap: 10, minHeight: inputSchema?.length > 0 ? undefined : 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Output</div>
-                    {logs[0] && <span style={{ fontSize: 9.5, color: T.sub }}>{formatRel(logs[0].timestamp)}</span>}
-                  </div>
-                  {latestOutput ? (
-                    <div style={{ fontSize: 12, color: '#ccc', lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: 260, overflowY: 'auto' }}>
-                      {latestOutput}
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: 11.5, color: T.sub }}>
-                      {logs.length > 0 ? "This run didn't produce written content — check the run log below for what it did." : 'Run the agent to see its output here.'}
-                    </div>
-                  )}
-                  {logs.length > 0 && (
-                    <a href="#run-log" onClick={e => { e.preventDefault(); document.getElementById('run-log')?.scrollIntoView({ behavior: 'smooth' }); }}
-                      style={{ fontSize: 10.5, color: T.blue, textDecoration: 'none', marginTop: 'auto', cursor: 'pointer' }}>
-                      View full run history ↓
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* ── KPI CARDS — 4 cards, bento-style ────────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: T.gap }}>
-
-              {/* Total Runs */}
-              <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.blue, opacity: .06, filter: 'blur(22px)' }} />
-                <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Total Runs</div>
-                <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, marginBottom: 10 }}>{totalRuns.toLocaleString()}</div>
-                <Spark data={totCounts.slice(-7)} color={T.blue} height={26} />
-                <div style={{ fontSize: 10, color: T.sub, marginTop: 8 }}>{thisWeek} this week</div>
+            {/* ── Timeline of results ────────────────────────────────────── */}
+            <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, overflow: 'hidden' }}>
+              <div style={{ padding: '14px 18px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', gap: 9 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text }}>Execution timeline</span>
+                {logs.length > 0 && <span style={{ fontSize: 10.5, color: T.sub }}>{logs.length} runs</span>}
+                <button onClick={handleRun} disabled={running || !isActive || missB.length > 0}
+                  style={{ marginLeft: 'auto', padding: '6px 14px', borderRadius: 18, border: 'none',
+                    background: (running || !isActive || missB.length) ? 'var(--n-lift-7)' : '#fff',
+                    color: (running || !isActive || missB.length) ? T.sub : '#000',
+                    fontSize: 11.5, fontWeight: 700, fontFamily: 'inherit',
+                    cursor: (running || !isActive || missB.length) ? 'not-allowed' : 'pointer' }}>
+                  {running ? 'Running…' : 'Run now'}
+                </button>
               </div>
 
-              {/* Success Rate */}
-              <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: srColor, opacity: .07, filter: 'blur(22px)' }} />
-                <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Success Rate</div>
-                <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, color: srColor, marginBottom: 10 }}>{sr}%</div>
-                <div style={{ height: 3, background: T.border, borderRadius: 2, marginBottom: 8 }}>
-                  <div style={{ width: `${sr}%`, height: '100%', background: srColor, borderRadius: 2, transition: 'width .7s ease' }} />
+              {logs.length === 0 ? (
+                <div style={{ padding: '44px 20px', textAlign: 'center', fontSize: 12, color: T.sub, lineHeight: 1.7 }}>
+                  Nothing yet.<br />Results appear here each time this agent runs.
                 </div>
-                <div style={{ fontSize: 10, color: T.sub }}>{succCount} ok · {failCount} failed</div>
-              </div>
-
-              {/* Avg Duration */}
-              <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.purple, opacity: .06, filter: 'blur(22px)' }} />
-                <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>Avg Duration</div>
-                <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontFamily: 'monospace', marginBottom: 10 }}>
-                  {avgDur ? fmtDur(avgDur) : '—'}
-                </div>
-                <Spark data={logs.filter(l=>l.duration).slice(-7).map(l=>l.duration)} color={T.purple} height={26} />
-                <div style={{ fontSize: 10, color: T.sub, marginTop: 8 }}>per execution</div>
-              </div>
-
-              {/* Week delta */}
-              <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', bottom: -20, right: -10, width: 80, height: 80, borderRadius: '50%', background: T.amber, opacity: .06, filter: 'blur(22px)' }} />
-                <div style={{ fontSize: 9, fontWeight: 600, color: T.sub, letterSpacing: '.04em', marginBottom: 10, textTransform: 'uppercase' }}>This Week</div>
-                <div style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, marginBottom: 10 }}>{thisWeek}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                  {weekDelta !== null ? (
-                    <span style={{ fontSize: 11, fontWeight: 700, color: weekDelta >= 0 ? T.green : T.red }}>
-                      {weekDelta >= 0 ? '↑' : '↓'}{Math.abs(weekDelta)}%
-                    </span>
-                  ) : <span style={{ fontSize: 10, color: T.sub }}>—</span>}
-                  <span style={{ fontSize: 10, color: T.sub }}>vs last week</span>
-                </div>
-                <div style={{ fontSize: 10, color: T.sub }}>~${thisWeek * 12} est. saved</div>
-              </div>
-
-            </div>
-
-            {/* ── MAIN BENTO GRID: Execution chart + Gauge (spans 2 rows) ──────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: 'auto auto', gap: T.gap,
-              gridTemplateAreas: '"exec exec gauge" "hour dur gauge"' }}>
-
-              {/* Execution timeline — wide card */}
-              <div style={{ gridArea: 'exec', background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Execution Timeline</div>
-                    <div style={{ fontSize: 10, color: T.sub, marginTop: 3 }}>14 days · successes + failures</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-                    {[[T.green, 'Success'], [T.red, 'Failed']].map(([c, l]) => (
-                      <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9, color: T.sub }}>
-                        <div style={{ width: 16, height: 3, background: c, borderRadius: 2 }} />{l}
-                      </div>
-                    ))}
-                    <button onClick={loadLogs} title="Refresh"
-                      style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1, transition: 'color .1s' }}
-                      onMouseOver={e => e.currentTarget.style.color=T.sub} onMouseOut={e => e.currentTarget.style.color='rgba(255,255,255,0.3)'}>↻</button>
-                  </div>
-                </div>
-                <StackedBars successData={sCounts} failData={fCounts} labels={dayLabels} height={110} />
-              </div>
-
-              {/* Reliability gauge — tall, spans 2 rows */}
-              <div style={{ gridArea: 'gauge', background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad,
-                display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ width: '100%', marginBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Reliability</div>
-                  <div style={{ fontSize: 10, color: T.sub, marginTop: 3 }}>Overall success rate</div>
-                </div>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0 }}>
-                  <SemiGauge pct={sr} color={srColor} />
-                  <div style={{ fontSize: 36, fontWeight: 800, color: srColor, lineHeight: 1, marginTop: 4 }}>{sr}%</div>
-                  <div style={{ fontSize: 10, color: T.sub, marginTop: 6, textAlign: 'center' }}>
-                    {sr >= 90 ? 'Excellent reliability' : sr >= 70 ? 'Needs attention' : 'Critical — check errors'}
-                  </div>
-                </div>
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.glassLine}` }}>
-                  {[
-                    [T.green,  succCount.toLocaleString(),   'Successful runs'],
-                    [T.red,    failCount.toLocaleString(),   'Failed runs'],
-                    [T.blue,   thisWeek.toLocaleString(),    'This week'],
-                    [T.sub,    fmtDur(avgDur),               'Avg duration'],
-                  ].map(([color, val, label]) => (
-                    <div key={label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
-                        <span style={{ fontSize: 11, color: T.sub }}>{label}</span>
-                      </div>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: T.text }}>{val}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Hourly activity */}
-              <div style={{ gridArea: 'hour', background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 4 }}>Hourly Pattern</div>
-                <div style={{ fontSize: 10, color: T.sub, marginBottom: 14 }}>When this agent runs</div>
-                {logs.length > 0
-                  ? <HourlyBars logs={logs} height={60} />
-                  : <div style={{ height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.sub, fontSize: 11 }}>No runs yet</div>}
-              </div>
-
-              {/* Duration bars */}
-              <div style={{ gridArea: 'dur', background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 4 }}>Execution Speed</div>
-                <div style={{ fontSize: 10, color: T.sub, marginBottom: 14 }}>
-                  Last runs{avgDur ? <span style={{ marginLeft: 6, color: 'rgba(255,255,255,0.3)' }}>avg {fmtDur(avgDur)}</span> : ''}
-                </div>
-                <DurationBars logs={logs} n={14} />
-              </div>
-
-            </div>
-
-            {/* ── RUN LOG + RIGHT COLUMN ───────────────────────────────────────── */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: T.gap }}>
-
-              {/* Run Log — stretches to match right column height */}
-              <div id="run-log" style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Run Log</div>
-                  {logs.length > 0 && <span style={{ fontSize: 10, color: T.sub }}>{logs.length} entries</span>}
-                </div>
-                <div style={{ flex: 1, overflowY: 'auto' }}>
-                {logs.length === 0 ? (
-                  <div style={{ padding: '36px 20px', textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: '#111', border: `1px dashed ${T.dim}`,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round">
-                        <polygon points="5 3 19 12 5 21 5 3"/>
-                      </svg>
-                    </div>
-                    <div style={{ fontSize: 12, color: T.sub }}>No runs yet</div>
-                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>Hit "Run now" above to trigger manually</div>
-                  </div>
-                ) : logs.slice(0, 20).map((log, i) => (
-                  <div key={log.id || i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 20px',
-                    borderBottom: i < Math.min(19, logs.length-1) ? `1px solid #0d0d0d` : 'none' }}>
-                    {/* Status icon */}
-                    <div style={{ width: 28, height: 28, borderRadius: 9, flexShrink: 0,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: log.success ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
-                      border: `1px solid ${log.success ? 'rgba(74,222,128,0.14)' : 'rgba(248,113,113,0.14)'}` }}>
-                      {log.success
-                        ? <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke={T.green} strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
-                        : <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke={T.red} strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>}
-                    </div>
-                    {/* Body */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11.5, color: log.success ? '#ccc' : '#c06060',
-                        overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', marginBottom: 3 }}>
-                        {log.error ? log.error.slice(0, 70) : log.stepsTotal ? `${log.stepsSucceeded}/${log.stepsTotal} steps completed` : 'Completed successfully'}
-                      </div>
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <span style={{ fontSize: 9.5, color: T.sub }}>{formatRel(log.timestamp)}</span>
-                        {log.stepsTotal && (
-                          <div style={{ width: 60, height: 2, background: '#1a1a1a', borderRadius: 2 }}>
-                            <div style={{ width: `${(log.stepsSucceeded/log.stepsTotal)*100}%`, height: '100%', borderRadius: 2,
-                              background: log.success ? T.green : T.amber }} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    {log.duration && (
-                      <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.35)', fontFamily: 'monospace', flexShrink: 0 }}>{fmtDur(log.duration)}</span>
-                    )}
-                  </div>
-                ))}
-                </div>
-              </div>
-
-              {/* Right column */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: T.gap }}>
-
-                {/* Error panel — only when failures exist */}
-                {failCount > 0 && (
-                  <div style={{ background: T.glass, border: '1px solid rgba(248,113,113,0.14)', borderRadius: T.r, overflow: 'hidden' }}>
-                    <div style={{ padding: '13px 16px', borderBottom: '1px solid rgba(248,113,113,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#c06060' }}>Errors</div>
-                      <span style={{ fontSize: 9, color: '#7a3030' }}>{failCount} failed</span>
-                    </div>
-                    {logs.filter(l => !l.success).slice(0, 3).map((log, i, arr) => (
-                      <div key={log.id || i} style={{ padding: '10px 16px', borderBottom: i < arr.length-1 ? `1px solid #0d0d0d` : 'none' }}>
-                        <div style={{ fontSize: 10.5, color: '#c06060', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 2 }}>
-                          {log.error || 'Execution failed'}
-                        </div>
-                        <span style={{ fontSize: 9, color: '#5a2a2a' }}>{formatRel(log.timestamp)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Integrations */}
-                <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, overflow: 'hidden' }}>
-                  <div style={{ padding: '13px 16px', borderBottom: `1px solid ${T.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: T.text }}>Integrations</div>
-                    <span style={{ fontSize: 9, color: missB.length === 0 && reqB.length > 0 ? '#2a6a3a' : missB.length > 0 ? '#c06060' : T.sub }}>
-                      {reqB.length === 0 ? 'Built-in' : missB.length === 0 ? 'All connected' : `${missB.length} missing`}
-                    </span>
-                  </div>
-                  {reqB.length === 0 ? (
-                    <div style={{ padding: '14px 16px', fontSize: 11, color: T.sub, display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a6a3a" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="20 6 9 17 4 12"/></svg>
-                      Runs on Noctus compute
-                    </div>
-                  ) : reqB.map((b, i) => {
-                    const m      = BINDING_META[b];
-                    const isConn = !!agent.bindings?.[b];
+              ) : (
+                <div style={{ maxHeight: 520, overflowY: 'auto' }}>
+                  {logs.map((log, i) => {
+                    const rejected = log.status === 'rejected';
+                    const tone = rejected ? T.amber : log.success ? T.green : T.red;
+                    const out = latestOutputText(log);
+                    const open = openLog === (log.id || i);
                     return (
-                      <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderBottom: i < reqB.length-1 ? `1px solid #0d0d0d` : 'none' }}>
-                        <IntegrationIcon type={b} size={13} />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 11, fontWeight: 600, color: isConn ? '#ccc' : '#999' }}>{m?.label || b}</div>
-                          <div style={{ fontSize: 9, marginTop: 2, color: isConn ? '#2a6a3a' : '#7a3030' }}>
-                            {isConn ? '✓ Connected' : ['email', 'calendar', 'sheets'].includes(b) ? '✗ Not connected — different from signing in with Google' : '✗ Not connected'}
+                      <div key={log.id || i} style={{ borderBottom: i < logs.length - 1 ? `1px solid ${T.glassLine}` : 'none' }}>
+                        <button onClick={() => setOpenLog(open ? null : (log.id || i))}
+                          style={{ display: 'flex', alignItems: 'flex-start', gap: 11, width: '100%', textAlign: 'left',
+                            background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '12px 18px' }}
+                          onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.025)'}
+                          onMouseOut={e => e.currentTarget.style.background = 'none'}>
+                          {/* The rail is what makes this read as a timeline rather than a table. */}
+                          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, alignSelf: 'stretch' }}>
+                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: tone, marginTop: 4, flexShrink: 0 }} />
+                            {i < logs.length - 1 && <span style={{ flex: 1, width: 1, background: T.glassLine, marginTop: 4 }} />}
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                              <span style={{ fontSize: 12, fontWeight: 600, color: tone }}>
+                                {rejected ? 'Rejected' : log.success ? 'Completed' : 'Failed'}
+                              </span>
+                              <span style={{ fontSize: 10.5, color: T.sub }}>
+                                {log.stepsSucceeded ?? 0}/{log.stepsTotal ?? 0} steps{log.duration ? ` · ${fmtDur(log.duration)}` : ''}
+                              </span>
+                              <span style={{ marginLeft: 'auto', fontSize: 10, color: T.sub, whiteSpace: 'nowrap' }}>{formatRel(log.timestamp)}</span>
+                            </span>
+                            {/* The output is the point of the whole page — shown inline, not hidden behind a click. */}
+                            <span style={{ display: 'block', fontSize: 11.5, color: log.error ? T.red : 'rgba(255,255,255,0.72)',
+                              marginTop: 4, lineHeight: 1.55,
+                              overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box',
+                              WebkitLineClamp: open ? 'unset' : 2, WebkitBoxOrient: 'vertical' }}>
+                              {log.error || out || 'No output recorded'}
+                            </span>
+                          </span>
+                        </button>
+                        {open && Array.isArray(log.steps) && log.steps.length > 0 && (
+                          <div style={{ padding: '2px 18px 14px 37px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {log.steps.map((st, si) => (
+                              <div key={si} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 11 }}>
+                                <span style={{ width: 5, height: 5, borderRadius: '50%', flexShrink: 0, marginTop: 5,
+                                  background: st.status === 'success' ? T.green : st.status === 'error' ? T.red : st.status === 'pending' ? T.amber : T.sub }} />
+                                <span style={{ color: T.text, flexShrink: 0 }}>{st.label || st.nodeId}</span>
+                                <span style={{ color: T.sub, flex: 1, minWidth: 0, wordBreak: 'break-word' }}>
+                                  {st.error || st.reason || (st.output ? JSON.stringify(st.output).slice(0, 220) : st.status)}
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                        </div>
-                        {!isConn && (
-                          <button onClick={goToConnections}
-                            style={{ fontSize: 9, padding: '4px 10px', borderRadius: 8, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: T.red, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, flexShrink: 0, transition: 'background .15s' }}
-                            onMouseOver={e => e.currentTarget.style.background='rgba(248,113,113,0.16)'}
-                            onMouseOut={e => e.currentTarget.style.background='rgba(248,113,113,0.08)'}>
-                            Connect
-                          </button>
                         )}
                       </div>
                     );
                   })}
                 </div>
+              )}
+            </div>
 
-                {/* Agent details */}
-                <div style={{ background: T.glass, border: `1px solid ${T.glassLine}`, borderRadius: T.r, padding: T.pad }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 14 }}>Details</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-                    {[
-                      ['Installed',       agent.installedAt ? new Date(agent.installedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—'],
-                      ['Cost per run',    template?.price > 0 ? `$${template.price}` : 'Free'],
-                      ['Workflow steps',  workflow?.nodes?.length ? `${workflow.nodes.length} nodes` : '—'],
-                      ['Connections',     `${reqB.length - missB.length} / ${reqB.length} linked`],
-                      ['Est. saved',      `$${(totalRuns * 12).toLocaleString()}`],
-                    ].map(([label, value]) => (
-                      <div key={label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: 10.5, color: T.sub }}>{label}</span>
-                        <span style={{ fontSize: 10.5, fontWeight: 600, color: '#bbb' }}>{value}</span>
+            {/* ── Knowledge + what it can reach ──────────────────────────── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 12 }}>
+              <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '15px 18px 17px' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, marginBottom: 4 }}>Knowledge</div>
+                <div style={{ fontSize: 11, color: T.sub, lineHeight: 1.6, marginBottom: 12 }}>
+                  Files this agent references when it works &mdash; product info, FAQs, pricing, scripts.
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  padding: '14px', borderRadius: 11, cursor: uploading ? 'default' : 'pointer',
+                  border: `1px dashed ${T.glassLine}`, background: 'var(--n-lift-2)', opacity: uploading ? 0.6 : 1 }}>
+                  <input type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.xls" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>
+                    {uploading ? 'Uploading…' : '+ Add a file'}
+                  </span>
+                </label>
+                {knowledgeFiles.length > 0 && (
+                  <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {knowledgeFiles.map(f => (
+                      <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px',
+                        borderRadius: 9, background: 'var(--n-lift-2)', border: `1px solid ${T.glassLine}` }}>
+                        <span style={{ fontSize: 11.5, color: T.text, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+                        <button onClick={() => handleDeleteFile(f.id, f.name)} disabled={deletingFile === f.id}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.sub, fontSize: 11, fontFamily: 'inherit', flexShrink: 0 }}>
+                          {deletingFile === f.id ? '…' : 'Remove'}
+                        </button>
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+
+              <div style={{ background: T.cardSolid, border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '15px 18px 17px' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, marginBottom: 12 }}>Setup</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {(agent.requiredBindings || []).length === 0 ? (
+                    <span style={{ fontSize: 11.5, color: T.sub }}>Nothing to connect.</span>
+                  ) : (agent.requiredBindings || []).map(bk => {
+                    const ok = !missB.includes(bk);
+                    return (
+                      <div key={bk} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: ok ? T.green : T.amber, flexShrink: 0 }} />
+                        <span style={{ fontSize: 11.5, color: T.text, flex: 1 }}>{BINDING_META[bk]?.label || bk}</span>
+                        {!ok && <button onClick={goToConnections} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.amber, fontSize: 11, fontFamily: 'inherit' }}>Connect →</button>}
+                      </div>
+                    );
+                  })}
                 </div>
-
               </div>
             </div>
-          </div>
-        )}
-
-        {/* ════════════════════════════════ KNOWLEDGE ═════════════════════════════ */}
-        {tab === 'Knowledge' && (
-          <div style={{ padding: '20px', maxWidth: 640 }}>
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 5 }}>Agent knowledge</div>
-              <div style={{ fontSize: 11, color: T.sub, lineHeight: 1.6 }}>Upload files this agent will reference when generating responses — product info, FAQs, pricing sheets, scripts.</div>
-            </div>
-            <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '32px 20px', borderRadius: T.r,
-              cursor: uploading ? 'default' : 'pointer', border: `1px dashed ${T.glassLine}`, background: T.glass, transition: 'border-color .15s', opacity: uploading ? 0.6 : 1 }}
-              onMouseOver={e => { if (!uploading) e.currentTarget.style.borderColor = T.dim; }}
-              onMouseOut={e => e.currentTarget.style.borderColor = T.glassLine}>
-              <input type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,.xlsx,.xls" onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
-              {uploading
-                ? <div style={{ width: 18, height: 18, border: `2px solid ${T.glassLine}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />
-                : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="1.5" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
-              <div style={{ fontSize: 12, fontWeight: 600, color: uploading ? T.sub : '#fff' }}>{uploading ? 'Uploading…' : 'Click to upload'}</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>.txt · .md · .csv · .json · .pdf · .docx · .xlsx</div>
-            </label>
-            {knowledgeFiles.length > 0 && (
-              <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {knowledgeFiles.map(f => (
-                  <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: T.glass, border: `1px solid ${T.glassLine}` }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.8" strokeLinecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
-                      <div style={{ fontSize: 10, color: T.sub, marginTop: 1 }}>{(f.sizeChars/1000).toFixed(1)}K chars{f.uploadedAt && ` · ${new Date(f.uploadedAt).toLocaleDateString()}`}</div>
-                    </div>
-                    <button onClick={() => handleDeleteFile(f.id, f.name)} disabled={deletingFile === f.id}
-                      style={{ fontSize: 11, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(248,113,113,0.2)', background: 'rgba(248,113,113,0.04)', color: T.red, cursor: 'pointer', fontFamily: 'inherit', opacity: deletingFile === f.id ? 0.5 : 1 }}>
-                      {deletingFile === f.id ? '…' : 'Remove'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
@@ -972,27 +741,25 @@ export default function AgentDetailPage() {
         )}
       </div>
 
-      {/* ── Unsaved workflow changes — confirm before leaving the tab ── */}
-      {pendingTab && (
-        <div onClick={() => setPendingTab(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: 360, maxWidth: '90vw', background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${T.glassLine}`, borderRadius: 16, padding: '22px 24px' }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', marginBottom: 6 }}>Unsaved changes</div>
-            <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.6, marginBottom: 20 }}>
-              You've made changes in the Node Editor that haven't been saved. Save them before leaving, or discard and continue to {pendingTab}?
+      {/* Asked only when leaving the agent — the second reference in the
+          brief: one line of explanation, three plain buttons, no colour
+          shouting at you before you've decided anything. */}
+      {pendingLeave && (
+        <div onClick={() => setPendingLeave(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.66)', backdropFilter: 'blur(3px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, padding: 24 }}>
+          <div onClick={e => e.stopPropagation()}
+            style={{ width: 'min(420px, 100%)', background: 'linear-gradient(180deg, #16171f, #0c0d12)',
+              border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '20px 22px' }}>
+            <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--n-on-surface)', marginBottom: 7 }}>Review changes</div>
+            <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.6, marginBottom: 18 }}>
+              You have unsaved workflow changes. Discard them or save before leaving?
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => setPendingTab(null)}
-                style={{ padding: '9px 14px', borderRadius: 9, border: `1px solid ${T.glassLine}`, background: 'transparent', color: T.sub, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                Cancel
-              </button>
-              <button onClick={confirmDiscardAndLeave}
-                style={{ padding: '9px 14px', borderRadius: 9, border: `1px solid rgba(240,96,96,0.3)`, background: 'rgba(240,96,96,0.08)', color: '#f06060', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                Discard & leave
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button onClick={() => setPendingLeave(null)} style={dlgBtn}>Cancel</button>
+              <button onClick={confirmDiscardAndLeave} style={{ ...dlgBtn, marginLeft: 'auto' }}>Discard</button>
               <button onClick={confirmSaveAndLeave}
-                style={{ marginLeft: 'auto', padding: '9px 18px', borderRadius: 9, border: 'none', background: '#fff', color: '#000', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-                Save & leave
-              </button>
+                style={{ ...dlgBtn, border: 'none', background: '#fff', color: '#000', fontWeight: 700 }}>Save</button>
             </div>
           </div>
         </div>
