@@ -541,9 +541,35 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
       </div>
 
       {/* Expandable panel */}
+      {/* A modal, not an inline expand. Expanding in place pushed every card in
+          the row down and reflowed the whole grid — the form is short, but the
+          disruption was page-wide. */}
       {isOpen && (
-        <div style={{ padding: '0 18px 18px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-          <div style={{ paddingTop: 16 }}>
+        <div
+          onClick={() => setOpenKey(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex',
+            alignItems: 'center', justifyContent: 'center', padding: 24,
+            background: 'rgba(0,0,0,0.62)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ width: 'min(430px, 100%)', maxHeight: 'calc(100vh - 48px)', overflowY: 'auto',
+              background: 'linear-gradient(180deg, #16171f, #0c0d12)',
+              border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16,
+              boxShadow: '0 24px 70px rgba(0,0,0,0.65)', padding: '18px 20px 20px',
+              animation: 'intModalIn 0.16s cubic-bezier(0.16,1,0.3,1)' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+              <Icon />
+              <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>Connect {int.label}</span>
+              <button onClick={() => setOpenKey(null)} title="Close"
+                style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer',
+                  color: 'rgba(255,255,255,0.4)', padding: 2, lineHeight: 0 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, margin: '0 0 4px' }}>{int.desc}</p>
+          <div style={{ paddingTop: 14 }}>
             {int.shopifyOAuth && hasOAuth ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <label style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -574,8 +600,10 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
               />
             ) : null}
           </div>
+          </div>
         </div>
       )}
+      <style>{`@keyframes intModalIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }`}</style>
     </div>
   );
 }

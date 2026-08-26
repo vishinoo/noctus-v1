@@ -424,6 +424,37 @@ function ScheduledRow({ agent, spec, at, onClick, last }) {
   );
 }
 
+// Once a team is set up, "nothing running this second" is not the same as
+// nothing to show — these are the workers on duty and ready. Only `active`
+// agents appear; unconfigured ones stay in Needs attention rather than
+// rebuilding the wall of "Needs setup" cards this panel used to be.
+function StandingByCard({ agent, runs, onClick }) {
+  return (
+    <button onClick={onClick} style={{
+      textAlign: 'left', border: `1px solid ${T.border}`, borderRadius: 13,
+      background: 'rgba(255,255,255,0.02)', padding: '12px 13px 11px', cursor: 'pointer',
+      fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
+      transition: 'border-color 0.15s, transform 0.15s',
+    }}
+      onMouseOver={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+      onMouseOut={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.transform = 'none'; }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+        <AgentSvgIcon agentId={agent.agentId} category={agent.category} size={16} />
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text, minWidth: 0,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: T.green, flexShrink: 0, opacity: 0.55 }} />
+        <span style={{ fontSize: 10.5, fontWeight: 600, color: T.sub }}>Ready</span>
+      </div>
+      <div style={{ fontSize: 10, color: T.sub }}>
+        {runs > 0 ? `${runs} run${runs !== 1 ? 's' : ''} so far` : 'Never run'}
+      </div>
+    </button>
+  );
+}
+
 // ── Needs attention ───────────────────────────────────────────────────────────
 function AttentionTile({ count, label, color, onClick, active }) {
   return (
@@ -660,6 +691,11 @@ export default function HomePage() {
       .sort((a, b) => a.at - b.at);
   }, [agents, runningIds, activeRuns]);
 
+  const standingBy = useMemo(() => {
+    const busy = new Set([...runningIds, ...monitoring.map(a => a.instanceId)]);
+    return agents.filter(a => a.status === 'active' && !busy.has(a.instanceId));
+  }, [agents, runningIds, monitoring]);
+
   const needsSetup  = agents.filter(a => a.status === 'pending_setup');
   const failedToday = activity.filter(a => isToday(a.timestamp) && !a.success && a.status !== 'rejected');
   const attentionTotal = approvals.length + needsSetup.length + failedToday.length;
@@ -784,10 +820,13 @@ export default function HomePage() {
                  belong on My Team, and listing them here both duplicated that
                  roster and buried the two or three cards that actually matter. */}
           <Cell span={5}>
-            <CellHead label="Active work" count={activeRuns.length + monitoring.length}
+            <CellHead label="Active work" count={activeRuns.length + monitoring.length + standingBy.length}
               action="My Team →" onAction={() => navigate('/my-agents')} />
             {loading ? <Skeletons n={6} h={78} cols={3} />
-              : activeRuns.length === 0 && monitoring.length === 0 ? (
+              : activeRuns.length === 0 && monitoring.length === 0 && standingBy.length === 0 ? (
+              // Onboarding is the fallback only while there is genuinely
+              // nothing on duty — the moment a worker goes active this
+              // becomes the live board instead.
               <GetStarted steps={getStartedSteps} />
             ) : (
               <div style={{ ...scrollBody, display: 'grid', alignContent: 'start',
@@ -801,6 +840,10 @@ export default function HomePage() {
                 {monitoring.map(agent => (
                   <MonitorCard key={agent.instanceId} agent={agent}
                     events={eventsToday[agent.instanceId] || 0}
+                    onClick={() => navigate(`/my-agents/${agent.instanceId}`)} />
+                ))}
+                {standingBy.map(agent => (
+                  <StandingByCard key={agent.instanceId} agent={agent} runs={agent.kpiData?.executions || 0}
                     onClick={() => navigate(`/my-agents/${agent.instanceId}`)} />
                 ))}
               </div>

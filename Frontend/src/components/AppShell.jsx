@@ -23,16 +23,15 @@ const NAV = [
   { to: '/publish',     label: 'Publish',     icon: UploadIcon },
 ];
 
-// Settings owns its whole surface, and Discover leads with its own search and
-// category rail — a second bar above either just crowds them.
-const NO_HEADER = ['/settings', '/discover'];
+// The header is Home's chrome only. Every other page leads with its own title
+// bar, and stacking a second bar above it just ate vertical space.
 
 export default function AppShell() {
   const { user } = useStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [ddOpen, setDdOpen] = useState(false);
-  const showHeader = !NO_HEADER.some(p => pathname === p || pathname.startsWith(p + '/'));
+  const showHeader = pathname === '/home';
 
   async function handleLogout() {
     await logout();
