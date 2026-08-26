@@ -99,14 +99,14 @@ function BuildingScreen() {
       <NightSky />
       <div style={{ textAlign: 'center', width: 400, padding: 32, position: 'relative', zIndex: 1 }}>
         {/* Logo mark in a glass circle */}
-        <div style={{ width: 72, height: 72, borderRadius: '50%', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: GT.glass, border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
           <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 8 }} />
         </div>
 
         <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: '#fff', margin: '0 0 8px' }}>Hiring your team</h2>
         <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: '0 0 32px' }}>Building your AI workers — they start immediately</p>
 
-        <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
+        <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
           {BRAIN_PHASES.map((p, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: i < BRAIN_PHASES.length - 1 ? '1px solid #111' : 'none' }}>
               <div style={{
@@ -148,7 +148,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
     <div
       onClick={onClick}
       style={{
-        position: 'relative', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', borderRadius: 14,
+        position: 'relative', background: GT.glass, borderRadius: 14,
         border: `1.5px solid ${selected ? '#fff' : GT.glassLine}`,
         overflow: 'hidden', cursor: 'pointer',
         boxShadow: selected ? '0 0 0 1px #fff' : 'none',

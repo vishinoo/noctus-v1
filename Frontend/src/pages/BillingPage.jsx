@@ -193,8 +193,12 @@ export default function BillingPage() {
   const [checkingOut,  setCheckingOut]  = useState(null);
   const [confirmPlanId, setConfirmPlanId] = useState(null);
   const [settingUpCard, setSettingUpCard] = useState(false);
-  const [activeTab,    setActiveTab]    = useState('overview');
   const [searchParams, setSearchParams] = useSearchParams();
+  // Deep-linkable: Settings links straight to ?tab=invoices, so landing on
+  // the overview tab and making the user click again defeats the link.
+  const [activeTab,    setActiveTab]    = useState(
+    () => searchParams.get('tab') === 'invoices' ? 'invoices' : 'overview',
+  );
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -308,9 +312,33 @@ export default function BillingPage() {
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0, gap: 12, position: 'relative', zIndex: 1 }}>
-        <div>
-          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Billing</h1>
-          <div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>Usage-based · billed weekly · no hidden fees</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          {/* Billing isn't in the sidebar — Settings is the only way in, so
+              it needs its own way back out. navigate('/settings') rather than
+              history.back(): the entry point is known, and a deep link or a
+              reload would otherwise leave this button with nowhere to go. */}
+          <button
+            onClick={() => navigate('/settings')}
+            title="Back to Settings"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
+              padding: '6px 12px 6px 9px', borderRadius: 20,
+              border: `1px solid ${T.border}`, background: 'transparent',
+              color: T.sub, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
+              transition: 'color 0.15s, border-color 0.15s',
+            }}
+            onMouseOver={e => { e.currentTarget.style.color = T.text; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.22)'; }}
+            onMouseOut={e => { e.currentTarget.style.color = T.sub; e.currentTarget.style.borderColor = T.border; }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            Settings
+          </button>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Billing</h1>
+            <div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>Usage-based · billed weekly · no hidden fees</div>
+          </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {['overview', 'invoices'].map(tab => (

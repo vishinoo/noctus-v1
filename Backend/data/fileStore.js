@@ -90,11 +90,29 @@ export function fsDeleteAgentInstance(instanceId) {
 
 export function fsLogExecution(instanceId, entry) {
   if (!_data.executions[instanceId]) _data.executions[instanceId] = [];
-  _data.executions[instanceId].push(entry);
-  if (_data.executions[instanceId].length > 200) {
-    _data.executions[instanceId] = _data.executions[instanceId].slice(-200);
-  }
+  const list = _data.executions[instanceId];
+  // A run now writes twice — once as 'running' when it starts, once with the
+  // final result — so this has to update in place on the second write rather
+  // than append a duplicate row for the same execution.
+  const at = entry.id ? list.findIndex(e => e.id === entry.id) : -1;
+  if (at >= 0) list[at] = { ...list[at], ...entry };
+  else list.push(entry);
+  if (list.length > 200) _data.executions[instanceId] = list.slice(-200);
   scheduleSave();
+}
+
+// Unfinished runs across a user's agents, newest first — backs the dashboard's
+// Active Work band on the dev/file path.
+export function fsGetActiveRuns(uid) {
+  const out = [];
+  for (const agent of fsGetUserAgents(uid)) {
+    for (const e of _data.executions[agent.instanceId] || []) {
+      if (e.status === 'running' || e.status === 'awaiting_approval') {
+        out.push({ ...e, agentTitle: agent.title, agentIcon: agent.icon || '\u{1F916}' });
+      }
+    }
+  }
+  return out.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 }
 
 export function fsGetExecutionLogs(instanceId, limit = 50) {

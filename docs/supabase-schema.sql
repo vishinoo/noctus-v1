@@ -74,10 +74,23 @@ create table if not exists public.executions (
   steps_succeeded integer default 0,
   steps_failed    integer default 0,
   steps_skipped   integer default 0,
+  status          text not null default 'success',  -- running | awaiting_approval | success | failed | rejected
   timestamp       timestamptz not null default now()
 );
 
+-- Existing databases: run this if the table above already exists without the column.
+-- Default is 'success' rather than 'running' on purpose — every row that predates
+-- the status column was written by the old logExecution(), which only ever wrote
+-- *after* a run finished. Backfilling them as 'running' would make the dashboard's
+-- Active Work band show years of phantom in-flight runs.
+alter table public.executions add column if not exists status text not null default 'success';
+update public.executions set status = 'failed' where success = false;
+
 create index if not exists executions_instance_ts on public.executions(instance_id, timestamp desc);
+-- Partial index: the Active Work band queries only unfinished runs, which are a
+-- tiny fraction of the table. A partial index keeps that lookup cheap forever.
+create index if not exists executions_live on public.executions(instance_id, timestamp desc)
+  where status in ('running', 'awaiting_approval');
 
 alter table public.executions enable row level security;
 drop policy if exists "service_role_executions" on public.executions;
@@ -317,4 +330,41 @@ create index if not exists promo_redemptions_code on public.promo_redemptions(co
 alter table public.promo_redemptions enable row level security;
 drop policy if exists "service_role_promo_redemptions" on public.promo_redemptions;
 create policy "service_role_promo_redemptions" on public.promo_redemptions to service_role for all using (true) with check (true);
+-- ─────────────────────────────────────────────────────────────────────────────
+
+
+-- ── 15. APPROVALS (human-in-the-loop workflow gates) ──────────────────────────
+-- A run that reaches an approval node suspends: its resume state is written here
+-- and the executor returns. Deciding the approval re-enters runAgentWorkflow()
+-- with that state, skipping every node already recorded in step_logs.
+--
+-- resume_state is the ONLY place run state is durable. It holds the node context
+-- and step logs, with every `__`-prefixed engine internal (__uid, __company,
+-- __memory, __depth) stripped before write and rebuilt fresh on resume.
+-- Credentials are NEVER written here — they are re-fetched at resume time.
+
+create table if not exists public.approvals (
+  id            text primary key,
+  uid           text not null references public.users(uid) on delete cascade,
+  instance_id   text not null references public.user_agents(instance_id) on delete cascade,
+  execution_id  text not null,
+  node_id       text not null,
+  node_label    text,
+  title         text,
+  message       text,
+  priority      text default 'high',       -- normal | high | critical
+  status        text not null default 'pending',  -- pending | approved | rejected | expired
+  resume_state  jsonb,                     -- { context, activeBranch, stepLogs, startedAt }
+  decided_at    timestamptz,
+  decided_note  text,
+  expires_at    timestamptz,
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists approvals_uid_status on public.approvals(uid, status, created_at desc);
+create index if not exists approvals_execution   on public.approvals(execution_id);
+
+alter table public.approvals enable row level security;
+drop policy if exists "service_role_approvals" on public.approvals;
+create policy "service_role_approvals" on public.approvals to service_role for all using (true) with check (true);
 -- ─────────────────────────────────────────────────────────────────────────────

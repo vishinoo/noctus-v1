@@ -134,6 +134,10 @@ function validateCredential(bindingKey, data) {
     case 'slack':
       if (!data.botToken) return 'Slack botToken is required (starts with xoxb-).';
       break;
+    case 'higgsfield':
+      if (!data.apiKeyId) return 'Higgsfield API key ID is required.';
+      if (!data.apiKeySecret) return 'Higgsfield API key secret is required.';
+      break;
     case 'ecommerce_platform':
     case 'inventory_system':
       if (!data.shopDomain) return 'Shopify shopDomain is required (e.g. mystore.myshopify.com).';
@@ -171,6 +175,21 @@ function validateCredential(bindingKey, data) {
 async function testCredential(bindingKey, data) {
   try {
     switch (bindingKey) {
+      case 'higgsfield': {
+        // Cheapest possible proof the key pair is real: ask for the status of
+        // a request id that cannot exist. A valid key gets 404 (or 400); a bad
+        // one gets 401/403. Deliberately not a generation — that would spend
+        // the user's credits just to save a connection.
+        const auth = `Key ${data.apiKeyId}:${data.apiKeySecret}`;
+        const resp = await fetch('https://platform.higgsfield.ai/requests/00000000-0000-0000-0000-000000000000/status', {
+          headers: { Authorization: auth },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (resp.status === 401 || resp.status === 403) {
+          return { ok: false, error: 'Higgsfield rejected that key pair. Check the key ID and secret.' };
+        }
+        return { ok: true };
+      }
       case 'email': {
 if (data.host && isPrivateHostLiteral(data.host)) {
           throw new Error('Blocked private/internal SMTP host');

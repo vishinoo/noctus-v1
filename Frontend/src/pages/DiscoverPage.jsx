@@ -14,10 +14,20 @@ const CATEGORIES = [
   'Food','Consulting','SaaS',
 ];
 
+const hiddenNote = {
+  display: 'block', width: '100%', marginTop: 14, padding: '10px 0',
+  background: 'none', border: 'none', cursor: 'pointer',
+  fontSize: 11, color: 'rgba(255,255,255,0.32)', fontFamily: 'inherit',
+  textAlign: 'center', transition: 'color 0.15s',
+};
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DiscoverPage() {
   const [agents,    setAgents]    = useState([]);
   const [sparks,    setSparks]    = useState([]);
+  // Template ids already on the user's team. Discover is a catalog of what you
+  // *could* hire, so anything already hired is filtered out of it.
+  const [ownedIds,  setOwnedIds]  = useState(() => new Set());
   const [loading,   setLoading]   = useState(true);
   const [search,    setSearch]    = useState('');
   const [category,  setCategory]  = useState('All');
@@ -30,6 +40,15 @@ export default function DiscoverPage() {
   const loadSeq = useRef(0);
 
   useEffect(() => { load(); }, [search, category]);
+
+  // Indy can install a spark or build an agent without leaving this page —
+  // without this the newly-hired workers would sit in the catalog until a
+  // manual refresh, which is exactly what the filter is meant to prevent.
+  useEffect(() => {
+    const onChange = () => load();
+    window.addEventListener('noctus:agents-changed', onChange);
+    return () => window.removeEventListener('noctus:agents-changed', onChange);
+  }, [search, category]);
 
   function updateCatScrollState() {
     const el = catScrollRef.current;
@@ -60,18 +79,33 @@ export default function DiscoverPage() {
       if (search) params.search = search;
       if (category === 'Solopreneur') params.tag = 'solo';
       else if (category !== 'All') params.category = category;
-      const [agentRes, sparkRes] = await Promise.allSettled([
+      const [agentRes, sparkRes, mineRes] = await Promise.allSettled([
         api.get('/agents/marketplace', { params }),
         api.get('/agents/sparks'),
+        // Discover is browsable signed-out (guest browsing), where this 401s.
+        // A rejected promise just means "owns nothing", which is correct.
+        api.get('/agents/my'),
       ]);
       if (seq !== loadSeq.current) return; // a newer request has since started
       if (agentRes.status === 'fulfilled') setAgents(agentRes.value.data.agents || []);
       if (sparkRes.status === 'fulfilled') setSparks(sparkRes.value.data.sparks || []);
+      setOwnedIds(mineRes.status === 'fulfilled'
+        ? new Set((mineRes.value.data.agents || []).map(a => a.agentId).filter(Boolean))
+        : new Set());
     } catch {}
     finally { if (seq === loadSeq.current) setLoading(false); }
   }
 
+  // An installed agent's `agentId` is the marketplace template's `id`.
+  const visibleAgents = agents.filter(a => !ownedIds.has(a.id));
+  const hiddenAgentCount = agents.length - visibleAgents.length;
+
   const visibleSparks = sparks.filter(s => {
+    // A spark is only fully redundant once every worker in it is on the team —
+    // a partly-installed spark still has something to add, and the install
+    // endpoint already skips the duplicates (it reports `newInstalls`).
+    const ids = s.agentIds || [];
+    if (ids.length > 0 && ids.every(id => ownedIds.has(id))) return false;
     if (category === 'Solopreneur' && !(s.tags || []).some(t => t.toLowerCase() === 'solo')) return false;
     if (search) return (
       s.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -125,7 +159,7 @@ export default function DiscoverPage() {
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search agents and sparks…"
-            style={{ width: '100%', background: GT.glass, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${GT.glassLine}`, borderRadius: 20,
+            style={{ width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 20,
               padding: '7px 14px 7px 34px', color: '#fff', fontSize: 12, outline: 'none',
               fontFamily: 'inherit', boxSizing: 'border-box' }}
             onFocus={e => e.target.style.borderColor=GT.glassLineHover}
@@ -234,15 +268,30 @@ export default function DiscoverPage() {
           <>
             {/* Agents tab shows only agents — no Sparks mixed in, regardless
                 of category filter. Sparks live exclusively on the Sparks tab. */}
-            {agents.length === 0 ? (
-              <EmptyState icon="search" message="No agents found" sub="Try a different search or category" />
+            {visibleAgents.length === 0 ? (
+              <EmptyState icon="search"
+                message={hiddenAgentCount > 0 ? 'Nothing new here' : 'No agents found'}
+                sub={hiddenAgentCount > 0
+                  ? 'Every match is already on your team'
+                  : 'Try a different search or category'} />
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10 }}>
-                {agents.map((agent, idx) => (
-                  <AgentCard key={agent.id} agent={agent} onClick={() => openAgent(agent)}
-                    style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards` }} />
-                ))}
-              </div>
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10 }}>
+                  {visibleAgents.map((agent, idx) => (
+                    <AgentCard key={agent.id} agent={agent} onClick={() => openAgent(agent)}
+                      style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards` }} />
+                  ))}
+                </div>
+                {/* Without this the catalog just silently shrinks and it looks
+                    like results went missing. */}
+                {hiddenAgentCount > 0 && (
+                  <button onClick={() => navigate('/my-agents')} style={hiddenNote}
+                    onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
+                    onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.32)'}>
+                    {hiddenAgentCount} already on your team — hidden · View team →
+                  </button>
+                )}
+              </>
             )}
           </>
         ) : (

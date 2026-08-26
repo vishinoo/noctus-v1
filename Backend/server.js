@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth.js';
 import { billingRoutes } from './routes/billing.js';
 import { onboardingRoutes } from './routes/onboarding.js';
 import { workflowRoutes } from './routes/workflow.js';
+import { approvalRoutes } from './routes/approvals.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { documentRoutes } from './routes/documents.js';
 import { chatRoutes } from './routes/chat.js';
@@ -93,6 +94,7 @@ app.use('/api/agents', agentRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/onboarding', onboardingRoutes);
 app.use('/api/workflow', workflowRoutes);
+app.use('/api/approvals', approvalRoutes);
 app.use('/api/credentials', credentialRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/chat', chatRoutes);
@@ -122,6 +124,16 @@ app.use('/triggers', triggerRoutes);
 {
   const __dir = dirname(fileURLToPath(import.meta.url));
   app.use(express.static(join(__dir, '../Frontend/public')));
+
+  // ── Legal pages ────────────────────────────────────────────────────────────
+  // Static, always on, and deliberately registered BEFORE the production
+  // catch-all below — otherwise app.get('*') would hand /privacy to the React
+  // app, which has no such route and would render a blank shell. External
+  // reviewers (Shopify, Google OAuth, Stripe) need these to resolve publicly.
+  const siteDir = join(__dir, '../site v0');
+  app.get('/legal.css', (req, res) => res.sendFile(join(siteDir, 'legal.css')));
+  app.get('/privacy',   (req, res) => res.sendFile(join(siteDir, 'privacy.html')));
+  app.get('/terms',     (req, res) => res.sendFile(join(siteDir, 'terms.html')));
 }
 
 // ── Serve frontend in production ──────────────────────────────────────────────

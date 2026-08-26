@@ -24,7 +24,7 @@ export const quickCreateRoutes = Router();
 // here (e.g. a generic "cron") would install an agent that can never
 // actually fire, since nothing in the runtime matches on anything but these.
 const VALID_TRIGGER_TYPES = ['missed_call','inbound_voice','inbound_message','email_received','cron_hourly','cron_daily','cron_daily_check','cron_daily_schedule','cron_weekly','cron_midweek','cron_monthly','shopify_cart_abandoned','shopify_order_delivered','form_submit','webhook'];
-const VALID_ACTION_TYPES  = ['email','calendar','crm','sms','slack','sheets','shopify','scrape','save_contact','escalate','wait','generic'];
+const VALID_ACTION_TYPES  = ['email','calendar','crm','sms','slack','sheets','shopify','scrape','save_contact','escalate','approval','generate_media','wait','generic'];
 
 function buildQuickCreatePrompt(userPrompt) {
   return `You are an expert AI automation architect for Noctus, a business automation platform.

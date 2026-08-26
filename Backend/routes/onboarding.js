@@ -9,33 +9,33 @@ import { safeErrorMessage } from '../lib/errors.js';
 export const onboardingRoutes = Router();
 
 const INDUSTRY_KEYWORDS = {
-  restaurant: ['agent-call-capture', 'agent-review-responder', 'agent-appointment-reminder', 'agent-feedback-collector'],
-  food: ['agent-call-capture', 'agent-review-responder', 'agent-inventory-alert', 'agent-feedback-collector'],
-  retail: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-feedback-collector', 'agent-review-responder'],
-  ecommerce: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-customer-support', 'agent-feedback-collector'],
-  shop: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-feedback-collector', 'agent-customer-support'],
-  law: ['agent-customer-support', 'agent-appointment-reminder', 'agent-data-reporter', 'agent-lead-capture'],
-  legal: ['agent-customer-support', 'agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector'],
-  medical: ['agent-appointment-reminder', 'agent-feedback-collector', 'agent-customer-support', 'agent-data-reporter'],
-  clinic: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector', 'agent-review-responder'],
-  dental: ['agent-appointment-reminder', 'agent-review-responder', 'agent-feedback-collector', 'agent-lead-capture'],
-  marketing: ['agent-social-scheduler', 'agent-content-repurposer', 'agent-competitor-monitor', 'agent-data-reporter'],
-  agency: ['agent-lead-capture', 'agent-social-scheduler', 'agent-content-repurposer', 'agent-data-reporter'],
-  saas: ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-competitor-monitor'],
-  software: ['agent-customer-support', 'agent-data-reporter', 'agent-lead-capture', 'agent-feedback-collector'],
-  tech: ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-competitor-monitor'],
-  real: ['agent-lead-capture', 'agent-call-capture', 'agent-appointment-reminder', 'agent-feedback-collector'],
-  estate: ['agent-lead-capture', 'agent-call-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  gym: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector', 'agent-review-responder'],
-  fitness: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-content-repurposer', 'agent-feedback-collector'],
-  hvac: ['agent-call-capture', 'agent-lead-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  plumbing: ['agent-call-capture', 'agent-lead-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  consulting: ['agent-lead-capture', 'agent-data-reporter', 'agent-invoice-automator', 'agent-appointment-reminder'],
-  finance: ['agent-invoice-automator', 'agent-data-reporter', 'agent-lead-capture', 'agent-feedback-collector'],
-  hr: ['agent-hr-onboarding', 'agent-data-reporter', 'agent-feedback-collector', 'agent-appointment-reminder'],
-  recruitment: ['agent-hr-onboarding', 'agent-lead-capture', 'agent-data-reporter', 'agent-feedback-collector'],
-  content: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-data-reporter', 'agent-competitor-monitor'],
-  media: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-review-responder', 'agent-data-reporter'],
+  restaurant: ['agent-ai-receptionist', 'agent-brand-monitor', 'agent-appointment-reminder', 'agent-client-pulse'],
+  food: ['agent-ai-receptionist', 'agent-brand-monitor', 'agent-inventory-alert', 'agent-client-pulse'],
+  retail: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-client-pulse', 'agent-brand-monitor'],
+  ecommerce: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-customer-support', 'agent-client-pulse'],
+  shop: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-client-pulse', 'agent-customer-support'],
+  law: ['agent-customer-support', 'agent-appointment-reminder', 'agent-social-analytics', 'agent-crm-enricher'],
+  legal: ['agent-customer-support', 'agent-appointment-reminder', 'agent-crm-enricher', 'agent-client-pulse'],
+  medical: ['agent-appointment-reminder', 'agent-client-pulse', 'agent-customer-support', 'agent-social-analytics'],
+  clinic: ['agent-appointment-reminder', 'agent-crm-enricher', 'agent-client-pulse', 'agent-brand-monitor'],
+  dental: ['agent-appointment-reminder', 'agent-brand-monitor', 'agent-client-pulse', 'agent-crm-enricher'],
+  marketing: ['agent-social-scheduler', 'agent-news-digest', 'agent-competitor-monitor', 'agent-social-analytics'],
+  agency: ['agent-crm-enricher', 'agent-social-scheduler', 'agent-news-digest', 'agent-social-analytics'],
+  saas: ['agent-crm-enricher', 'agent-customer-support', 'agent-social-analytics', 'agent-competitor-monitor'],
+  software: ['agent-customer-support', 'agent-social-analytics', 'agent-crm-enricher', 'agent-client-pulse'],
+  tech: ['agent-crm-enricher', 'agent-customer-support', 'agent-social-analytics', 'agent-competitor-monitor'],
+  real: ['agent-crm-enricher', 'agent-ai-receptionist', 'agent-appointment-reminder', 'agent-client-pulse'],
+  estate: ['agent-crm-enricher', 'agent-ai-receptionist', 'agent-appointment-reminder', 'agent-brand-monitor'],
+  gym: ['agent-appointment-reminder', 'agent-crm-enricher', 'agent-client-pulse', 'agent-brand-monitor'],
+  fitness: ['agent-appointment-reminder', 'agent-crm-enricher', 'agent-news-digest', 'agent-client-pulse'],
+  hvac: ['agent-ai-receptionist', 'agent-crm-enricher', 'agent-appointment-reminder', 'agent-brand-monitor'],
+  plumbing: ['agent-ai-receptionist', 'agent-crm-enricher', 'agent-appointment-reminder', 'agent-brand-monitor'],
+  consulting: ['agent-crm-enricher', 'agent-social-analytics', 'agent-invoice-automator', 'agent-appointment-reminder'],
+  finance: ['agent-invoice-automator', 'agent-social-analytics', 'agent-crm-enricher', 'agent-client-pulse'],
+  hr: ['agent-knowledge-base', 'agent-social-analytics', 'agent-client-pulse', 'agent-appointment-reminder'],
+  recruitment: ['agent-knowledge-base', 'agent-crm-enricher', 'agent-social-analytics', 'agent-client-pulse'],
+  content: ['agent-news-digest', 'agent-social-scheduler', 'agent-social-analytics', 'agent-competitor-monitor'],
+  media: ['agent-news-digest', 'agent-social-scheduler', 'agent-brand-monitor', 'agent-social-analytics'],
 };
 
 function recommendAgents(text) {
@@ -46,7 +46,7 @@ function recommendAgents(text) {
       agentIds.forEach((id, idx) => scores.set(id, (scores.get(id) || 0) + (4 - idx)));
     }
   }
-  if (scores.size === 0) return ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-social-scheduler'];
+  if (scores.size === 0) return ['agent-crm-enricher', 'agent-customer-support', 'agent-social-analytics', 'agent-social-scheduler'];
   return [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id]) => id);
 }
 

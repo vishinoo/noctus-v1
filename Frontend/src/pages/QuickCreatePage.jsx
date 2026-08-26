@@ -89,7 +89,7 @@ export default function QuickCreatePage() {
             disabled={loading}
             placeholder="Example: Monitor my Gmail for inbound leads, score them with AI based on company size and urgency, add qualified leads to my CRM, and send me a Slack alert with a summary of each one…"
             style={{
-              width: '100%', minHeight: 160, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
+              width: '100%', minHeight: 160, background: GT.glass,
               border: `1px solid ${loading ? GT.glassLine : GT.glassLineHover}`,
               borderRadius: 14, padding: '18px 20px', color: '#fff', fontSize: 13,
               fontFamily: 'inherit', outline: 'none', resize: 'vertical',
@@ -156,7 +156,7 @@ export default function QuickCreatePage() {
                   sub: 'Appears in My Agents — just connect your tools',
                 },
               ].map((f, i) => (
-                <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: GT.glass, backdropFilter: 'blur(14px) saturate(150%)', WebkitBackdropFilter: 'blur(14px) saturate(150%)', border: `1px solid ${GT.glassLine}` }}>
+                <div key={i} style={{ padding: '14px 14px', borderRadius: 11, background: GT.glass, border: `1px solid ${GT.glassLine}` }}>
                   <div style={{ marginBottom: 8 }}>{f.icon}</div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: '#ccc', marginBottom: 4 }}>{f.title}</div>
                   <div style={{ fontSize: 11, color: GT.sub, lineHeight: 1.5 }}>{f.sub}</div>

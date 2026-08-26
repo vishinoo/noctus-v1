@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../lib/store.js';
 import { logout } from '../lib/supabase.js';
 import toast from 'react-hot-toast';
 import Indy from './Indy.jsx';
+import AppHeader from './AppHeader.jsx';
 import { GT, RAIL_GRADIENT } from '../lib/theme.jsx';
 
 function displayName(user) {
@@ -15,18 +16,23 @@ function displayName(user) {
 }
 
 const NAV = [
-  { to: '/home',        label: 'Dashboard',   icon: HomeIcon },
+  { to: '/home',        label: 'Home',        icon: HomeIcon },
+  { to: '/my-agents',   label: 'My Team',     icon: AgentsIcon },
   { to: '/discover',    label: 'Discover',    icon: SearchIcon },
-  { to: '/my-agents',   label: 'My Agents',   icon: AgentsIcon },
   { to: '/connections', label: 'Integrations',icon: ConnectionsIcon },
-  { to: '/billing',     label: 'Billing',     icon: BillingIcon },
   { to: '/publish',     label: 'Publish',     icon: UploadIcon },
 ];
+
+// Settings owns its whole surface, and Discover leads with its own search and
+// category rail — a second bar above either just crowds them.
+const NO_HEADER = ['/settings', '/discover'];
 
 export default function AppShell() {
   const { user } = useStore();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [ddOpen, setDdOpen] = useState(false);
+  const showHeader = !NO_HEADER.some(p => pathname === p || pathname.startsWith(p + '/'));
 
   async function handleLogout() {
     await logout();
@@ -157,9 +163,15 @@ export default function AppShell() {
         </div>
       </aside>
 
-      {/* Main */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, position: 'relative' }}>
-        <Outlet />
+      {/* Main + docked Indy rail. The row is what lets Indy take the right
+          side of the screen and narrow the page, rather than covering it. */}
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minWidth: 0 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, position: 'relative' }}>
+          {showHeader && <AppHeader />}
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+            <Outlet />
+          </div>
+        </div>
         <Indy />
       </div>
     </div>
@@ -205,13 +217,6 @@ function AgentsIcon() {
     </svg>
   );
 }
-function BillingIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <rect x="2" y="5" width="16" height="12" rx="2" /><path d="M2 9h16" />
-    </svg>
-  );
-}
 function ConnectionsIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -243,9 +248,14 @@ function SettingsIcon() {
   );
 }
 function CompanyIcon({ active }) {
+  // Deliberately NOT a house. The previous icon was a pitched-roof building
+  // that, at 14px next to HomeIcon's house, was indistinguishable from it.
+  // A flat-topped block with window rows reads as an office at this size.
   return (
-    <svg width="14" height="14" viewBox="0 0 20 20" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M3 18V7l7-4 7 4v11H3z" /><path d="M8 18v-5h4v5" strokeLinejoin="round" />
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="3" y="2.5" width="8.5" height="15" rx="1" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.22 : 0} />
+      <rect x="11.5" y="7.5" width="5.5" height="10" rx="1" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.22 : 0} />
+      <path d="M5.6 5.6h1.2M8.6 5.6h1.2M5.6 8.6h1.2M8.6 8.6h1.2M5.6 11.6h1.2M8.6 11.6h1.2M13.6 10.6h1.2M13.6 13.6h1.2" />
     </svg>
   );
 }

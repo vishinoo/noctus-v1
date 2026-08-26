@@ -30,6 +30,8 @@ const NODE_COSTS = {
   voice_call: 0.02, hubspot_deal: 0, create_invoice: 0, tag_contact: 0, send_report: 0,
   cron_monthly: 0, cron_daily_check: 0, cron_daily_schedule: 0, cron_midweek: 0, list_upload: 0,
   accounting: 0, phone: 0.0075, mcp: 0.001, agent: 0.005, assign: 0, social_post: 0,
+  // Billed to the user's own Higgsfield credits, so it costs Noctus nothing.
+  generate_media: 0,
 };
 function nodeRunCost(n) {
   if (n.type === 'trigger') return NODE_COSTS[n.triggerType] || 0;
@@ -59,6 +61,7 @@ const INTEGRATIONS = {
   sheets:       { label: 'Google Sheets',   color: '#34A853', icon: null,                  bindingKey: 'sheets',  svgPaths: ['M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z','M14 2v6h6','M16 13H8','M16 17H8'] },
   scrape:       { label: 'Web Scraper',     color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M11 20A7 7 0 1111 6a7 7 0 000 14z','M21 21l-4.35-4.35'] },
   escalate:     { label: 'Human Agent',     color: '#EC4899', icon: null,                  bindingKey: null,      svgPaths: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2','M9 11a4 4 0 100-8 4 4 0 000 8z'] },
+  generate_media: { label: 'Generate Media', color: '#d1fe17', icon: '/higgsfield.svg',     bindingKey: 'higgsfield', svgPaths: ['M3 4h18v14H3z','M3 14.5l4.5-4a2 2 0 012.7 0L15 15'] },
   wait:         { label: 'Delay',           color: '#888',    icon: null,                  bindingKey: null,      svgPaths: ['M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z','M12 6v6l4 2'] },
   generic:      { label: 'Internal',        color: '#555',    icon: null,                  bindingKey: null,      svgPaths: ['M12 20h9','M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z'] },
   voice_call:   { label: 'Voice (Telnyx)', color: '#00B4D8', icon: null,                  bindingKey: 'phone',   svgPaths: ['M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.1 1.1A2 2 0 012.18 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.94 6.94l1.51-1.52a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z'] },
@@ -161,6 +164,8 @@ const PALETTE_GROUPS = [
       { actionType: 'web_fetch',     label: 'HTTP Request',    emoji: '🌐' },
       { actionType: 'scrape',        label: 'Web Scrape',      emoji: '🕷' },
       { actionType: 'escalate',      label: 'Escalate',        emoji: '🚨' },
+      { actionType: 'approval',      label: 'Wait for Approval',emoji: '🖐' },
+      { actionType: 'generate_media',label: 'Generate Media',   emoji: '🎨' },
       { actionType: 'wait',          label: 'Delay / Wait',    emoji: '⏱' },
       { actionType: 'memory_write',  label: 'Save Memory',     emoji: '💾' },
       { actionType: 'memory_read',   label: 'Read Memory',     emoji: '📚' },
@@ -530,6 +535,12 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
   const isPro = ['pro', 'business'].includes(user?.plan);
 
   const [selectedId,     setSelectedId]     = useState(null);
+  // Plain-English authoring is the default path now: you describe what the step
+  // should do and the AI configures it. The typed fields still exist, but behind
+  // "Advanced" — for most steps you should never have to think about a recipient
+  // field or a duration unit.
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [intentBusy,   setIntentBusy]   = useState(false);
   const [editingLabelId, setEditingLabelId] = useState(null);
   const [editingDescId,  setEditingDescId]  = useState(null);
   const [generatingId,   setGeneratingId]   = useState(null);
@@ -598,6 +609,32 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
   const nodes = workflow?.nodes || [];
   const edges = workflow?.edges || [];
   const selectedNode = nodes.find(n => n.id === selectedId) || null;
+  // Takes a sentence and configures the node from it. Reuses the same
+  // /workflow/retype-node endpoint the double-click-retitle flow already used —
+  // it returns an actionType plus starting config, which is exactly what's
+  // needed here; it just wasn't reachable except by renaming a node.
+  const commitIntent = useCallback(async (node, text) => {
+    const desc = (text || '').trim();
+    if (!desc || desc === node.config?.intent) return;
+    setIntentBusy(true);
+    try {
+      const { data } = await api.post('/workflow/retype-node', {
+        nodeType: node.type === 'ai' ? 'ai' : 'action',
+        actionType: node.actionType, label: desc, agentTitle,
+      });
+      const next = {
+        ...node,
+        ...(data.actionType && node.type === 'action' ? { actionType: data.actionType } : {}),
+        config: { ...(node.config || {}), ...(data.config || {}), intent: desc },
+      };
+      onWorkflowChange({ ...workflow, nodes: nodes.map(n => n.id === node.id ? next : n) });
+      toast.success('Step configured from your description');
+    } catch (err) {
+      if (err?.response?.data?.upgradeRequired) toast.error('Describing steps in plain English is a Starter+ feature.');
+      else toast.error(err?.response?.data?.error || 'Could not read that — try rewording it.');
+    } finally { setIntentBusy(false); }
+  }, [workflow, nodes, onWorkflowChange, agentTitle]);
+
   const canvasW = Math.max(1000, ...(nodes.map(n => (n.x||0) + NODE_W + PAD * 4)));
   const canvasH = Math.max(600,  ...(nodes.map(n => (n.y||0) + NODE_H + PAD * 4)));
 
@@ -1108,7 +1145,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', zIndex: 1 }}>
 
         {/* Toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, flexShrink: 0 }}>
           {connectingFrom ? (
             <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
               Drag to a target node to connect &nbsp;·&nbsp;
@@ -1117,11 +1154,11 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           ) : (
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowAddMenu(v => !v)}
-                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, backdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
                 + Add node
               </button>
               {showAddMenu && (
-                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
+                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
                   {Object.entries(NODE_COLORS).map(([type, c]) => (
                     <button key={type} onClick={() => addNode(type)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', fontSize: 12, textAlign: 'left', color: c.text, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
@@ -1327,7 +1364,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
 
       {/* ── Properties panel ── */}
       {selectedNode && (
-        <div style={{ width: 300, flexShrink: 0, borderLeft: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(20px) saturate(150%)', WebkitBackdropFilter: 'blur(20px) saturate(150%)', overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
+        <div style={{ width: 300, flexShrink: 0, borderLeft: `1px solid ${GT.glassLine}`, background: GT.glass, overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
 
           {/* Panel header */}
           <div style={{ padding: '12px 14px 10px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0 }}>
@@ -1367,8 +1404,79 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
             </div>
           </div>
 
+          {/* ─ WHAT THIS STEP DOES (plain English, the default path) ─
+              Deliberately named "What this step does" rather than "AI
+              instructions": AI nodes already have a field by that name, and
+              this one exists on every node type, including ones with no AI in
+              them at all. */}
+          <div style={{ padding: '13px 14px 14px', borderBottom: `1px solid ${GT.glassLine}` }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: GT.sub, marginBottom: 7 }}>
+              What this step does
+            </div>
+            <div style={{ position: 'relative' }}>
+            <MentionTextarea
+              key={selectedNode.id + '-intent'}
+              value={selectedNode.config?.intent || ''}
+              onChange={e => updateConfig('intent', e.target.value)}
+              onSubmit={text => commitIntent(selectedNode, text)}
+              mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+              placeholder={
+                selectedNode.type === 'trigger' ? 'when a cart is abandoned' :
+                selectedNode.type === 'condition' ? 'if they replied and sounded interested' :
+                selectedNode.type === 'loop' ? 'for every row in the uploaded list' :
+                selectedNode.type === 'ai' ? 'write a recovery email using /outreach-script' :
+                'send them the email we just wrote'
+              }
+              rows={4}
+              style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6, paddingRight: 40 }}
+            />
+            <button
+              onClick={() => commitIntent(selectedNode, selectedNode.config?.intent)}
+              disabled={intentBusy || !(selectedNode.config?.intent || '').trim()}
+              title="Configure this step from your description (or press Enter)"
+              style={{
+                position: 'absolute', right: 8, bottom: 8,
+                width: 26, height: 26, borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px solid rgba(91,138,255,0.45)',
+                background: intentBusy ? 'rgba(91,138,255,0.1)' : '#2f4fa8',
+                color: '#dce7ff', cursor: intentBusy || !(selectedNode.config?.intent || '').trim() ? 'default' : 'pointer',
+                opacity: !(selectedNode.config?.intent || '').trim() ? 0.35 : 1, padding: 0,
+              }}>
+              {intentBusy ? (
+                <span style={{ width: 11, height: 11, border: '1.6px solid rgba(220,231,255,0.3)', borderTopColor: '#dce7ff', borderRadius: '50%', display: 'block', animation: 'nodeSpin 0.7s linear infinite' }} />
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h13M12 5l7 7-7 7" />
+                </svg>
+              )}
+            </button>
+            </div>
+            <style>{`@keyframes nodeSpin { to { transform: rotate(360deg) } }`}</style>
+            <div style={{ fontSize: 10, color: GT.sub, marginTop: 7, lineHeight: 1.5 }}>
+              {intentBusy
+                ? 'Reading that…'
+                : <>Write it how you’d say it out loud, then press Enter. Type <b style={{ color: '#999' }}>/</b> to reference a knowledge file.</>}
+            </div>
+          </div>
+
+          {/* ─ ADVANCED ─ every typed field lives in here now ─ */}
+          <button
+            onClick={() => setAdvancedOpen(v => !v)}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '11px 14px', background: 'none',
+              border: 'none', borderBottom: `1px solid ${GT.glassLine}`, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GT.sub} strokeWidth="2.5" strokeLinecap="round"
+              style={{ transition: 'transform 0.18s', transform: advancedOpen ? 'rotate(90deg)' : 'none', flexShrink: 0 }}>
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: GT.sub }}>Advanced</span>
+            <span style={{ fontSize: 10, color: '#3a3a3a', marginLeft: 'auto' }}>
+              {advancedOpen ? 'hide' : 'recipients, timing, exact fields'}
+            </span>
+          </button>
+
           {/* ─ TRIGGER ─ */}
-          {selectedNode.type === 'trigger' && (() => {
+          {advancedOpen && selectedNode.type === 'trigger' && (() => {
             const tt = selectedNode.triggerType || 'missed_call';
             const codeStyle = { color: '#666', fontFamily: 'monospace', fontSize: 9 };
             const VarBox = ({ vars }) => (
@@ -1841,7 +1949,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           })()}
 
           {/* ─ AI ─ */}
-          {selectedNode.type === 'ai' && (
+          {advancedOpen && selectedNode.type === 'ai' && (
             <div style={{ padding: 14 }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 10px', background: '#141414', border: '1px solid #1e1e1e', borderRadius: 8, marginBottom: 14 }}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0, marginTop: 1 }}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -1881,7 +1989,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           )}
 
           {/* ─ LOOP ─ */}
-          {selectedNode.type === 'loop' && (
+          {advancedOpen && selectedNode.type === 'loop' && (
             <div style={{ padding: 14 }}>
               <div style={{ fontSize: 10, color: GT.sub, lineHeight: 1.6, marginBottom: 14 }}>
                 A For Each node re-runs everything connected after it once per item — e.g. once per new row from a Google Sheets trigger, or once per contact in an uploaded list.
@@ -1899,7 +2007,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           )}
 
           {/* ─ CONDITION ─ */}
-          {selectedNode.type === 'condition' && (() => {
+          {advancedOpen && selectedNode.type === 'condition' && (() => {
             const isBranch = (selectedNode.conditionType ?? selectedNode.config?.conditionType) === 'ai_branch';
             const branches = selectedNode.config?.branches || [];
 
@@ -1979,7 +2087,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           })()}
 
           {/* ─ ACTION ─ */}
-          {selectedNode.type === 'action' && (
+          {advancedOpen && selectedNode.type === 'action' && (
             <div style={{ padding: 14 }}>
               <F label="Action type">
                 <div style={{ position: 'relative' }}>
@@ -2440,6 +2548,102 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     <textarea value={selectedNode.config?.escalateMessage || ''} onChange={e => updateConfig('escalateMessage', e.target.value)}
                       placeholder={"🚨 Escalation needed:\n\nContact: {{name}} ({{callerNumber}})\nIssue: {{aiSummary}}\n\nPlease follow up ASAP."} rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
+                  {/* Opt-in, not the default: an escalate node has always been
+                      fire-and-forget, and flipping that for every existing
+                      agent would silently freeze workflows mid-run. */}
+                  <F label="Pause for approval" hint="The run stops here and waits for you to approve or reject it on your dashboard. Nothing after this step happens until you decide.">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#ccc', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={!!selectedNode.config?.requiresApproval}
+                        onChange={e => updateConfig('requiresApproval', e.target.checked)} />
+                      Wait for my approval before continuing
+                    </label>
+                  </F>
+                </>
+              )}
+
+              {/* ── Generate media (Higgsfield) ── */}
+              {selectedNode.actionType === 'generate_media' && (
+                <>
+                  <F label="What to generate">
+                    <select value={selectedNode.config?.model || 'image'} onChange={e => updateConfig('model', e.target.value)} style={S.sel}>
+                      <option value="image">Image — standard</option>
+                      <option value="image_hd">Image — HD (1080p)</option>
+                      <option value="video">Video — fast</option>
+                      <option value="video_hq">Video — high quality</option>
+                      <option value="custom">Custom endpoint…</option>
+                    </select>
+                  </F>
+                  {selectedNode.config?.model === 'custom' && (
+                    <>
+                      <F label="Endpoint" hint="Any model path from your Higgsfield account, e.g. higgsfield-ai/soul/v2/standard">
+                        <input value={selectedNode.config?.endpoint || ''} onChange={e => updateConfig('endpoint', e.target.value)}
+                          placeholder="higgsfield-ai/soul/v2/standard" style={S.inp} />
+                      </F>
+                      <F label="Output type">
+                        <select value={selectedNode.config?.mediaType || 'image'} onChange={e => updateConfig('mediaType', e.target.value)} style={S.sel}>
+                          <option value="image">Image</option><option value="video">Video</option>
+                        </select>
+                      </F>
+                    </>
+                  )}
+                  <F label="Prompt" hint="Trigger fields are bare — {{productName}}. Earlier steps are namespaced — {{ai_1.text}}. Wire an AI node in front to write the prompt for you.">
+                    <textarea value={selectedNode.config?.prompt || ''} onChange={e => updateConfig('prompt', e.target.value)}
+                      placeholder={"Product photo of {{productName}} on a clean studio backdrop, soft daylight"} rows={3}
+                      style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                  {String(selectedNode.config?.model || 'image').startsWith('image') && (
+                    <>
+                      <F label="Size">
+                        <select value={selectedNode.config?.size || '1536x1536'} onChange={e => updateConfig('size', e.target.value)} style={S.sel}>
+                          <option value="1536x1536">Square 1536×1536</option>
+                          <option value="1536x2048">Portrait 1536×2048</option>
+                          <option value="2048x1536">Landscape 2048×1536</option>
+                        </select>
+                      </F>
+                      <F label="How many" hint="Each image spends its own credits.">
+                        <select value={selectedNode.config?.batchSize || 1} onChange={e => updateConfig('batchSize', Number(e.target.value))} style={S.sel}>
+                          <option value={1}>1</option><option value={4}>4</option>
+                        </select>
+                      </F>
+                    </>
+                  )}
+                  {String(selectedNode.config?.model || '').startsWith('video') && (
+                    <F label="Starting image URL" hint="Optional. Wire an image step in front and reference it, e.g. {{action_1.url}}.">
+                      <input value={selectedNode.config?.inputImageUrl || ''} onChange={e => updateConfig('inputImageUrl', e.target.value)}
+                        placeholder="{{action_1.url}}" style={S.inp} />
+                    </F>
+                  )}
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, padding: '2px 2px 0' }}>
+                    Runs on <strong style={{ color: 'rgba(255,255,255,0.7)' }}>your own Higgsfield credits</strong> — connect your
+                    key in Integrations. The step outputs <code style={{ color: '#7C5CFF' }}>{'{{this.url}}'}</code>, a link you can
+                    email, post to Slack, or write to Sheets. Video can outlast this step; if it does you get the request id back
+                    and the file finishes on Higgsfield.
+                  </div>
+                </>
+              )}
+
+              {/* ── Approval gate ── */}
+              {selectedNode.actionType === 'approval' && (
+                <>
+                  <F label="What am I approving?" hint="Shown as the heading on the approval card.">
+                    <input value={selectedNode.config?.approvalTitle || ''} onChange={e => updateConfig('approvalTitle', e.target.value)}
+                      placeholder="Approve outbound refund" style={S.inp} />
+                  </F>
+                  <F label="Details" hint="Supports {{nodeId.field}} — pull in the values you need to make the call.">
+                    <textarea value={selectedNode.config?.escalateMessage || ''} onChange={e => updateConfig('escalateMessage', e.target.value)}
+                      placeholder={"Refund {{ai_1.amount}} to {{triggerPayload.email}}?\n\nReason: {{ai_1.reason}}"} rows={4}
+                      style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  </F>
+                  <F label="Priority">
+                    <select value={selectedNode.config?.escalatePriority || 'high'} onChange={e => updateConfig('escalatePriority', e.target.value)} style={S.sel}>
+                      <option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical — immediate</option>
+                    </select>
+                  </F>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.6, padding: '2px 2px 0' }}>
+                    Everything downstream of this node waits. Rejecting stops the run —
+                    the remaining steps are skipped, not executed. Approval gates can't
+                    be placed inside a loop.
+                  </div>
                 </>
               )}
 

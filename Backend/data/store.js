@@ -5,7 +5,7 @@ import { MARKETPLACE_SEED } from './agents.js';
 import {
   fsGetUser, fsUpsertUser,
   fsGetUserAgents, fsGetAgentInstance, fsInstallAgent, fsUpdateAgentInstance, fsDeleteAgentInstance,
-  fsLogExecution, fsGetExecutionLogs,
+  fsLogExecution, fsGetExecutionLogs, fsGetActiveRuns,
   fsGetMarketplaceAgents, fsAddMarketplaceAgent,
   fsGetSubscription, fsSetSubscription,
   fsGetAllAgentInstances,
@@ -119,6 +119,7 @@ function executionToDb(obj) {
     steps_succeeded: obj.stepsSucceeded,
     steps_failed:    obj.stepsFailed,
     steps_skipped:   obj.stepsSkipped,
+    status:          obj.status,
     timestamp:       obj.timestamp,
   };
 }
@@ -137,6 +138,7 @@ function executionFromDb(row) {
     stepsSucceeded: row.steps_succeeded,
     stepsFailed:    row.steps_failed,
     stepsSkipped:   row.steps_skipped,
+    status:         row.status,
     timestamp:      row.timestamp,
   };
 }
@@ -371,18 +373,83 @@ export async function deleteAgentInstance(instanceId) {
 
 // ── Execution logs ────────────────────────────────────────────────────────────
 
-// uid is optional but required for correct fileStore routing when Supabase is configured
-export async function logExecution(instanceId, result, uid) {
-  const entry = { id: uuidv4(), instanceId, timestamp: new Date().toISOString(), ...result };
-  // Resolve uid from the agent instance if not provided
+// A run writes its row twice: startExecution() when it begins, logExecution()
+// when it settles. Both go through the same upsert keyed on the executor's
+// executionId, so the row moves 'running' -> 'success'/'failed'/'awaiting_approval'
+// in place instead of accumulating one row per phase.
+//
+// The id is the executor's executionId (exec_<ts>_<rand>), not a fresh uuid —
+// that's what lets the second write find the first one. Rows written before
+// this change kept a uuid id and simply never get updated again, which is
+// correct: they were already final when they were written.
+async function upsertExecution(instanceId, entry, uid) {
   const resolvedUid = uid || fsGetAgentInstance(instanceId)?.uid;
   if (useFs(resolvedUid)) {
     fsLogExecution(instanceId, entry);
   } else {
     const sb = supabase();
-    if (sb) await sb.from('executions').insert(executionToDb(entry));
+    if (sb) await sb.from('executions').upsert(executionToDb(entry), { onConflict: 'id' });
   }
   return entry;
+}
+
+/** Mark a run in-flight the moment it starts, so the dashboard can see it. */
+export async function startExecution(instanceId, executionId, uid) {
+  return upsertExecution(instanceId, {
+    id: executionId, instanceId, status: 'running',
+    timestamp: new Date().toISOString(),
+    stepsTotal: 0, stepsSucceeded: 0, stepsFailed: 0, stepsSkipped: 0,
+  }, uid);
+}
+
+// uid is optional but required for correct fileStore routing when Supabase is configured
+export async function logExecution(instanceId, result, uid) {
+  const status = result.status
+    || (result.awaitingApproval ? 'awaiting_approval' : result.success ? 'success' : 'failed');
+  const entry = {
+    id: result.executionId || uuidv4(),
+    instanceId, timestamp: new Date().toISOString(),
+    ...result, status,
+  };
+  return upsertExecution(instanceId, entry, uid);
+}
+
+/**
+ * Every unfinished run belonging to a user, newest first. This is the durable
+ * replacement for the client-side `runningAgents` map, which only ever existed
+ * in the tab that started the run and vanished on refresh.
+ */
+export async function getActiveRuns(uid) {
+  // A 'running' row is only ever written by a live process. If that process
+  // dies mid-run nothing ever settles the row, so anything still marked
+  // running past the executor's own hard timeout is stale by definition and
+  // must not sit in the dashboard's Active Work band forever.
+  // 'awaiting_approval' is excluded from this — those legitimately persist
+  // until the user answers or the approval expires.
+  const staleAfter = (parseInt(process.env.AGENT_TIMEOUT_MS) || 120_000) * 2;
+  const fresh = r => r.status !== 'running' || (Date.now() - new Date(r.timestamp).getTime()) < staleAfter;
+
+  if (useFs(uid)) return fsGetActiveRuns(uid).filter(fresh);
+  const sb = supabase();
+  if (!sb) return [];
+  const { data: agentRows } = await sb
+    .from('user_agents')
+    .select('instance_id, title, icon')
+    .eq('uid', uid);
+  if (!agentRows?.length) return [];
+  const agentMap = new Map(agentRows.map(r => [r.instance_id, { title: r.title, icon: r.icon || '\u{1F916}' }]));
+  const { data } = await sb
+    .from('executions')
+    .select('*')
+    .in('instance_id', agentRows.map(r => r.instance_id))
+    .in('status', ['running', 'awaiting_approval'])
+    .order('timestamp', { ascending: false })
+    .limit(50);
+  return (data || []).map(row => ({
+    ...executionFromDb(row),
+    agentTitle: agentMap.get(row.instance_id)?.title || 'Agent',
+    agentIcon:  agentMap.get(row.instance_id)?.icon  || '\u{1F916}',
+  })).filter(fresh);
 }
 
 export async function getExecutionLogs(instanceId, limit = 50) {

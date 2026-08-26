@@ -28,7 +28,13 @@ export const GT = {
   // Glass card surface — translucent gradient + soft top-edge glint, meant to
   // sit over the night-sky bg below so there's something real for the blur
   // to reveal. Desaturated on purpose — see BG_GRADIENT note below.
-  glass:     'linear-gradient(165deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018))',
+  // OPAQUE on purpose. This used to be translucent and every card paired it
+  // with backdrop-filter, which forced ~100 GPU compositing layers on screen.
+  // Past the compositor's layer budget those get evicted and repaint empty for
+  // a frame — which is what read as cards flickering in and out. Over the dark
+  // night-sky background this renders near-identically to the translucent
+  // version, so the look survives; only the cost goes away.
+  glass:     'linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94))',
   glassLine: 'rgba(255,255,255,0.10)',
   glassLineHover: 'rgba(255,255,255,0.22)',
   glint:     'inset 0 1px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.4)',

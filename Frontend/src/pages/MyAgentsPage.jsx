@@ -92,7 +92,11 @@ export default function MyAgentsPage() {
     markRunning(agent.instanceId, { title: agent.title, category: agent.category, gradient: th.g });
     try {
       const { data } = await api.post(`/agents/my/${agent.instanceId}/run`);
-      if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
+      // success is null (not false) when the run parked at an approval gate —
+      // check that first, or a paused run reads as a failed one.
+      if (data.awaitingApproval) toast(`${agent.title} paused — waiting for your approval`, { icon: '\u{1F590}' });
+      else if (data.rejected) toast(`${agent.title} stopped — approval rejected`, { icon: '\u{2298}' });
+      else if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
       else toast.error(data.error || 'Execution failed');
       if (data.requiresPayment) navigate('/billing');
       load();

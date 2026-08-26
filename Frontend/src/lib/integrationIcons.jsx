@@ -21,6 +21,11 @@ export const INTEGRATION_DEFS = {
   jira:                 { label: 'Jira',            color: '#0052CC', icon: '/jira.svg',           bindingKey: 'jira'               },
   xero:                 { label: 'Xero',            color: '#13B5EA', icon: '/xero.svg',           bindingKey: 'xero'               },
   zapier:               { label: 'Zapier',          color: '#FF4A00', icon: '/zapier.svg',         bindingKey: 'zapier'             },
+  // Bring-your-own-key: generations bill to the user's own Higgsfield credits.
+  // fullBleed: unlike the other marks (transparent glyphs we whiten onto a
+  // brand tile), this asset ships its own lime tile + dark glyph. Whitening it
+  // would flatten the whole thing into a solid white square.
+  higgsfield:           { label: 'Higgsfield',      color: '#d1fe17', icon: '/higgsfield.svg',     bindingKey: 'higgsfield', fullBleed: true },
   // Legacy / alias keys used in older code
   sms:                  { label: 'Twilio SMS',      color: '#F22F46', icon: '/twilio.svg',         bindingKey: 'phone'              },
   competitor_urls:      { label: 'Web Monitor',     color: '#6366F1', icon: null,                  bindingKey: 'competitor_urls'    },
@@ -47,6 +52,22 @@ export function IntegrationIcon({ type, size = 40, radius }) {
   if (!def) return null;
   const r = radius ?? Math.round(size * 0.26);
   const iconSize = Math.round(size * 0.54);
+
+  // A self-contained logo renders as-is at full size: no tile behind it and no
+  // whitening filter, since it already supplies both.
+  if (def.fullBleed && def.icon) {
+    return (
+      <img
+        src={def.icon}
+        alt={def.label}
+        style={{
+          width: size, height: size, borderRadius: r, flexShrink: 0,
+          objectFit: 'cover', display: 'block',
+          boxShadow: `0 2px 8px ${def.color}44`,
+        }}
+      />
+    );
+  }
 
   return (
     <div style={{

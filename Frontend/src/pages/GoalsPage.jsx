@@ -54,7 +54,7 @@ function StepRow({ step, idx }) {
 function PlanCard({ plan }) {
   if (!plan) return null;
   return (
-    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', marginTop: 12 }}>
+    <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', marginTop: 12 }}>
       <div style={{ padding: '16px 20px', borderBottom: '1px solid #111' }}>
         <p style={{ margin: '0 0 8px', fontSize: 13, color: '#aaa', lineHeight: 1.5 }}>{plan.objectiveSummary}</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -108,7 +108,7 @@ function GoalItem({ goal, onActivate }) {
   }
 
   return (
-    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
+    <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
       <button
         onClick={() => setExpanded(v => !v)}
         style={{
@@ -225,7 +225,7 @@ export default function GoalsPage() {
         {/* Composer */}
         <form onSubmit={submit}>
           <div style={{
-            background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden',
+            background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden',
             transition: 'border-color 0.15s',
           }}
             onFocusCapture={e => e.currentTarget.style.borderColor = GT.glassLineHover}

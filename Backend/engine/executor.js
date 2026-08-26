@@ -8,7 +8,8 @@
  *   { triggerPayload: {...}, [nodeId]: nodeOutput, ... }
  */
 
-import { logExecution, updateAgentInstance, getAgentInstance, getSubscription, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
+import { logExecution, startExecution, updateAgentInstance, getAgentInstance, getSubscription, BUILTIN_AGENTS_BY_ID } from '../data/store.js';
+import { createApproval, decideApproval, clearResumeState } from '../data/approvals.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { saveContact } from '../data/contacts.js';
 import { logUsage } from '../data/usage.js';
@@ -38,6 +39,7 @@ import {
   runTagContactNode,
   runSendReportNode,
   evaluateCondition,
+  runGenerateMediaNode,
 } from './integrations.js';
 
 // ── Execution limits ──────────────────────────────────────────────────────────
@@ -61,18 +63,81 @@ function releaseRun(uid) {
   else activeRuns.set(uid, n - 1);
 }
 
+// ── Human-in-the-loop approvals ───────────────────────────────────────────────
+
+// Suspended run state lives in a jsonb column. A workflow that has scraped a
+// few hundred rows can build a context far larger than is sane to park there,
+// and a half-written state is worse than no gate at all — so oversized runs
+// fail closed (see the approval branch in the main loop) rather than truncate.
+const MAX_RESUME_STATE_BYTES = parseInt(process.env.MAX_RESUME_STATE_BYTES) || 256_000;
+
+/**
+ * An approval node is either an explicit `approval` action, or an `escalate`
+ * node the user has ticked "require approval" on.
+ *
+ * The second form matters: 24 built-in templates already ship plain `escalate`
+ * nodes as fire-and-forget notifications ("Escalate to Human", "Notify HR").
+ * Making bare `escalate` block would silently freeze all of them mid-run, so
+ * blocking is strictly opt-in via config.requiresApproval.
+ */
+function isApprovalNode(node) {
+  if (node.type !== 'action') return false;
+  const at = node.actionType || node.config?.actionType;
+  return at === 'approval' || (at === 'escalate' && node.config?.requiresApproval === true);
+}
+
+/**
+ * Strip engine internals before parking a context.
+ *
+ * `__uid`, `__instanceId`, `__memory`, `__company` and `__depth` are all
+ * re-derived fresh at resume time — __memory and __company especially, since
+ * they may have changed while the approval sat pending. Credentials are never
+ * in the context to begin with and are re-fetched on resume, so nothing
+ * secret is written to the approvals row.
+ */
+function serializeContext(context) {
+  const out = {};
+  for (const [k, v] of Object.entries(context)) {
+    if (k.startsWith('__')) continue;
+    if (k === 'triggerPayload' && v && typeof v === 'object') {
+      out[k] = Object.fromEntries(Object.entries(v).filter(([tk]) => !tk.startsWith('__')));
+      continue;
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
+function interpolateApprovalMessage(node, context) {
+  const raw = node.config?.escalateMessage || node.config?.approvalMessage || '';
+  if (!raw) return `"${node.label}" is waiting on your approval before this run continues.`;
+  // Same {{nodeId.field}} shape the rest of the engine uses for templating.
+  return raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, path) => {
+    const val = path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), context);
+    return val == null ? m : String(val);
+  }).slice(0, 2000);
+}
+
 /**
  * Execute a full workflow for a given agent instance.
  *
  * @param {object} agentInstance - from Firestore/store (has .workflow, .uid, .instanceId)
  * @param {object} triggerPayload - data from the triggering event (e.g. Twilio call data)
  * @param {object} [credentialsOverride] - pass pre-fetched credentials to avoid double-fetching
- * @returns {object} execution result
+ * @param {object} [resumeState] - parked state from an approved/rejected approval;
+ *        { executionId, startedAt, context, activeBranch, stepLogs, decisions }
+ * @returns {object} execution result — or { awaitingApproval: true, approvalId }
+ *          if the run suspended at an approval gate
  */
-export async function runAgentWorkflow(agentInstance, triggerPayload = {}, credentialsOverride = null) {
+export async function runAgentWorkflow(agentInstance, triggerPayload = {}, credentialsOverride = null, resumeState = null) {
   const { instanceId, uid, workflow } = agentInstance;
-  const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const startedAt = Date.now();
+  const executionId = resumeState?.executionId || `exec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  // A resumed run keeps its original start time so the recorded duration is
+  // wall-clock-from-trigger. The *timeout* deadline is recomputed from now
+  // (below) — an approval that sat pending for two days must not make the
+  // resumed pass instantly time out.
+  const startedAt = resumeState?.startedAt || Date.now();
+  const decisions = resumeState?.decisions || {};
 
   // Hard stop: no execution without a payment method on file, regardless of
   // how this run was triggered (manual, cron, webhook, chat) or whether the
@@ -107,7 +172,23 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     };
   }
 
-  const stepLogs = [];
+  // Seeded from the parked state on resume so already-executed nodes keep their
+  // original step entries instead of being re-run.
+  //
+  // The 'pending' entry the approval node wrote when it suspended is dropped:
+  // that node has NOT run yet, and leaving it in completedIds would make the
+  // resumed pass skip straight over the gate — which on a rejection would run
+  // the very action the user just declined.
+  const stepLogs = (resumeState?.stepLogs || []).filter(s => s.status !== 'pending');
+  const completedIds = new Set(stepLogs.map(s => s.nodeId));
+
+  // Record the run as in-flight before the first node fires. Sub-agent calls
+  // are part of their parent's run, not separate rows. Best-effort: a failure
+  // to write the "running" marker must not stop the work from happening.
+  if (!isSubAgentCall) {
+    await startExecution(instanceId, executionId, uid).catch(err =>
+      console.error(`[executor] could not mark ${executionId} running:`, err.message));
+  }
 
   try {
     // Load credentials
@@ -134,18 +215,41 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
 
     // Initial context — __uid, __instanceId, __memory, __company available to all nodes
     const depth = triggerPayload.__depth || 0;
-    const context = { triggerPayload, __uid: uid, __instanceId: instanceId, __memory: memoryMap, __company: company, __depth: depth };
+    // On resume the parked per-node outputs come back, but every `__` internal
+    // is rebuilt from scratch here — memory and the company profile are re-read
+    // above, so a run resumed hours later sees current data, not a snapshot.
+    const context = {
+      ...(resumeState?.context || {}),
+      triggerPayload: resumeState?.context?.triggerPayload || triggerPayload,
+      __uid: uid, __instanceId: instanceId, __memory: memoryMap, __company: company, __depth: depth,
+    };
 
-    // Track which branch we're on (for condition nodes)
-    const activeBranch = new Map(); // nodeId -> chosen edge label
+    // Track which branch we're on (for condition nodes). isNodeReachable()
+    // derives reachability purely from this map, so restoring it is enough to
+    // put a resumed pass back on exactly the branch the first pass chose.
+    const activeBranch = new Map(resumeState?.activeBranch || []); // nodeId -> chosen edge label
 
-    const deadline = startedAt + EXECUTION_TIMEOUT_MS;
+    // Measured from now, not from startedAt — see the startedAt comment above.
+    const deadline = Date.now() + EXECUTION_TIMEOUT_MS;
+
+    // Set when an approval comes back rejected: the remaining nodes are the
+    // work the user declined, so they are skipped rather than executed.
+    let rejectedAt = null;
 
     // Nodes downstream of a 'loop' node are executed once per item *inside*
     // that loop's own handling below, not again here on the outer pass.
     const loopHandledIds = new Set();
 
     for (const node of order) {
+      // Already executed on the pass before the approval — its output is back
+      // in `context` and its entry is already in stepLogs.
+      if (completedIds.has(node.id)) continue;
+
+      if (rejectedAt) {
+        stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'approval rejected' });
+        continue;
+      }
+
       // Hard deadline — stop launching new steps after timeout
       if (Date.now() > deadline) {
         stepLogs.push({ nodeId: node.id, label: node.label, status: 'skipped', reason: 'execution timed out' });
@@ -184,6 +288,18 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
                 iterSteps.push({ nodeId: bodyNode.id, label: bodyNode.label, status: 'skipped', reason: 'branch not taken' });
                 continue;
               }
+              // A loop body runs once per item with its own nested context.
+              // There is no per-item resume point to park, so an approval
+              // inside a loop can't suspend — it fails closed for that item
+              // rather than silently letting the gated action through.
+              if (isApprovalNode(bodyNode)) {
+                iterSteps.push({
+                  nodeId: bodyNode.id, label: bodyNode.label, type: bodyNode.type, status: 'error',
+                  error: 'Approval gates cannot run inside a loop. Move the approval before or after the loop.',
+                });
+                iterOk = false;
+                continue;
+              }
               try {
                 const out = await executeNode(bodyNode, iterContext, credentials, iterActiveBranch);
                 iterContext[bodyNode.id] = out;
@@ -205,6 +321,98 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
         } catch (err) {
           stepLogs.push({ nodeId: node.id, label: node.label, type: 'loop', status: 'error', error: err.message, duration: Date.now() - stepStart });
         }
+        continue;
+      }
+
+      // ── Approval gate ────────────────────────────────────────────────────
+      // Either resume past a decision already made, or suspend the whole run
+      // here and hand it to the user.
+      if (isApprovalNode(node)) {
+        const decision = decisions[node.id];
+
+        if (!decision) {
+          // A sub-agent runs inside its parent's call stack; there is no row to
+          // park its state against and no way to hand the parent back a
+          // half-finished result. Fail closed — the gated action must not run.
+          if (depth > 0) {
+            stepLogs.push({
+              nodeId: node.id, label: node.label, type: node.type, status: 'error',
+              error: 'Approval gates are not supported inside a sub-agent call. Move the approval into the top-level workflow.',
+              duration: Date.now() - stepStart,
+            });
+            rejectedAt = node.id;
+            continue;
+          }
+
+          const parked = {
+            executionId, startedAt,
+            context: serializeContext(context),
+            activeBranch: [...activeBranch.entries()],
+            stepLogs,
+          };
+          const size = Buffer.byteLength(JSON.stringify(parked));
+          if (size > MAX_RESUME_STATE_BYTES) {
+            // Fail closed. Proceeding would run the very action the user asked
+            // to review, and truncating the context would resume the run
+            // against data it no longer has.
+            stepLogs.push({
+              nodeId: node.id, label: node.label, type: node.type, status: 'error',
+              error: `Cannot pause for approval: run state is ${Math.round(size / 1024)}KB, over the ${Math.round(MAX_RESUME_STATE_BYTES / 1024)}KB limit. Reduce the data flowing into this node.`,
+              duration: Date.now() - stepStart,
+            });
+            rejectedAt = node.id;
+            continue;
+          }
+
+          const approval = await createApproval({
+            id: `apr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            uid, instanceId, executionId,
+            nodeId: node.id,
+            nodeLabel: node.label,
+            title: node.config?.approvalTitle || node.label || 'Approval required',
+            message: interpolateApprovalMessage(node, context),
+            priority: node.config?.escalatePriority || 'high',
+            resumeState: parked,
+          });
+
+          stepLogs.push({
+            nodeId: node.id, label: node.label, type: node.type, status: 'pending',
+            reason: 'awaiting approval', approvalId: approval.id,
+            duration: Date.now() - stepStart,
+          });
+
+          const suspended = {
+            executionId,
+            success: null,
+            awaitingApproval: true,
+            approvalId: approval.id,
+            status: 'awaiting_approval',
+            duration: Date.now() - startedAt,
+            stepsTotal: order.length,
+            stepsSucceeded: stepLogs.filter(s => s.status === 'success').length,
+            stepsFailed: stepLogs.filter(s => s.status === 'error').length,
+            stepsSkipped: stepLogs.filter(s => s.status === 'skipped').length,
+            hasErrors: stepLogs.some(s => s.status === 'error'),
+            steps: stepLogs,
+          };
+          // Flips the row from 'running' to 'awaiting_approval'. No usage is
+          // logged and no KPI counter moves — the run hasn't finished, and
+          // billing it now would double-bill it when it resumes.
+          await logExecution(instanceId, suspended, uid);
+          return suspended;
+        }
+
+        // Resuming past a decision.
+        const approved = decision === 'approved';
+        context[node.id] = { approved, decision, decidedNote: resumeState?.note || null };
+        stepLogs.push({
+          nodeId: node.id, label: node.label, type: node.type,
+          status: approved ? 'success' : 'error',
+          error: approved ? undefined : 'Rejected by user',
+          output: { approved, decision },
+          duration: Date.now() - stepStart,
+        });
+        if (!approved) rejectedAt = node.id;
         continue;
       }
 
@@ -235,11 +443,18 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
 
     const duration = Date.now() - startedAt;
     const hasErrors = stepLogs.some(s => s.status === 'error');
-    const success = !stepLogs.every(s => s.status === 'error') && stepLogs.some(s => s.status === 'success');
+    // A rejected run is not a failure of the agent — the user deliberately
+    // stopped it — but it did not do what it set out to do, so it is not a
+    // success either. It gets its own status and does not count as success.
+    const success = !rejectedAt
+      && !stepLogs.every(s => s.status === 'error')
+      && stepLogs.some(s => s.status === 'success');
 
     const result = {
       executionId,
       success,
+      status: rejectedAt ? 'rejected' : success ? 'success' : 'failed',
+      rejected: !!rejectedAt,
       duration,
       stepsTotal: order.length,
       stepsSucceeded: stepLogs.filter(s => s.status === 'success').length,
@@ -282,6 +497,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     const result = {
       executionId,
       success: false,
+      status: 'failed',
       duration: Date.now() - startedAt,
       error: err.message,
       steps: stepLogs,
@@ -291,6 +507,49 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
   } finally {
     if (!isSubAgentCall) releaseRun(uid);
   }
+}
+
+/**
+ * Resume a run that suspended at an approval gate.
+ *
+ * The decision is recorded first and atomically — decideApproval() only moves
+ * a row that is still 'pending', so two clicks racing each other produce one
+ * winner and the workflow's remaining actions happen exactly once.
+ *
+ * @param {string} approvalId
+ * @param {string} uid
+ * @param {'approved'|'rejected'} decision
+ * @param {string} [note]
+ * @returns {object} the completed execution result
+ */
+export async function resumeAgentWorkflow(approvalId, uid, decision, note) {
+  const { getApproval } = await import('../data/approvals.js');
+  const pending = await getApproval(approvalId, uid);
+  if (!pending || pending.uid !== uid) return { error: 'Approval not found', notFound: true };
+  if (pending.status === 'expired') return { error: 'This approval expired before it was answered.', expired: true };
+  if (pending.status !== 'pending') return { error: `Already ${pending.status}.`, alreadyDecided: true };
+
+  const decided = await decideApproval(approvalId, uid, decision, note);
+  if (!decided) return { error: 'This approval was already answered.', alreadyDecided: true };
+
+  const agent = await getAgentInstance(pending.instanceId);
+  if (!agent || agent.uid !== uid) return { error: 'Agent not found', notFound: true };
+
+  const parked = pending.resumeState || {};
+  const result = await runAgentWorkflow(agent, parked.context?.triggerPayload || {}, null, {
+    executionId: parked.executionId || pending.executionId,
+    startedAt:   parked.startedAt,
+    context:     parked.context,
+    activeBranch: parked.activeBranch,
+    stepLogs:    parked.stepLogs,
+    decisions:   { [pending.nodeId]: decision },
+    note,
+  });
+
+  // The parked state has been consumed; it is the largest column in the table
+  // and keeping a stale copy of the run's data around serves nothing.
+  await clearResumeState(approvalId, uid).catch(() => {});
+  return result;
 }
 
 // ---- ACTION DISPATCHER ----
@@ -327,6 +586,18 @@ async function dispatchAction(node, context, credentials) {
     case 'agent':         return runSubAgentNode(node, context, credentials);
     case 'escalate':
       return { escalated: true, message: 'Ticket escalated to human agent', triggeredAt: new Date().toISOString() };
+
+    // Billed to the user's own Higgsfield credits, not to Noctus.
+    case 'generate_media':
+      return runGenerateMediaNode(node, context, credentials);
+
+    // An 'approval' node is intercepted by the approval gate in the main loop
+    // and never reaches the dispatcher. Landing here means it was placed
+    // somewhere the gate can't suspend (inside a loop, or a sub-agent) and the
+    // guards there already logged the reason — so fail rather than no-op,
+    // which would let an unreviewed action through.
+    case 'approval':
+      throw new Error('Approval node reached the dispatcher — it cannot be gated in this position.');
     case 'social_post':
       return { posted: false, message: `Posting to ${node.label} requires platform OAuth setup`, nodeLabel: node.label };
     case 'assign':

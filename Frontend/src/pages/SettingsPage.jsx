@@ -17,7 +17,7 @@ function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
-      <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+      <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
         {children}
       </div>
     </div>
@@ -40,7 +40,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       }}
     >
       {icon && (
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass, border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
           {icon}
         </div>
       )}
@@ -76,6 +76,83 @@ function Toggle({ on, onToggle }) {
 }
 
 // ─── Inline billing panel shown when "Billing & invoices" is expanded ─────────
+// Full plan ladder, moved here from the old standalone /billing page so that
+// everything about money lives in one place instead of a separate sidebar tab.
+const BILLING_PLANS = [
+  { id:'free',     label:'Free',     price:0,   accent:'rgba(255,255,255,0.38)', tagline:'Try it out, no commitment.',
+    features:['3 active workers','Unlimited executions — pay per run','2 Indy messages / hour','Basic analytics','Community support'] },
+  { id:'starter',  label:'Starter',  price:29,  accent:'#5B8AFF', tagline:'For solo operators getting traction.',
+    features:['15 active workers','Unlimited executions — pay per run','10 Indy messages / hour','Quick-create agents','All integrations','Email support'] },
+  { id:'pro',      label:'Pro',      price:79,  accent:'#a78bfa', popular:true, tagline:'For growing businesses that mean it.',
+    features:['40 active workers','Unlimited executions — pay per run','40 Indy messages / hour','Priority support','Advanced analytics','Custom workflows'] },
+  { id:'business', label:'Business', price:199, accent:'#f59e0b', tagline:'Enterprise-grade, without the enterprise price.',
+    features:['Unlimited workers','Unlimited executions','Unlimited Indy access','Dedicated support','White-label option','Custom KPIs & SLA'] },
+];
+
+// Seven-day run cost, drawn as bars. Deliberately CSS-only — no chart library
+// and no canvas, so it costs nothing to render inside an accordion that most
+// visits never open.
+function UsageBars({ data }) {
+  const days = data?.daily || [];
+  if (!days.length) return null;
+  const max = Math.max(...days.map(d => d.cents || 0), 1);
+  return (
+    <div style={{ display:'flex', alignItems:'flex-end', gap:6, height:64, marginTop:12 }}>
+      {days.map((d,i) => (
+        <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:5 }}>
+          <div title={`$${((d.cents||0)/100).toFixed(2)}`}
+            style={{ width:'100%', height:`${Math.max(3,((d.cents||0)/max)*48)}px`, borderRadius:3,
+                     background:(d.cents||0)>0?'linear-gradient(180deg,#5B8AFF,#3a5fd0)':'#1a1a1a' }} />
+          <div style={{ fontSize:8.5, color:'#555' }}>{d.label || ''}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PlanLadder({ currentPlanId, onChoose, busyPlanId }) {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(148px,1fr))', gap:10, marginTop:14 }}>
+      {BILLING_PLANS.map(plan => {
+        const current = plan.id === (currentPlanId || 'free');
+        return (
+          <div key={plan.id} style={{ position:'relative', padding:'13px 13px 14px', borderRadius:11,
+            border:`1px solid ${current ? plan.accent+'66' : GT.glassLine}`,
+            background: current ? plan.accent+'0F' : 'rgba(255,255,255,0.015)' }}>
+            {plan.popular && !current && (
+              <div style={{ position:'absolute', top:-7, right:10, fontSize:8, fontWeight:800, letterSpacing:'0.06em',
+                padding:'2px 6px', borderRadius:4, background:plan.accent, color:'#0a0a0a' }}>POPULAR</div>
+            )}
+            <div style={{ fontSize:12, fontWeight:800, color:plan.accent }}>{plan.label}</div>
+            <div style={{ fontSize:18, fontWeight:800, color:'#eee', margin:'3px 0 2px' }}>
+              ${plan.price}<span style={{ fontSize:10, fontWeight:600, color:'#555' }}>/mo</span>
+            </div>
+            <div style={{ fontSize:10, color:'#666', lineHeight:1.45, minHeight:26 }}>{plan.tagline}</div>
+            <ul style={{ listStyle:'none', padding:0, margin:'9px 0 11px', display:'flex', flexDirection:'column', gap:4 }}>
+              {plan.features.map((f,i) => (
+                <li key={i} style={{ fontSize:10, color:'#8a8a8a', lineHeight:1.45, display:'flex', gap:5 }}>
+                  <span style={{ color:plan.accent, flexShrink:0 }}>·</span>{f}
+                </li>
+              ))}
+            </ul>
+            {current ? (
+              <div style={{ fontSize:10, fontWeight:700, textAlign:'center', padding:'7px 0', borderRadius:7,
+                background:'rgba(255,255,255,0.04)', color:'#777' }}>Current plan</div>
+            ) : (
+              <button onClick={() => onChoose(plan)} disabled={!!busyPlanId}
+                style={{ width:'100%', fontSize:10.5, fontWeight:700, padding:'7px 0', borderRadius:7, cursor:busyPlanId?'default':'pointer',
+                  border:`1px solid ${plan.accent}44`, background:plan.accent+'14', color:plan.accent,
+                  fontFamily:'inherit', opacity:busyPlanId===plan.id?0.6:1 }}>
+                {busyPlanId===plan.id ? 'Opening…' : plan.price===0 ? 'Downgrade' : `Switch to ${plan.label}`}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function BillingPanel() {
   const navigate = useNavigate();
   const [loading,      setLoading]      = useState(true);
@@ -83,9 +160,27 @@ function BillingPanel() {
   const [usage,        setUsage]        = useState(null);
   const [invoices,     setInvoices]     = useState([]);
   const [cancelOpen,   setCancelOpen]   = useState(false);
+  const [advBilling,   setAdvBilling]   = useState(false);
   const [cancelMode,   setCancelMode]   = useState('period_end'); // 'period_end' | 'immediate'
   const [cancelling,   setCancelling]   = useState(false);
   const [resuming,     setResuming]     = useState(false);
+  const [busyPlan,     setBusyPlan]     = useState(null);
+
+  // Plan switching used to live on the standalone /billing page. Same endpoint,
+  // same Stripe redirect — it just happens from inside Settings now.
+  async function handleChoosePlan(plan) {
+    setBusyPlan(plan.id);
+    try {
+      const { data } = await api.post('/billing/change-plan', { planId: plan.id });
+      if (data?.url) { window.location.href = data.url; return; }
+      toast.success(`Switched to ${plan.label}.`);
+      await loadBillingStatus();
+    } catch (e) {
+      toast.error(e?.response?.data?.error || 'Could not change plan.');
+    } finally {
+      setBusyPlan(null);
+    }
+  }
 
   async function loadBillingStatus() {
     const { data } = await api.get('/billing/status');
@@ -175,7 +270,7 @@ function BillingPanel() {
           </div>
 
           {/* Invoice list */}
-          <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+          <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
             <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
             {invoices.length === 0 ? (
               <div style={{ padding: '20px 14px', fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
@@ -227,27 +322,68 @@ function BillingPanel() {
                 {resuming ? 'Resuming…' : 'Resume plan'}
               </button>
             </div>
-          ) : canCancel && (
-            <div style={{ textAlign: 'right' }}>
-              <button onClick={() => setCancelOpen(true)}
-                style={{ fontSize: 11, color: '#7a3030', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
-                onMouseEnter={e => e.currentTarget.style.color = '#f06060'}
-                onMouseLeave={e => e.currentTarget.style.color = '#7a3030'}>
-                Cancel plan
-              </button>
+          ) : null}
+        </div>
+      )}
+
+      {/* Usage over the last week */}
+      {usage?.daily?.length > 0 && (
+        <div style={{ marginTop: 18 }}>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: GT.sub }}>Run cost, last 7 days</div>
+          <UsageBars data={usage} />
+        </div>
+      )}
+
+      {/* Plan ladder — no heading. The cards already say what they are, and
+          the label was a second "Plans" sitting under a panel opened from a
+          row that says Billing. */}
+      <div style={{ marginTop: 20 }}>
+        <PlanLadder currentPlanId={subscription?.planId} onChoose={handleChoosePlan} busyPlanId={busyPlan} />
+      </div>
+
+      {/* Advanced — collapsed by default and deliberately the last thing here.
+          Cancelling is destructive enough that it should take two deliberate
+          clicks to even see the options, but it shouldn't be buried behind a
+          support email either. */}
+      {canCancel && (
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${GT.glassLine}` }}>
+          <button
+            onClick={() => { setAdvBilling(v => !v); if (advBilling) setCancelOpen(false); }}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, width: '100%', padding: '4px 0',
+              background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={GT.sub} strokeWidth="2.5" strokeLinecap="round"
+              style={{ transition: 'transform 0.18s', transform: advBilling ? 'rotate(90deg)' : 'none', flexShrink: 0 }}>
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: GT.sub }}>Advanced</span>
+          </button>
+
+          {advBilling && (
+            <div style={{ marginTop: 12 }}>
+              <Row
+                icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>}
+                label="Cancel membership"
+                sublabel="End your plan at the end of the cycle, or straight away"
+                danger
+                last={!cancelOpen}
+                right={
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7a3030" strokeWidth="2" strokeLinecap="round"
+                    style={{ transition: 'transform 0.2s', transform: cancelOpen ? 'rotate(90deg)' : 'none' }}>
+                    <path d="M9 18l6-6-6-6"/>
+                  </svg>
+                }
+                onClick={() => setCancelOpen(v => !v)}
+              />
             </div>
           )}
         </div>
       )}
 
-      {/* Cancel confirmation modal */}
-      {cancelOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
-          onClick={() => !cancelling && setCancelOpen(false)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
-            onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4, color: '#fff' }}>Cancel your plan?</div>
-            <div style={{ fontSize: 12, color: '#666', marginBottom: 18, lineHeight: 1.5 }}>Choose when this takes effect.</div>
+      {advBilling && cancelOpen && (
+        <div style={{ marginTop: 18, paddingTop: 18, borderTop: `1px solid ${GT.glassLine}` }}>
+          <div style={{ border: '1px solid rgba(240,96,96,0.22)', background: 'rgba(240,96,96,0.035)', borderRadius: 12, padding: 18 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 4, color: '#eee' }}>End your membership</div>
+            <div style={{ fontSize: 11.5, color: '#666', marginBottom: 16, lineHeight: 1.5 }}>Choose when this takes effect. You can resume any time before it does.</div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: cancelMode === 'immediate' ? 14 : 20 }}>
               <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 10, border: `1px solid ${cancelMode === 'period_end' ? '#5B8AFF55' : '#1a1a1a'}`, background: cancelMode === 'period_end' ? 'rgba(91,138,255,0.06)' : 'transparent', cursor: 'pointer' }}>
@@ -481,7 +617,7 @@ export default function SettingsPage() {
                 onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); }}
                 onKeyDown={e => e.key === 'Enter' && handlePromoRedeem()}
                 style={{
-                  flex: 1, background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
+                  flex: 1, background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 8,
                   color: '#ccc', fontSize: 13, padding: '9px 12px', outline: 'none',
                   fontFamily: 'inherit', letterSpacing: '0.04em',
                 }}
@@ -612,7 +748,7 @@ export default function SettingsPage() {
       {showConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => setShowConfirm(false)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
               <div style={{ width: 36, height: 36, borderRadius: 10, background: '#1a0808', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f06060' }}>

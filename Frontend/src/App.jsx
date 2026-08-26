@@ -13,6 +13,7 @@ import MyAgentsPage from './pages/MyAgentsPage.jsx';
 import AgentDetailPage from './pages/AgentDetailPage.jsx';
 import MarketplaceAgentPage from './pages/MarketplaceAgentPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import ActivityPage from './pages/ActivityPage.jsx';
 import BillingPage from './pages/BillingPage.jsx';
 import PublishPage from './pages/PublishPage.jsx';
 import ConnectionsPage from './pages/ConnectionsPage.jsx';
@@ -160,7 +161,12 @@ export default function App() {
         <Route path="/my-agents"                     element={<MyAgentsPage />} />
         <Route path="/my-agents/spark/:sparkId"      element={<SparkDetailPage />} />
         <Route path="/my-agents/:instanceId"         element={<AgentDetailPage />} />
+        <Route path="/activity"                      element={<ActivityPage />} />
         <Route path="/connections"                   element={<ConnectionsPage />} />
+        {/* Not in the sidebar — Settings is the way in — but this is a real
+            page, not a redirect. Settings' billing section links out to it
+            (e.g. "View all charges"), and bouncing that back to /settings
+            made the link a no-op. */}
         <Route path="/billing"                       element={<BillingPage />} />
         <Route path="/publish"                       element={<PublishPage />} />
         <Route path="/profile"                       element={<ProfilePage />} />

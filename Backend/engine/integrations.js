@@ -1663,3 +1663,137 @@ function inferConditionType(label) {
   if (l.includes('anomal') || l.includes('outlier') || l.includes('flag')) return 'has_anomalies';
   return 'generic';
 }
+
+// ---- HIGGSFIELD MEDIA GENERATION ----
+// Bring-your-own-key: the user connects their own Higgsfield API key pair and
+// generations are billed against *their* credit balance, not ours. Nothing
+// here touches Noctus billing.
+//
+// Contract (verified against the official SDK, higgsfield-ai/higgsfield-js):
+//   POST https://platform.higgsfield.ai/<endpoint>   body = the input object, flat
+//   GET  https://platform.higgsfield.ai/requests/<request_id>/status
+//   Auth: `Authorization: Key <apiKeyId>:<apiKeySecret>`
+//   Response: { status, request_id, status_url, cancel_url, images?: [{url}], video?: {url} }
+//   Terminal statuses: completed | failed | nsfw | canceled
+
+const HIGGSFIELD_BASE = 'https://platform.higgsfield.ai';
+
+// Friendly picker values → endpoint slug + the input the endpoint expects.
+// `custom` lets a workflow target any model the account has without waiting
+// on a code change here, since Higgsfield adds endpoints regularly.
+const HIGGSFIELD_MODELS = {
+  image:      { endpoint: 'higgsfield-ai/soul/v2/standard', kind: 'image' },
+  image_hd:   { endpoint: 'higgsfield-ai/soul/v2/standard', kind: 'image', quality: '1080p' },
+  video:      { endpoint: 'higgsfield-ai/dop/v2/lite',      kind: 'video' },
+  video_hq:   { endpoint: 'higgsfield-ai/dop/v2/standard',  kind: 'video' },
+};
+
+const HIGGSFIELD_TERMINAL = new Set(['completed', 'failed', 'nsfw', 'canceled']);
+
+export async function runGenerateMediaNode(node, context, credentials) {
+  const creds = credentials.higgsfield;
+  if (!creds?.apiKeyId || !creds?.apiKeySecret) {
+    throw new Error('Higgsfield is not connected. Add your Higgsfield API key in Integrations first — generations are billed to your own Higgsfield credits.');
+  }
+
+  const cfg = node.config || {};
+  const preset = HIGGSFIELD_MODELS[cfg.model] || HIGGSFIELD_MODELS.image;
+  const endpoint = (cfg.model === 'custom' ? cfg.endpoint : preset.endpoint) || preset.endpoint;
+  const kind = cfg.model === 'custom' ? (cfg.mediaType || 'image') : preset.kind;
+
+  const prompt = resolveVars(cfg.prompt, context)
+    || collectVars(context).prompt
+    || collectVars(context).text;
+  if (!prompt) {
+    throw new Error('generate_media node: no prompt. Set config.prompt, or wire an AI node in front of it.');
+  }
+
+  // Start from the shape the endpoint documents, then let advanced users
+  // override or extend anything via config.params.
+  const input = kind === 'video'
+    ? { prompt, ...(cfg.inputImageUrl ? { input_images: [{ type: 'image_url', image_url: resolveVars(cfg.inputImageUrl, context) }] } : {}) }
+    : {
+        prompt,
+        width_and_height: cfg.size || '1536x1536',
+        quality: cfg.quality || preset.quality || '720p',
+        batch_size: Number(cfg.batchSize) || 1,
+        ...(cfg.styleId ? { style_id: cfg.styleId } : {}),
+      };
+  if (cfg.enhancePrompt) input.enhance_prompt = true;
+  if (cfg.seed !== undefined && cfg.seed !== '') input.seed = Number(cfg.seed);
+  if (cfg.params && typeof cfg.params === 'object') Object.assign(input, cfg.params);
+
+  const headers = {
+    Authorization: `Key ${creds.apiKeyId}:${creds.apiKeySecret}`,
+    'Content-Type': 'application/json',
+  };
+  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+  let submitted;
+  try {
+    const resp = await axios.post(`${HIGGSFIELD_BASE}${path}`, input, { headers, timeout: 30000 });
+    submitted = resp.data;
+  } catch (err) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail;
+    const msg = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map(d => d.msg || d.type).join('; ') : err.message;
+    // 402/403 is the one users will actually hit, so name the cause plainly.
+    if (status === 401) throw new Error('Higgsfield rejected your API key. Re-connect it in Integrations.');
+    if (status === 402 || status === 403) throw new Error(`Higgsfield refused the request — usually an empty credit balance. Top up your Higgsfield account. (${msg})`);
+    throw new Error(`Higgsfield request failed${status ? ` (${status})` : ''}: ${msg}`);
+  }
+
+  const requestId = submitted?.request_id;
+  let state = submitted;
+
+  // Generation is asynchronous and image jobs routinely take 20-60s. The
+  // executor's own deadline is the real ceiling, so poll against a budget
+  // that stays inside it rather than blocking the whole workflow.
+  if (requestId && !HIGGSFIELD_TERMINAL.has(state?.status)) {
+    const budgetMs = Math.min(Number(cfg.maxWaitMs) || 75_000, 110_000);
+    const deadline = Date.now() + budgetMs;
+    while (Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 2500));
+      try {
+        const poll = await axios.get(`${HIGGSFIELD_BASE}/requests/${requestId}/status`, { headers, timeout: 15000 });
+        state = poll.data;
+        if (HIGGSFIELD_TERMINAL.has(state?.status)) break;
+      } catch (err) {
+        // Transient 5xx during generation is normal; anything else is fatal.
+        if (!err.response || err.response.status < 500) {
+          throw new Error(`Higgsfield status check failed: ${err.response?.data?.detail || err.message}`);
+        }
+      }
+    }
+  }
+
+  const urls = [
+    ...(state?.images || []).map(i => i.url),
+    ...(state?.video?.url ? [state.video.url] : []),
+  ].filter(Boolean);
+
+  if (state?.status === 'failed')  throw new Error('Higgsfield generation failed.');
+  // Not an error — the safety filter fired. Downstream steps get told rather
+  // than silently receiving no media.
+  if (state?.status === 'nsfw')    return { generated: false, status: 'nsfw', reason: 'Blocked by Higgsfield content filter', requestId, prompt };
+  if (state?.status === 'canceled') return { generated: false, status: 'canceled', requestId, prompt };
+
+  if (!urls.length) {
+    // Still running when the budget ran out. Hand back the request id so the
+    // run stays useful and the media can be collected later.
+    return {
+      generated: false, pending: true, status: state?.status || 'in_progress',
+      requestId, statusUrl: state?.status_url, prompt,
+      reason: 'Still generating when this step ran out of time — media will finish on Higgsfield.',
+    };
+  }
+
+  // URL-shaped output on purpose: every downstream action (email, Slack, SMS,
+  // Sheets) can already carry a link, and nothing in the engine handles binary
+  // payloads. Higgsfield keeps output files for at least seven days.
+  return {
+    generated: true, status: state.status, mediaType: kind,
+    url: urls[0], urls, count: urls.length,
+    requestId, prompt, endpoint,
+  };
+}

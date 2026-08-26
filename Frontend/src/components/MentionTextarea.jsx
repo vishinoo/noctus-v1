@@ -49,7 +49,7 @@ function getCaretCoords(textarea) {
   return coords;
 }
 
-export default function MentionTextarea({ value, onChange, mentions = [], placeholder, rows, style }) {
+export default function MentionTextarea({ value, onChange, onBlur, onSubmit, mentions = [], placeholder, rows, style }) {
   const [menu, setMenu] = useState(null); // { start, query, coords } | null
   const textareaRef = useRef(null);
 
@@ -94,6 +94,14 @@ export default function MentionTextarea({ value, onChange, mentions = [], placeh
   }
 
   function handleKeyDown(e) {
+    // Enter submits when the mention menu ISN'T open (Shift+Enter still makes a
+    // newline). Checked before the menu guard below, because that guard returns
+    // early and would otherwise swallow the key entirely.
+    if (!menu && onSubmit && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      onSubmit(e.target.value);
+      return;
+    }
     if (!menu) return;
     if (e.key === 'Escape') { setMenu(null); return; }
     if (e.key === 'Enter' && filtered.length > 0) {
@@ -115,7 +123,7 @@ export default function MentionTextarea({ value, onChange, mentions = [], placeh
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onClick={() => setMenu(null)}
-        onBlur={() => setTimeout(() => setMenu(null), 150)}
+        onBlur={e => { setTimeout(() => setMenu(null), 150); onBlur?.(e); }}
         placeholder={placeholder}
         rows={rows}
         style={style}

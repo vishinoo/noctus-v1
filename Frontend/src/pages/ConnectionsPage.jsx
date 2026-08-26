@@ -37,9 +37,7 @@ const HubSpotIcon = () => (
 );
 
 const ShopifyIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <path d="M15.34.97c-.06 0-.12.02-.17.06-.58.17-1.22.52-1.87 1.02A7.28 7.28 0 0 0 11.6 1C9.55 1 7.8 2.47 6.94 4.64c-1.27.4-2.16.66-2.21.68C4.27 5.5 4.26 5.54 4.24 6L3 21.4l13 2.47V.97h-.66z" fill="#96BF48"/>
-  </svg>
+  <img src="/shopify.svg" alt="" width="16" height="16" style={{ display: 'block' }} />
 );
 
 const TwitterIcon = () => (
@@ -107,20 +105,10 @@ const PeopleIcon = () => (
   </svg>
 );
 
+// Served from Frontend/public — the hand-rolled inline gradient this replaced
+// was an approximation of the real mark.
 const InstagramIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <defs>
-      <radialGradient id="ig-g" cx="30%" cy="107%" r="150%">
-        <stop offset="0%" stopColor="#ffd600"/>
-        <stop offset="30%" stopColor="#ff6b00"/>
-        <stop offset="60%" stopColor="#c0007b"/>
-        <stop offset="100%" stopColor="#4b00b5"/>
-      </radialGradient>
-    </defs>
-    <rect width="24" height="24" rx="5" fill="url(#ig-g)"/>
-    <circle cx="12" cy="12" r="4.8" stroke="white" strokeWidth="1.6" fill="none"/>
-    <circle cx="17.3" cy="6.7" r="1.1" fill="white"/>
-  </svg>
+  <img src="/instagram.svg" alt="" width="16" height="16" style={{ display: 'block' }} />
 );
 
 const GustoIcon = () => (
@@ -137,6 +125,19 @@ const CheckIcon = () => (
 );
 
 // ── Integration config (no planRequired gates) ───────────────────────────────
+// Responsive card grid — auto-fit so it reflows from 1 to 4 columns without
+// breakpoints, and cards stretch to equal height per row.
+// The real brand mark, which ships its own lime tile and dark glyph — so it
+// renders as an image rather than a currentColor SVG like the outline icons.
+function HiggsfieldIcon() {
+  return (
+    <img src="/higgsfield.svg" alt="" width="26" height="26"
+      style={{ borderRadius: 7, display: 'block', objectFit: 'cover' }} />
+  );
+}
+
+const GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(232px, 1fr))', gap: 10, alignItems: 'stretch' };
+
 const INTEGRATIONS = [
   {
     key: 'google_workspace',
@@ -262,6 +263,16 @@ const INTEGRATIONS = [
     fields: [],
   },
   {
+    key: 'higgsfield',
+    label: 'Higgsfield',
+    icon: HiggsfieldIcon,
+    desc: 'Generate images and video in workflows. Uses your own Higgsfield credits — create a key at platform.higgsfield.ai.',
+    fields: [
+      { name: 'apiKeyId',     label: 'API key ID',     placeholder: 'hf_key_…', type: 'text' },
+      { name: 'apiKeySecret', label: 'API key secret', placeholder: '••••••••', type: 'password' },
+    ],
+  },
+  {
     key: 'hr_system',
     label: 'HR System',
     icon: GustoIcon,
@@ -373,29 +384,34 @@ function PlatformCard({ feature }) {
   const Icon = feature.icon;
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px',
-      background: 'rgba(91,138,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
-      border: '1px solid rgba(91,138,255,0.12)',
-      borderRadius: 12,
+      // Same construction as IntCard: vertical, no backdrop-filter (this is a
+      // repeated grid card), status carried by a corner mark and the outline.
+      background: 'rgba(74,222,128,0.045)',
+      border: '1px solid rgba(74,222,128,0.28)',
+      borderRadius: 12, overflow: 'hidden',
+      display: 'flex', flexDirection: 'column',
     }}>
-      <div style={{
-        width: 38, height: 38, borderRadius: 10, background: 'rgba(91,138,255,0.12)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        color: '#5B8AFF',
-      }}>
-        <Icon />
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '15px 16px 14px', height: '100%', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 11 }}>
+          <div style={{
+            width: 38, height: 38, borderRadius: 10,
+            background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.15)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            color: '#4ade80',
+          }}>
+            <Icon />
+          </div>
+          <span title="Built into the platform — nothing to connect"
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'rgba(74,222,128,0.13)', border: '1px solid rgba(74,222,128,0.3)', flexShrink: 0 }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+        </div>
+
+        <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 5 }}>{feature.label}</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, flex: 1 }}>{feature.desc}</div>
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{feature.label}</div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.4 }}>{feature.desc}</div>
-      </div>
-      <span style={{
-        display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px',
-        borderRadius: 20, background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)',
-        fontSize: 11, fontWeight: 700, color: '#4ade80', flexShrink: 0,
-      }}>
-        <CheckIcon /> Included
-      </span>
     </div>
   );
 }
@@ -432,51 +448,64 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
   const borderColor = isConnected
     ? 'rgba(74,222,128,0.18)'
     : isRequired
-    ? 'rgba(91,138,255,0.22)'
+    ? 'rgba(91,138,255,0.45)'
     : isOpen
     ? 'rgba(255,255,255,0.12)'
     : 'rgba(255,255,255,0.07)';
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.045)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+      // No backdrop-filter here on purpose. This card is repeated once per
+      // integration, so a blur on it costs one GPU compositing layer per card —
+      // the multiplication that made grids strobe. Opaque tint instead; over
+      // the dark background it looks the same.
+      background: isRequired ? 'rgba(91,138,255,0.05)' : 'rgba(255,255,255,0.035)',
       border: `1px solid ${borderColor}`,
       borderRadius: 12, overflow: 'hidden', transition: 'border-color 0.15s',
+      display: 'flex', flexDirection: 'column',
     }}>
-      {/* Main row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px' }}>
-        {/* Icon */}
-        <div style={{
-          width: 38, height: 38, borderRadius: 10,
-          background: isConnected ? 'rgba(74,222,128,0.08)' : 'rgba(255,255,255,0.05)',
-          border: `1px solid ${isConnected ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.08)'}`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          color: 'rgba(255,255,255,0.7)',
-        }}>
-          <Icon />
+      {/* Card body — icon and status on top, name, then what it is actually
+          FOR. The old layout put the purpose text in a middle column that got
+          squeezed to nothing, so the one line explaining why you'd connect a
+          thing was the first casualty. Here it always has the full width. */}
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '15px 16px 14px', height: '100%', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 11 }}>
+          <div style={{
+            width: 38, height: 38, borderRadius: 10,
+            background: isConnected ? 'rgba(74,222,128,0.08)' : 'rgba(255,255,255,0.05)',
+            border: `1px solid ${isConnected ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.08)'}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            color: 'rgba(255,255,255,0.7)',
+          }}>
+            <Icon />
+          </div>
+          {isConnected ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', color: '#4ade80', border: '1px solid rgba(74,222,128,0.25)', background: 'rgba(74,222,128,0.08)', padding: '3px 8px', borderRadius: 20, flexShrink: 0 }}>
+              <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#4ade80' }} />
+              Connected
+            </span>
+          ) : isRequired ? (
+            <span title="An installed agent needs this connected before it can run"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: 'rgba(91,138,255,0.13)', border: '1px solid rgba(91,138,255,0.3)', flexShrink: 0 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5B8AFF" strokeWidth="2.6" strokeLinecap="round">
+                <line x1="12" y1="7" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </span>
+          ) : null}
         </div>
 
-        {/* Text */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{int.label}</span>
-            {isRequired && !isConnected && (
-              <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: 'rgba(91,138,255,0.12)', color: '#5B8AFF', letterSpacing: '0.05em', border: '1px solid rgba(91,138,255,0.2)' }}>NEEDED</span>
-            )}
-          </div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.4 }}>
-            {isConnected && int.sublabel ? int.sublabel : int.desc}
-          </div>
+        <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 5 }}>{int.label}</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, marginBottom: 13, flex: 1 }}>
+          {int.desc}
+          {isConnected && int.sublabel && (
+            <span style={{ display: 'block', marginTop: 5, color: 'rgba(255,255,255,0.28)' }}>{int.sublabel}</span>
+          )}
         </div>
 
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
           {isConnected ? (
             <>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: '#4ade80' }}>
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#4ade80' }} />
-                Connected
-              </span>
               <button
                 onClick={() => hasOAuth ? handleOAuth() : setOpenKey(isOpen ? null : int.key)}
                 style={{ fontSize: 11, padding: '5px 13px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.1)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}
@@ -656,6 +685,9 @@ export default function ConnectionsPage() {
   const connectedList = INTEGRATIONS.filter(i => isIntConnected(i));
   const requiredList  = INTEGRATIONS.filter(i => isIntRequired(i) && !isIntConnected(i));
   const availableList = INTEGRATIONS.filter(i => !isIntConnected(i) && !isIntRequired(i));
+  // Needed first, then connected, then everything else — the ordering that the
+  // three separate section headings used to convey.
+  const allIntegrations = [...requiredList, ...connectedList, ...availableList];
 
   const cardProps = {
     openKey, connected, disconnecting,
@@ -689,7 +721,7 @@ export default function ConnectionsPage() {
             <div style={{ width: 20, height: 20, border: '2px solid rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.5)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
           </div>
         ) : (
-          <div style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 24 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
             {/* Setup mode banner */}
             {isSetupMode && requiredList.length > 0 && (
@@ -707,53 +739,30 @@ export default function ConnectionsPage() {
               </div>
             )}
 
-            {/* Needed by agents */}
-            {requiredList.length > 0 && (
-              <div>
-                <SectionLabel>Needed by your agents</SectionLabel>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {requiredList.map(int => <IntCard key={int.key} int={int} isRequired {...cardProps} />)}
-                </div>
+            {/* One grid for everything. The old layout split these across three
+                headed sections, which meant a page of mostly-empty rows and a
+                lot of vertical scrolling. Priority is carried by sort order and
+                by the card's own outline instead: needed first, then connected,
+                then the rest. */}
+            {allIntegrations.length > 0 ? (
+              <div style={GRID}>
+                {/* Platform features share the grid rather than sitting under
+                    their own heading — from the user's side they're just more
+                    things that are already working, and a separate section for
+                    two cards cost a heading and a row of dead space. */}
+                {PLATFORM_FEATURES.map(f => <PlatformCard key={f.key} feature={f} />)}
+                {allIntegrations.map(int => (
+                  <IntCard key={int.key} int={int} isRequired={isIntRequired(int) && !isIntConnected(int)} {...cardProps} />
+                ))}
               </div>
-            )}
-
-            {/* Connected */}
-            {connectedList.length > 0 && (
-              <div>
-                <SectionLabel>Connected</SectionLabel>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {connectedList.map(int => <IntCard key={int.key} int={int} {...cardProps} />)}
-                </div>
-              </div>
-            )}
-
-            {/* Empty state */}
-            {connectedList.length === 0 && requiredList.length === 0 && (
-              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            ) : (
+              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Start connecting your tools</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>
                   Gmail, Slack, HubSpot, and more — connect once and your agents handle the rest.
                 </div>
               </div>
             )}
-
-            {/* Available to connect */}
-            {availableList.length > 0 && (
-              <div>
-                <SectionLabel>Available to connect</SectionLabel>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {availableList.map(int => <IntCard key={int.key} int={int} {...cardProps} />)}
-                </div>
-              </div>
-            )}
-
-            {/* Platform features */}
-            <div>
-              <SectionLabel>Included in platform</SectionLabel>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                {PLATFORM_FEATURES.map(f => <PlatformCard key={f.key} feature={f} />)}
-              </div>
-            </div>
 
           </div>
         )}

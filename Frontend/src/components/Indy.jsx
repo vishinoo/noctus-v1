@@ -78,6 +78,58 @@ function useThinkingProgress(loading) {
   return { step, elapsed };
 }
 
+// A receipt for something Indy actually DID, as opposed to something it said.
+// Actions used to report only through a toast, which vanishes in a few seconds
+// and leaves no trace in the thread — so scrolling back up gave you a
+// conversation with no record of what it changed. This stays in the transcript
+// and is deliberately shaped nothing like a chat bubble.
+const RECEIPT_KINDS = {
+  spark_installed: { icon: '⚡', color: '#a78bfa', label: 'Spark installed' },
+  spark_created:   { icon: '✦',  color: '#a78bfa', label: 'Custom Spark deployed' },
+  agent_created:   { icon: '🤖', color: '#5B8AFF', label: 'Agent created' },
+  agent_run:       { icon: '▶',  color: '#4ade80', label: 'Agent run' },
+  goal_created:    { icon: '🎯', color: '#fbbf24', label: 'Goal created' },
+  node_updated:    { icon: '✎',  color: '#5B8AFF', label: 'Node updated' },
+  navigated:       { icon: '→',  color: '#8a8a8a', label: 'Opened' },
+  failed:          { icon: '!',  color: '#f06060', label: "Couldn't do that" },
+};
+
+function ActionReceipt({ msg, onGo }) {
+  const k = RECEIPT_KINDS[msg.kind] || RECEIPT_KINDS.navigated;
+  return (
+    <div style={{ marginBottom: 10, marginLeft: 31 }}>
+      <div style={{
+        border: `1px solid ${k.color}38`, background: `${k.color}0D`,
+        borderRadius: 11, padding: '10px 12px',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: msg.detail || msg.items?.length ? 6 : 0 }}>
+          <span style={{ fontSize: 11, lineHeight: 1, color: k.color }}>{k.icon}</span>
+          <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: k.color }}>
+            {msg.label || k.label}
+          </span>
+        </div>
+        {msg.detail && (
+          <div style={{ fontSize: 11.5, color: '#ccc', lineHeight: 1.5 }}>{msg.detail}</div>
+        )}
+        {msg.items?.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 7 }}>
+            {msg.items.map((it, i) => (
+              <span key={i} style={{ fontSize: 10, padding: '2.5px 7px', borderRadius: 5, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: '#aaa' }}>{it}</span>
+            ))}
+          </div>
+        )}
+        {msg.to && (
+          <button onClick={() => onGo(msg.to)}
+            style={{ marginTop: 8, fontSize: 10.5, fontWeight: 700, padding: '5px 10px', borderRadius: 7, cursor: 'pointer',
+              border: `1px solid ${k.color}44`, background: `${k.color}14`, color: k.color, fontFamily: 'inherit' }}>
+            {msg.toLabel || 'Take a look'} →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MessageBubble({ msg, onUpgrade }) {
   const isUser = msg.role === 'user';
   const isLimit = msg.rateLimited;
@@ -297,9 +349,21 @@ function ActionChip({ action, onExecute }) {
   );
 }
 
+export const INDY_PANEL_WIDTH = 400;
+
+const iconBtn = {
+  background: 'none', border: 'none', padding: 3, cursor: 'pointer', lineHeight: 0,
+  color: 'rgba(255,255,255,0.4)', transition: 'color 0.15s',
+};
+
 export default function Indy() {
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
+  // open + transcript live in the store: AppShell sizes the page around the
+  // docked panel, and the conversation has to survive route changes.
+  const open        = useStore(s => s.indyOpen);
+  const setOpen     = useStore(s => s.setIndyOpen);
+  const messages    = useStore(s => s.indyMessages);
+  const setMessages = useStore(s => s.setIndyMessages);
+  const clearMessages = useStore(s => s.clearIndyMessages);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [pendingActions, setPendingActions] = useState([]);
@@ -310,6 +374,8 @@ export default function Indy() {
   const navigate = useNavigate();
   const { step: thinkStep, elapsed: thinkElapsed } = useThinkingProgress(loading);
   const nodeEditorCtx = useStore(s => s.nodeEditorCtx);
+  const indySeed      = useStore(s => s.indySeed);
+  const setIndySeed   = useStore(s => s.setIndySeed);
 
   useAutoScroll(scrollRef, [messages, loading]);
 
@@ -358,34 +424,55 @@ export default function Indy() {
     }
   }, [messages, input, nodeEditorCtx, loading]);
 
+  // Prompts handed over from elsewhere in the app (the dashboard composer).
+  // Cleared before sending so a re-render can't fire the same prompt twice.
+  useEffect(() => {
+    if (!indySeed) return;
+    setIndySeed(null);
+    setOpen(true);
+    sendMessage(indySeed);
+  }, [indySeed, sendMessage, setIndySeed]);
+
+  // Every action drops a receipt into the thread. A toast alone disappears,
+  // so the transcript ended up showing Indy agreeing to do things with no
+  // record that any of them happened.
+  const receipt = (kind, detail, extra = {}) =>
+    setMessages(prev => [...prev, { role: 'receipt', kind, detail, ...extra }]);
+
   async function executeAction(action) {
     setPendingActions([]);
     switch (action.type) {
       case 'navigate':
+        receipt('navigated', `Took you to ${action.to?.replace(/^\//, '') || 'that page'}.`);
         navigate(action.to); setOpen(false); break;
       case 'create_goal':
         try {
           await api.post('/goals', { objective: action.objective });
+          receipt('goal_created', action.objective, { to: '/goals', toLabel: 'Open goals' });
           toast.success('Goal created!'); navigate('/goals'); setOpen(false);
-        } catch { toast.error('Failed to create goal'); }
+        } catch { receipt('failed', "Couldn't create that goal."); toast.error('Failed to create goal'); }
         break;
       case 'install_spark':
         try {
           const { data } = await api.post(`/agents/install-spark/${action.sparkId}`);
           const n = data.newInstalls || 0;
+          receipt('spark_installed',
+            n > 0 ? `Added ${n} worker${n === 1 ? '' : 's'} to your team from this Spark.`
+                  : 'Every worker in this Spark was already on your team — nothing to add.',
+            { items: data.installedTitles || [], to: '/my-agents', toLabel: 'See your team' });
           toast.success(n > 0 ? `${n} workers added` : 'Already in your team');
           if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate('/my-agents'); setOpen(false);
-        } catch { toast.error('Failed to activate workers'); }
+        } catch { receipt('failed', "Couldn't activate those workers."); toast.error('Failed to activate workers'); }
         break;
       case 'run_agent':
         try {
           const { data } = await api.post(`/agents/my/${action.instanceId}/run`);
-          if (data.success) toast.success('Agent triggered');
-          else toast.error(data.error || 'Run failed');
-          if (data.requiresPayment) navigate('/billing');
-        } catch { toast.error('Failed to run agent'); }
+          if (data.success) { receipt('agent_run', 'Triggered a run. Results land in the agent\'s activity log.', { to: `/my-agents/${action.instanceId}`, toLabel: 'View the run' }); toast.success('Agent triggered'); }
+          else { receipt('failed', data.error || 'The run did not complete.'); toast.error(data.error || 'Run failed'); }
+          if (data.requiresPayment) navigate('/settings');
+        } catch { receipt('failed', "Couldn't start that run."); toast.error('Failed to run agent'); }
         break;
       case 'create_spark':
         try {
@@ -397,11 +484,15 @@ export default function Indy() {
             agentIds: action.agentIds,
           });
           const n = data.newInstalls || 0;
+          receipt('spark_created',
+            n > 0 ? `Built "${action.title}" and put ${n} worker${n === 1 ? '' : 's'} on your team.`
+                  : `Built "${action.title}" — those workers were already on your team.`,
+            { items: data.installedTitles || [], to: '/my-agents', toLabel: 'See your team' });
           toast.success(n > 0 ? `${n} workers deployed to your team` : 'Workers already in your team');
           if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate('/my-agents'); setOpen(false);
-        } catch (err) { toast.error(err.response?.data?.error || 'Failed to deploy workers'); }
+        } catch (err) { receipt('failed', err.response?.data?.error || "Couldn't deploy those workers."); toast.error(err.response?.data?.error || 'Failed to deploy workers'); }
         finally { setDeploying(false); }
         break;
       case 'edit_node': {
@@ -418,6 +509,7 @@ export default function Indy() {
             config: { ...n.config, ...(action.config || {}) },
           }),
         }));
+        receipt('node_updated', `Changed "${action.label || action.nodeId}" in the workflow. Nothing is saved until you hit Save in the editor.`);
         toast.success('Node updated — hit Save when you\'re happy with it');
         break;
       }
@@ -425,10 +517,14 @@ export default function Indy() {
         try {
           setDeploying(true);
           const { data } = await api.post('/agents/quick-create', { prompt: action.prompt });
+          receipt('agent_created',
+            `Built "${data.agentDef?.title || 'Custom Agent'}" from your description — ${data.agentDef?.workflow?.nodes?.length || 0} steps wired up and ready to edit.`,
+            { to: `/my-agents/${data.instance.instanceId}`, toLabel: 'Open it' });
           toast.success(`Agent "${data.agentDef?.title || 'Custom Agent'}" created!`);
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
           navigate(`/my-agents/${data.instance.instanceId}`); setOpen(false);
         } catch (err) {
+          receipt('failed', err.response?.data?.error || "Couldn't build that agent.");
           toast.error(err.response?.data?.error || 'Failed to create agent');
         }
         finally { setDeploying(false); }
@@ -438,11 +534,14 @@ export default function Indy() {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Launcher — hidden while the panel is docked, which carries its own
+          close control. Sits above the toast stack (bottom-right, offset 24)
+          so an error toast can't bury it. */}
+      {!open && (
       <button
-        onClick={() => setOpen(v => !v)}
+        onClick={() => setOpen(true)}
         style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 1000,
+          position: 'fixed', bottom: 96, right: 24, zIndex: 1000,
           width: 48, height: 48, borderRadius: '50%',
           background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
           border: 'none', cursor: 'pointer', color: '#fff',
@@ -455,11 +554,8 @@ export default function Indy() {
         onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(91,138,255,0.45)'; }}
         title="Ask Indy"
       >
-        {open
-          ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          : <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block', borderRadius: '50%' }} />
-        }
-        {pulse && !open && (
+        <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block', borderRadius: '50%' }} />
+        {pulse && (
           <span style={{
             position: 'absolute', top: -2, right: -2,
             width: 10, height: 10, borderRadius: '50%',
@@ -468,33 +564,22 @@ export default function Indy() {
           }} />
         )}
       </button>
-
-      {/* Click-outside backdrop */}
-      {open && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 998 }}
-          onClick={() => setOpen(false)}
-        />
       )}
 
-      {/* Chat panel */}
+      {/* Docked rail. A flex sibling of the page content in AppShell rather
+          than an overlay, so opening Indy narrows the page instead of
+          covering it — you can read what you're asking about while you ask. */}
       {open && (
         <div style={{
-          position: 'fixed', bottom: 84, right: 24, zIndex: 999,
-          width: 380,
-          height: 'min(620px, calc(100vh - 110px))',
-          // GT.glass alone (the same faint tint every page card uses) reads
-          // as flat here — those cards sit over NightSky's colored clouds,
-          // this panel floats over whatever's on screen behind it, so it
-          // needs a touch more of its own tint to actually look like glass.
-          background: 'linear-gradient(165deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035))',
-          backdropFilter: 'blur(24px) saturate(150%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(150%)',
-          border: `1px solid ${GT.glassLine}`,
-          borderRadius: 18,
-          display: 'flex', flexDirection: 'column',
-          boxShadow: GT.glintLg,
-          animation: 'indySlideIn 0.28s cubic-bezier(0.16,1,0.3,1)',
+          width: INDY_PANEL_WIDTH, flexShrink: 0, height: '100%',
+          // Opaque, not glass: this rail is tall and permanent, and a
+          // full-height backdrop-filter is exactly the compositing cost
+          // theme.jsx warns about.
+          background: 'linear-gradient(180deg, #14151c, #0a0a0e)',
+          borderLeft: `1px solid ${GT.glassLine}`,
+          display: 'flex', flexDirection: 'column', position: 'relative',
+          boxShadow: '-14px 0 40px rgba(0,0,0,0.45)',
+          animation: 'indySlideIn 0.24s cubic-bezier(0.16,1,0.3,1)',
         }}>
 
           {/* Subtle gradient top accent */}
@@ -530,6 +615,24 @@ export default function Indy() {
                 boxShadow: '0 0 6px rgba(74,222,128,0.6)',
               }} />
               <span style={{ fontSize: 10, color: 'rgba(74,222,128,0.8)', fontWeight: 500 }}>Online</span>
+              {messages.length > 0 && (
+                <button onClick={clearMessages} title="Clear conversation"
+                  style={iconBtn}
+                  onMouseOver={e => e.currentTarget.style.color = '#fff'}
+                  onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                  </svg>
+                </button>
+              )}
+              <button onClick={() => setOpen(false)} title="Close"
+                style={iconBtn}
+                onMouseOver={e => e.currentTarget.style.color = '#fff'}
+                onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -563,7 +666,9 @@ export default function Indy() {
                 </div>
               </div>
             )}
-            {messages.map((msg, i) => <MessageBubble key={i} msg={msg} onUpgrade={() => { navigate('/billing'); setOpen(false); }} />)}
+            {messages.map((msg, i) => msg.role === 'receipt'
+              ? <ActionReceipt key={i} msg={msg} onGo={to => { navigate(to); setOpen(false); }} />
+              : <MessageBubble key={i} msg={msg} onUpgrade={() => { navigate('/settings'); setOpen(false); }} />)}
             {loading && <ThinkingBubble step={thinkStep} elapsed={thinkElapsed} />}
             {pendingActions.length > 0 && (
               <div style={{ padding: '4px 0 6px' }}>
@@ -634,7 +739,7 @@ export default function Indy() {
 
       <style>{`
         @keyframes indyPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.35)} }
-        @keyframes indySlideIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes indySlideIn { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} }
         @keyframes indySpin { to{transform:rotate(360deg)} }
         @keyframes indyStepPulse { 0%,100%{opacity:0.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.15)} }
         [data-indy-scroll]::-webkit-scrollbar { width: 3px }

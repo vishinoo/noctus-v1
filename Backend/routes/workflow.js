@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
-import { getAgentInstance, getExecutionLogs, getRecentActivity, getSubscription, getUser } from '../data/store.js';
+import { getAgentInstance, getExecutionLogs, getRecentActivity, getActiveRuns, getSubscription, getUser } from '../data/store.js';
 import { logUsage } from '../data/usage.js';
 import { getAllCredentials } from '../data/credentials.js';
 import { getCompany } from '../data/company.js';
@@ -42,6 +42,21 @@ workflowRoutes.get('/activity', verifyToken, async (req, res) => {
     res.json({ logs });
   } catch (err) {
 console.error('[workflow] error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ---- ACTIVE RUNS ----
+// Durable in-flight runs, so the dashboard's Active Work band survives a
+// refresh (and shows runs started from another tab or by a cron/webhook
+// trigger, which the old client-side runningAgents map never could).
+
+workflowRoutes.get('/active', verifyToken, async (req, res) => {
+  try {
+    const runs = await getActiveRuns(req.user.uid);
+    res.json({ runs });
+  } catch (err) {
+    console.error('[workflow] error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -349,7 +364,7 @@ workflowRoutes.post('/sheet-columns', verifyToken, async (req, res) => {
 // and action nodes this doesn't just rename the node, it reinterprets the
 // new title as an instruction and can change what the step actually does
 // (an action node can switch to a different action type entirely).
-const RETYPE_ACTION_TYPES = ['email', 'sms', 'slack', 'crm', 'calendar', 'sheets', 'memory_write', 'memory_read', 'wait', 'escalate', 'create_invoice', 'send_report', 'tag_contact', 'web_search', 'web_fetch', 'social_post'];
+const RETYPE_ACTION_TYPES = ['email', 'sms', 'slack', 'crm', 'calendar', 'sheets', 'memory_write', 'memory_read', 'wait', 'escalate', 'create_invoice', 'send_report', 'tag_contact', 'web_search', 'web_fetch', 'social_post', 'approval', 'generate_media'];
 
 workflowRoutes.post('/retype-node', verifyToken, async (req, res) => {
   const { nodeType, actionType, label, agentTitle } = req.body;

@@ -155,7 +155,9 @@ export default function SparkDetailPage() {
     markRunning(agent.instanceId, { title: agent.title, category: agent.category, gradient: th.g });
     try {
       const { data } = await api.post(`/agents/my/${agent.instanceId}/run`);
-      if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
+      if (data.awaitingApproval) toast(`${agent.title} paused — waiting for your approval`, { icon: '\u{1F590}' });
+      else if (data.rejected) toast(`${agent.title} stopped — approval rejected`, { icon: '\u{2298}' });
+      else if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
       else toast.error(data.error || 'Execution failed');
       if (data.requiresPayment) navigate('/billing');
       loadData();
@@ -311,7 +313,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
           { label: 'Last Activity', value: lastRun ? formatRelative(lastRun) : 'No runs yet',
             icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> },
         ].map(stat => (
-          <div key={stat.label} style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '12px 14px' }}>
+          <div key={stat.label} style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, color: GT.sub }}>
               {stat.icon}
               <span style={{ fontSize: 9, fontWeight: 600, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</span>
@@ -323,7 +325,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
 
       {/* KPI bar chart */}
       {agents.length > 0 && (
-        <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
+        <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: GT.sub, marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 6 }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
@@ -415,7 +417,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <div style={{
-            background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 16,
+            background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, borderRadius: 16,
             padding: '28px 28px 24px', width: 340, maxWidth: '90vw',
             boxShadow: '0 24px 64px rgba(0,0,0,0.8)',
           }}>
@@ -540,7 +542,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
 function AgentFlowGraph({ agents }) {
   const visible = agents.slice(0, 6);
   return (
-    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: '20px 24px', overflowX: 'auto' }}>
+    <div style={{ background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: '20px 24px', overflowX: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, minWidth: 'max-content' }}>
         {visible.map((agent, i) => {
           const th = CAT_THEME[agent.category] || DEFAULT_THEME;
