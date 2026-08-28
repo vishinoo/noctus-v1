@@ -1,43 +1,37 @@
+/**
+ * My Agents — the workers you hire, name and talk to.
+ *
+ * Agents only. The installed workflows they call live on Tools now; the two
+ * lists were competing for one page and the workers always lost.
+ *
+ * Bento to match Home: cardSolid tiles, radius 18, uppercase letterspaced
+ * heads. Cards are deliberately large — an agent is someone you manage, not a
+ * row in a list.
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
-import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
-import { useStore } from '../lib/store.js';
-import AgentCard, { formatRelative } from '../components/AgentCard.jsx';
-import { titleFromSparkId } from '../lib/sparkDisplay.js';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
+import AgentGlyph from '../lib/agentGlyph.jsx';
 
-function getSparkDisplayInfo(sId, members, sparkMap) {
-  if (sparkMap[sId]) return { title: sparkMap[sId].title, category: sparkMap[sId].category };
-  const firstWithMeta = members.find(a => a.bindings?._sparkTitle);
-  if (firstWithMeta) return {
-    title: firstWithMeta.bindings._sparkTitle,
-    category: firstWithMeta.bindings._sparkCategory || 'Custom',
-  };
-  return { title: titleFromSparkId(sId), category: 'Custom' };
-}
+const T = GT;
 
 export default function MyAgentsPage() {
-  const [agents,        setAgents]        = useState([]);
-  const [sparks,        setSparks]        = useState([]);
-  const [loading,       setLoading]       = useState(true);
-  const [toggling,      setToggling]      = useState(null);
-  const [removing,      setRemoving]      = useState(null);
-  const [openMenu,      setOpenMenu]      = useState(null);
-  const [deletingSpark, setDeletingSpark] = useState(null);
+  const [agents, setAgents]   = useState([]);
+  const [roles, setRoles]     = useState([]);
+  const [tools, setTools]     = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy]       = useState(false);
+  const [brief, setBrief]     = useState('');
+  const [openMenu, setOpenMenu] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const menuRef = useRef(null);
-  const { runningAgents, markRunning, markDone } = useStore();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    load();
-    const handler = () => load();
-    window.addEventListener('noctus:agents-changed', handler);
-    return () => window.removeEventListener('noctus:agents-changed', handler);
-  }, []);
-
-  // Close menu when clicking outside
+  // Same dismiss behaviour as the Tools page menu — click anywhere else and
+  // it closes, rather than leaving a stray popover open behind you.
   useEffect(() => {
     if (!openMenu) return;
     function onClickOutside(e) {
@@ -47,332 +41,276 @@ export default function MyAgentsPage() {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, [openMenu]);
 
+  async function remove(agent) {
+    setRemoving(agent.workerId);
+    setOpenMenu(null);
+    try {
+      await api.delete(`/workers/${agent.workerId}`);
+      setAgents(list => list.filter(a => a.workerId !== agent.workerId));
+      toast.success(`${agent.name} removed from the team`);
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Could not remove that agent');
+      setRemoving(null);
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
   async function load() {
     try {
-      const [agentRes, sparkRes] = await Promise.allSettled([
-        api.get('/agents/my'),
-        api.get('/agents/sparks'),
+      const [w, a] = await Promise.all([
+        api.get('/workers'),
+        api.get('/agents/my').catch(() => ({ data: { agents: [] } })),
       ]);
-      if (agentRes.status === 'fulfilled') setAgents(agentRes.value.data.agents || []);
-      if (sparkRes.status === 'fulfilled') setSparks(sparkRes.value.data.sparks || []);
-    } catch {}
-    finally { setLoading(false); }
+      setAgents(w.data.workers || []);
+      // /workers carries the bare role list; /starters carries the same roles
+      // with their default name, blurb and accent — which is what the picker
+      // renders, so read them from there.
+      const st = await api.get('/workers/starters').catch(() => null);
+      setRoles(st?.data.starters || w.data.roles || []);
+      setTools(a.data.agents || (Array.isArray(a.data) ? a.data : []));
+    } catch {
+      toast.error('Could not load your agents');
+    } finally { setLoading(false); }
   }
 
-  async function handleToggle(e, agent) {
-    e.stopPropagation();
-    setToggling(agent.instanceId);
+  async function hire(role) {
+    setBusy(true);
     try {
-      const r = await api.patch(`/agents/my/${agent.instanceId}/toggle`);
-      setAgents(prev => prev.map(a => a.instanceId === agent.instanceId ? { ...a, status: r.data.agent.status } : a));
-    } catch (err) {
-      const msg = err.response?.data?.error;
-      toast.error(msg || 'Toggle failed');
-      if (err.response?.data?.requiresPayment) navigate('/billing');
-    }
-    finally { setToggling(null); }
+      const { data } = await api.post('/workers', role.id ? { starterId: role.id } : { role: role.role });
+      toast.success(`${data.worker.name} hired`);
+      navigate(`/my-agents/${data.worker.workerId}`);
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Could not hire that agent');
+    } finally { setBusy(false); }
   }
 
-  async function handleRemove(e, agent) {
-    e.stopPropagation();
-    if (!window.confirm(`Uninstall "${agent.title}"? This cannot be undone.`)) return;
-    setRemoving(agent.instanceId);
+  // Free-text hire: describe the job, the server names the agent, picks its
+  // role and authorizes the tools that fit. Same endpoint Indy calls.
+  async function generate() {
+    const task = brief.trim();
+    if (!task || busy) return;
+    setBusy(true);
     try {
-      await api.delete(`/agents/my/${agent.instanceId}`);
-      setAgents(prev => prev.filter(a => a.instanceId !== agent.instanceId));
-      toast.success('Agent removed');
-    } catch { toast.error('Remove failed'); }
-    finally { setRemoving(null); }
+      const { data } = await api.post('/workers/generate', { task });
+      toast.success(`${data.worker.name} is on it`);
+      navigate(`/my-agents/${data.worker.workerId}`);
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Could not build that agent');
+    } finally { setBusy(false); }
   }
 
-  async function handleRun(e, agent) {
-    e.stopPropagation();
-    if (agent.status !== 'active') return toast.error('Activate the agent first');
-    const th = CAT_THEME[agent.category] || DEFAULT_THEME;
-    markRunning(agent.instanceId, { title: agent.title, category: agent.category, gradient: th.g });
-    try {
-      const { data } = await api.post(`/agents/my/${agent.instanceId}/run`);
-      // success is null (not false) when the run parked at an approval gate —
-      // check that first, or a paused run reads as a failed one.
-      if (data.awaitingApproval) toast(`${agent.title} paused — waiting for your approval`, { icon: '\u{1F590}' });
-      else if (data.rejected) toast(`${agent.title} stopped — approval rejected`, { icon: '\u{2298}' });
-      else if (data.success) toast.success(`${agent.title} done in ${data.duration}ms`);
-      else toast.error(data.error || 'Execution failed');
-      if (data.requiresPayment) navigate('/billing');
-      load();
-    } catch { toast.error('Run failed'); }
-    finally { markDone(agent.instanceId); }
-  }
-
-  async function handleDeleteSpark(sId) {
-    const members = sparkGroups[sId] || [];
-    setOpenMenu(null);
-    setDeletingSpark(sId);
-    try {
-      await Promise.all(members.map(a => api.delete(`/agents/my/${a.instanceId}`)));
-      setAgents(prev => prev.filter(a => a.bindings?._sparkId !== sId));
-      toast.success('Spark removed');
-    } catch { toast.error('Remove failed'); }
-    finally { setDeletingSpark(null); }
-  }
-
-  // Group agents by _sparkId
-  const sparkGroups = {};
-  const ungrouped   = [];
-  for (const agent of agents) {
-    const sId = agent.bindings?._sparkId;
-    if (sId) {
-      if (!sparkGroups[sId]) sparkGroups[sId] = [];
-      sparkGroups[sId].push(agent);
-    } else {
-      ungrouped.push(agent);
-    }
-  }
-
-  const sparkMap = Object.fromEntries(sparks.map(s => [s.id, s]));
-  const active   = agents.filter(a => a.status === 'active').length;
-  const groupIds = Object.keys(sparkGroups);
+  const toolCount = tools.length;
 
   return (
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
       <NightSky />
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div>
-          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>My Team</h1>
-          <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>
-            {loading ? '—' : `${active} active · ${agents.length} agents${groupIds.length > 0 ? ` · ${groupIds.length} spark${groupIds.length !== 1 ? 's' : ''}` : ''}`}
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: T.text }}>My Agents</h1>
+          <div style={{ fontSize: 11, color: T.sub, marginTop: 2 }}>
+            {loading ? '—' : `${agents.length} agent${agents.length === 1 ? '' : 's'} · ${toolCount} tool${toolCount === 1 ? '' : 's'} between them`}
           </div>
         </div>
-        <button onClick={() => navigate('/discover')}
-          style={{ background: '#fff', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s' }}
-          onMouseOver={e => e.currentTarget.style.background = '#e8e8e8'} onMouseOut={e => e.currentTarget.style.background = '#fff'}>
-          + Add More
+        <button onClick={() => setPicking(p => !p)}
+          style={{ background: 'var(--n-cta-bg)', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+          {picking ? 'Cancel' : '+ New agent'}
         </button>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 20, position: 'relative', zIndex: 1 }}>
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
-            <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ flex: 1, overflowY: 'auto', padding: 14, position: 'relative', zIndex: 1 }}>
+
+        {picking && (
+          <div style={{ background: T.cardSolid, border: `1px solid ${T.border}`, borderRadius: 18, padding: 18, marginBottom: 12 }}>
+            <Head label="Describe the job" />
+            <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+              <input
+                value={brief}
+                onChange={e => setBrief(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') generate(); }}
+                placeholder="e.g. chase down every abandoned cart and win the sale back"
+                style={{
+                  flex: 1, padding: '11px 14px', borderRadius: 10, fontSize: 12.5, fontFamily: 'inherit',
+                  background: 'var(--n-lift-2)', border: '1px solid var(--n-lift-10)', color: T.text, outline: 'none',
+                }}
+              />
+              <button onClick={generate} disabled={busy || !brief.trim()} style={{
+                padding: '11px 18px', borderRadius: 10, fontSize: 12.5, fontWeight: 600, fontFamily: 'inherit',
+                border: 'none', cursor: busy || !brief.trim() ? 'default' : 'pointer',
+                background: busy || !brief.trim() ? 'var(--n-lift-6)' : T.blue,
+                color: busy || !brief.trim() ? T.sub : 'var(--n-on-brand)',
+              }}>{busy ? 'Building…' : 'Build it'}</button>
+            </div>
+
+            <Head label="Or start from a role" />
+            {/* One scrollable row, not a wrapping grid. Eight roles wrapped
+                onto two rows pushed the whole picker down the page and made
+                the panel feel like a form; a single track keeps it a shelf you
+                skim. */}
+            <div className="role-rail" style={{ display: 'flex', gap: 9, overflowX: 'auto', paddingBottom: 4, scrollSnapType: 'x proximity' }}>
+              {roles.map(r => (
+                <button key={r.role} disabled={busy} onClick={() => hire(r)} style={{
+                  flex: '0 0 auto', width: 218, scrollSnapAlign: 'start',
+                  textAlign: 'left', padding: '13px 14px', borderRadius: 13,
+                  cursor: busy ? 'wait' : 'pointer', fontFamily: 'inherit',
+                  border: `1px solid ${r.accent}2e`, background: `${r.accent}0a`, color: T.text,
+                  transition: 'border-color 0.15s, transform 0.15s',
+                }}
+                  onMouseOver={e => { e.currentTarget.style.borderColor = `${r.accent}70`; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+                  onMouseOut={e => { e.currentTarget.style.borderColor = `${r.accent}2e`; e.currentTarget.style.transform = 'none'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
+                    <div style={{
+                      width: 34, height: 34, borderRadius: 11, flexShrink: 0,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: `${r.accent}14`, border: `1px solid ${r.accent}38`,
+                    }}>
+                      <AgentGlyph id={r.id || r.role} accent={r.accent} size={24} title={r.role} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.role}</div>
+                      <div style={{ fontSize: 9.5, color: r.accent, fontWeight: 600 }}>{r.name}</div>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 10.5, color: T.sub, lineHeight: 1.45 }}>{r.blurb || r.objective}</div>
+                </button>
+              ))}
+            </div>
           </div>
-        ) : agents.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 0', textAlign: 'center', gap: 16 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 16, border: '1px solid #1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: GT.sub }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
+        )}
+
+        {loading ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200 }}>
+            <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+          </div>
+        ) : !agents.length && !picking ? (
+          <div style={{ background: T.cardSolid, border: `1px solid ${T.border}`, borderRadius: 18, padding: '56px 24px', textAlign: 'center' }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>No agents yet</div>
+            <div style={{ fontSize: 12, color: T.sub, marginTop: 6, lineHeight: 1.6, maxWidth: 420, margin: '6px auto 0' }}>
+              An agent is a worker you hire, name and talk to. It reads your business context
+              and calls whichever of your {toolCount} tool{toolCount === 1 ? '' : 's'} the job needs.
             </div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>No team yet</div>
-              <div style={{ fontSize: 12, color: GT.sub, marginTop: 4 }}>Add sparks or individual agents from the marketplace</div>
-            </div>
-            <button onClick={() => navigate('/discover')}
-              style={{ background: '#fff', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Browse Marketplace
-            </button>
+            <button onClick={() => setPicking(true)} style={{
+              marginTop: 18, background: 'var(--n-cta-bg)', color: 'var(--n-card2)', border: 'none',
+              borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+            }}>Hire your first agent</button>
           </div>
         ) : (
-          <>
-            {/* Spark groups */}
-            {groupIds.map((sId, gi) => {
-              const meta        = sparkMap[sId];
-              const displayInfo = getSparkDisplayInfo(sId, sparkGroups[sId], sparkMap);
-              const th          = CAT_THEME[displayInfo.category] || CAT_THEME[meta?.category] || DEFAULT_THEME;
-              const members     = sparkGroups[sId];
-              const activeN     = members.filter(a => a.status === 'active').length;
-              const isDeleting  = deletingSpark === sId;
-              // Build virtual spark for navigation
-              const virtualSpark = meta || {
-                id: sId,
-                title: displayInfo.title,
-                category: displayInfo.category,
-                description: '',
-                agentIds: members.map(a => a.agentId),
-              };
-              return (
-                <div key={sId} style={{ opacity: isDeleting ? 0.4 : 0, animation: `cardIn 0.22s ease ${gi * 0.04}s forwards`, transition: 'opacity 0.3s', pointerEvents: isDeleting ? 'none' : 'auto' }}>
-                  {/* Spark group header */}
-                  {(() => {
-                    const totalRuns = members.reduce((s, a) => s + (a.kpiData?.executions || 0), 0);
-                    const lastRun   = members.reduce((best, a) => {
-                      if (!a.lastRunAt) return best;
-                      return !best || new Date(a.lastRunAt) > new Date(best) ? a.lastRunAt : best;
-                    }, null);
-                    return (
-                      <div
-                        onClick={() => navigate(`/my-agents/spark/${sId}`, { state: { spark: virtualSpark } })}
-                        style={{
-                          padding: '12px 14px', borderRadius: '12px 12px 0 0',
-                          background: `linear-gradient(${th.g})`,
-                          position: 'relative', overflow: 'visible',
-                          cursor: 'pointer',
-                        }}>
-                        <svg style={{ position: 'absolute', right: -8, top: -8, opacity: 0.06, pointerEvents: 'none' }}
-                          width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="0.6">
-                          <path d={th.p} />
-                        </svg>
-
-                        {/* Row 1: icon + title + 3-dot menu */}
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                          <div style={{
-                            width: 34, height: 34, borderRadius: 10, flexShrink: 0,
-                            background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
-                            border: '1px solid var(--n-lift-10)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: 'var(--n-on-brand)',
-                          }}>
-                            <AgentSvgIcon agentId={sId} category={displayInfo.category} size={16} />
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-brand)', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-                              {displayInfo.title}
-                            </div>
-                            {meta?.outcome && (
-                              <div style={{ fontSize: 10, color: 'var(--n-on-brand-70)', marginTop: 3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {meta.outcome.split('.')[0]}
-                              </div>
-                            )}
-                          </div>
-                          {/* 3-dot menu */}
-                          <div ref={openMenu === sId ? menuRef : null} style={{ position: 'relative', flexShrink: 0 }}>
-                            <button
-                              onClick={e => { e.stopPropagation(); setOpenMenu(openMenu === sId ? null : sId); }}
-                              style={{
-                                width: 26, height: 26, borderRadius: 7, border: 'none',
-                                background: 'rgba(0,0,0,0.25)', cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: 'var(--n-on-brand-70)', transition: 'background 0.15s, color 0.15s',
-                              }}
-                              onMouseOver={e => { e.currentTarget.style.background='rgba(0,0,0,0.45)'; e.currentTarget.style.color='#fff'; }}
-                              onMouseOut={e => { e.currentTarget.style.background='rgba(0,0,0,0.25)'; e.currentTarget.style.color='var(--n-on-brand-70)'; }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
-                                <circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/>
-                              </svg>
-                            </button>
-                            {openMenu === sId && (
-                              <div onClick={e => e.stopPropagation()} style={{
-                                position: 'absolute', top: 30, right: 0, zIndex: 100,
-                                background: 'var(--n-card2)', border: '1px solid #222', borderRadius: 10,
-                                padding: '4px', minWidth: 148,
-                                boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
-                              }}>
-                                <button
-                                  onClick={e => { e.stopPropagation(); handleDeleteSpark(sId); }}
-                                  style={{
-                                    width: '100%', padding: '7px 10px', borderRadius: 7, border: 'none',
-                                    background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
-                                    display: 'flex', alignItems: 'center', gap: 8,
-                                    color: '#ef4444', fontSize: 11.5, fontWeight: 500, textAlign: 'left',
-                                    transition: 'background 0.12s',
-                                  }}
-                                  onMouseOver={e => e.currentTarget.style.background='rgba(239,68,68,0.1)'}
-                                  onMouseOut={e => e.currentTarget.style.background='transparent'}
-                                >
-                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                                    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                  </svg>
-                                  Delete Spark
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Row 2: stats */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--n-lift-10)' }}>
-                          <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-70)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                            {totalRuns.toLocaleString()} run{totalRuns !== 1 ? 's' : ''}
-                          </span>
-                          {lastRun ? (
-                            <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
-                              Last active {formatRelative(lastRun)}
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)' }}>No runs yet</span>
-                          )}
-                          <span style={{ fontSize: 9.5, color: activeN === members.length ? '#6ee7a0' : 'var(--n-on-brand-70)', background: 'rgba(0,0,0,0.28)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
-                            {activeN}/{members.length} active
-                          </span>
-                          <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            {members.length} worker{members.length !== 1 ? 's' : ''}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Agent grid inside group */}
-                  <div style={{
-                    display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '1px',
-                    background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-6)',
-                    borderTop: 'none', borderRadius: '0 0 12px 12px', overflow: 'hidden',
-                  }}>
-                    {members.map(agent => (
-                      <AgentCard
-                        key={agent.instanceId}
-                        agent={agent}
-                        compact
-                        toggling={toggling === agent.instanceId}
-                        removing={removing === agent.instanceId}
-                        isRunning={!!runningAgents[agent.instanceId]}
-                        runMeta={runningAgents[agent.instanceId]}
-                        onToggle={e => handleToggle(e, agent)}
-                        onRemove={e => handleRemove(e, agent)}
-                        onRun={e => handleRun(e, agent)}
-                        onClick={() => navigate(`/my-agents/${agent.instanceId}`)}
-                        style={{ borderRadius: 0, border: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', boxShadow: 'none' }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Individual agents */}
-            {ungrouped.length > 0 && (
-              <div>
-                {groupIds.length > 0 && (
-                  <div style={{ fontSize: 11, fontWeight: 600, color: GT.sub, marginBottom: 10, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                    Individual Agents
-                  </div>
-                )}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10 }}>
-                  {ungrouped.map((agent, idx) => (
-                    <AgentCard
-                      key={agent.instanceId}
-                      agent={agent}
-                      toggling={toggling === agent.instanceId}
-                      removing={removing === agent.instanceId}
-                      isRunning={!!runningAgents[agent.instanceId]}
-                      runMeta={runningAgents[agent.instanceId]}
-                      onToggle={e => handleToggle(e, agent)}
-                      onRemove={e => handleRemove(e, agent)}
-                      onRun={e => handleRun(e, agent)}
-                      onClick={() => navigate(`/my-agents/${agent.instanceId}`)}
-                      style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min((groupIds.length + idx) * 0.025, 0.5)}s forwards` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: 12 }}>
+            {agents.map((a, i) => (
+              <AgentTile
+                key={a.workerId} agent={a} index={i}
+                onOpen={() => navigate(`/my-agents/${a.workerId}`)}
+                menuOpen={openMenu === a.workerId}
+                onMenu={() => setOpenMenu(m => (m === a.workerId ? null : a.workerId))}
+                onRemove={() => remove(a)}
+                removing={removing === a.workerId}
+                menuRef={openMenu === a.workerId ? menuRef : null}
+              />
+            ))}
+          </div>
         )}
       </div>
-
-      <style>{`
-        @keyframes spin       { to { transform: rotate(360deg) } }
-        @keyframes cardIn     { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
-        @keyframes barShimmer { 0%{transform:translateX(-120%)} 100%{transform:translateX(220%)} }
-        @keyframes runRipple  { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(2.8);opacity:0} }
-        @keyframes indeterminate { 0%{transform:translateX(-100%) scaleX(0.4)} 40%{transform:translateX(30%) scaleX(0.8)} 100%{transform:translateX(200%) scaleX(0.4)} }
-        @keyframes runningPulse  { 0%,100%{opacity:1} 50%{opacity:0.5} }
-      `}</style>
     </div>
   );
 }
 
+function Head({ label }) {
+  return (
+    <h2 style={{ margin: '0 0 10px', fontSize: 10.5, fontWeight: 700, color: T.sub, textTransform: 'uppercase', letterSpacing: '0.13em' }}>
+      {label}
+    </h2>
+  );
+}
+
+function AgentTile({ agent, index, onOpen, menuOpen, onMenu, onRemove, removing, menuRef }) {
+  const runs = Object.values(agent.affinity || {})
+    .reduce((n, byId) => n + Object.values(byId).reduce((m, c) => m + c, 0), 0);
+
+  return (
+    // Was a <button>; the manage menu is a button too and nesting them is
+    // invalid HTML (the inner one stops receiving clicks in some browsers).
+    // A div with role/tabIndex keeps it keyboard-reachable.
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}
+      style={{
+        textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', position: 'relative',
+        background: T.cardSolid, border: `1px solid ${agent.accent}30`, borderRadius: 18,
+        padding: 18, color: T.text, display: 'flex', flexDirection: 'column', gap: 13,
+        minHeight: 196, opacity: removing ? 0.35 : 0,
+        animation: `cardIn 0.22s ease ${index * 0.04}s forwards`,
+        pointerEvents: removing ? 'none' : 'auto',
+        transition: 'border-color 0.15s, transform 0.15s, opacity 0.25s',
+      }}
+      onMouseOver={e => { e.currentTarget.style.borderColor = `${agent.accent}70`; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+      onMouseOut={e => { e.currentTarget.style.borderColor = `${agent.accent}30`; e.currentTarget.style.transform = 'none'; }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{
+          width: 56, height: 56, borderRadius: 16, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: `${agent.accent}14`, border: `1px solid ${agent.accent}38`,
+        }}>
+          <AgentGlyph id={agent.workerId} accent={agent.accent} size={42} title={agent.name} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.015em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {agent.name}
+          </div>
+          <div style={{ fontSize: 11, color: agent.accent, fontWeight: 600, marginTop: 1 }}>{agent.role}</div>
+        </div>
+
+        <div ref={menuRef} style={{ position: 'relative', flexShrink: 0, alignSelf: 'flex-start' }}>
+          <button
+            onClick={e => { e.stopPropagation(); onMenu(); }}
+            title="Manage"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
+              color: T.sub, fontFamily: 'inherit', lineHeight: 0, borderRadius: 6,
+            }}
+            onMouseOver={e => e.currentTarget.style.color = T.text}
+            onMouseOut={e => e.currentTarget.style.color = T.sub}
+          >
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+              <circle cx="10" cy="4" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="10" cy="16" r="1.6" />
+            </svg>
+          </button>
+          {menuOpen && (
+            <div onClick={e => e.stopPropagation()} style={{
+              position: 'absolute', top: 26, right: 0, minWidth: 150, zIndex: 20,
+              borderRadius: 10, overflow: 'hidden', background: 'var(--n-panel)',
+              border: '1px solid var(--n-lift-15)', boxShadow: '0 8px 30px rgba(0,0,0,0.55)',
+            }}>
+              <button onClick={onRemove} style={{
+                display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px',
+                fontSize: 12, border: 'none', background: 'transparent', color: '#f06060',
+                cursor: 'pointer', fontFamily: 'inherit',
+              }}>Remove from team</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ fontSize: 12, color: T.sub, lineHeight: 1.55, flex: 1 }}>{agent.objective}</div>
+
+      <div style={{ display: 'flex', gap: 18, fontSize: 10.5, color: 'var(--n-on-surface-30)', borderTop: '1px solid var(--n-lift-6)', paddingTop: 11 }}>
+        <Stat n={(agent.authorized || []).length} label="tools" />
+        <Stat n={(agent.messages || []).length} label="messages" />
+        <Stat n={runs} label="runs" />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ n, label }) {
+  return (
+    <span>
+      <strong style={{ color: T.text, fontSize: 12.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{n}</strong>
+      {' '}{label}
+    </span>
+  );
+}

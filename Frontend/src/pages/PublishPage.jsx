@@ -171,7 +171,7 @@ export default function PublishPage() {
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 20px', borderRadius: 14, border: `1px solid ${GT.glassLine}`, background: GT.glass, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', textAlign: 'center' }}
               onMouseOver={e => { e.currentTarget.style.borderColor = GT.glassLineHover; }}
               onMouseOut={e => { e.currentTarget.style.borderColor = GT.glassLine; }}>
-              <div style={{ width: 64, height: 64, borderRadius: 14, background: 'rgba(0,0,0,0.28)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--n-inset)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {opt.icon}
               </div>
               <div>
@@ -206,7 +206,7 @@ export default function PublishPage() {
               onMouseOver={e => !uploading && (e.currentTarget.style.borderColor='var(--n-ink-7)')}
               onMouseOut={e => e.currentTarget.style.borderColor='var(--n-border)'}>
               {uploading ? (
-                <><div style={{ width: 28, height: 28, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} /><div style={{ fontSize: 12, color: GT.sub }}>Parsing…</div></>
+                <><div style={{ width: 28, height: 28, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} /><div style={{ fontSize: 12, color: GT.sub }}>Parsing…</div></>
               ) : (
                 <>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B8AFF" strokeWidth="1.5" strokeLinecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -237,7 +237,7 @@ export default function PublishPage() {
               </span>
             )}
             <button onClick={() => setStep(2)}
-              style={{ fontSize: 11, padding: '5px 16px', borderRadius: 7, background: '#fff', border: 'none', color: '#000', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+              style={{ fontSize: 11, padding: '5px 16px', borderRadius: 7, background: 'var(--n-cta-bg)', border: 'none', color: 'var(--n-cta-fg)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               Next: Configure →
             </button>
           </div>
@@ -327,8 +327,8 @@ export default function PublishPage() {
                 <button key={c} onClick={() => setCategory(c)} style={{
                   fontSize: 11, padding: '5px 12px', borderRadius: 20,
                   border: `1px solid ${category === c ? '#fff' : 'var(--n-border)'}`,
-                  background: category === c ? '#fff' : 'transparent',
-                  color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
+                  background: category === c ? 'var(--n-cta-bg)' : 'transparent',
+                  color: category === c ? 'var(--n-cta-fg)' : 'var(--n-on-surface-45)',
                   fontWeight: category === c ? 600 : 400, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
                 }}>{c}</button>
               ))}
@@ -355,7 +355,7 @@ export default function PublishPage() {
                   border: `1px solid ${listingType === opt.id ? '#fff' : 'var(--n-border)'}`,
                   background: listingType === opt.id ? 'var(--n-lift-6)' : GT.glass, transition: 'all 0.15s',
                 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: listingType === opt.id ? '#fff' : GT.sub, marginBottom: 3 }}>{opt.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: listingType === opt.id ? 'var(--n-on-surface)' : GT.sub, marginBottom: 3 }}>{opt.label}</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.36)', lineHeight: 1.4 }}>{opt.desc}</div>
                 </button>
               ))}
@@ -419,7 +419,7 @@ export default function PublishPage() {
           <button onClick={handlePublish} disabled={publishing || !title.trim() || !description.trim() || !category || (listingType === 'marketplace' && !priceOk)}
             style={{
               padding: '11px', borderRadius: 10, border: 'none',
-              background: '#fff', color: '#000', fontSize: 13, fontWeight: 700,
+              background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', fontSize: 13, fontWeight: 700,
               cursor: 'pointer', fontFamily: 'inherit',
               opacity: (publishing || !title.trim() || !description.trim() || !category || (listingType === 'marketplace' && !priceOk)) ? 0.4 : 1,
               transition: 'opacity 0.15s',
@@ -449,7 +449,7 @@ export default function PublishPage() {
             Publish another
           </button>
           <button onClick={() => navigate('/marketplace')}
-            style={{ padding: '9px 20px', borderRadius: 20, border: 'none', background: '#fff', color: '#000', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ padding: '9px 20px', borderRadius: 20, border: 'none', background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             View marketplace →
           </button>
         </div>

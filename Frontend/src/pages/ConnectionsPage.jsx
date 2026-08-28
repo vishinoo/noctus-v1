@@ -371,7 +371,7 @@ function ConnectForm({ integration, onConnect, onCancel }) {
         </button>
         <button type="submit" disabled={phase === 'working'}
           style={{ flex: 1, padding: '10px', borderRadius: 20, border: 'none', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', color: 'var(--n-on-brand)', fontSize: 12, fontWeight: 700, cursor: phase === 'working' ? 'default' : 'pointer', fontFamily: 'inherit', opacity: phase === 'working' ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          {phase === 'working' && <span style={{ width: 11, height: 11, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />}
+          {phase === 'working' && <span style={{ width: 11, height: 11, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />}
           {phase === 'working' ? 'Connecting…' : 'Save connection'}
         </button>
       </div>
@@ -583,7 +583,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
                   onBlur={e => e.target.style.borderColor = 'var(--n-tint-8)'}
                 />
                 <button onClick={handleOAuth} disabled={!shopifyReady}
-                  style={{ padding: '11px', borderRadius: 20, border: 'none', background: shopifyReady ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.06)', color: shopifyReady ? '#000' : 'rgba(255,255,255,0.25)', fontSize: 12, fontWeight: 700, cursor: shopifyReady ? 'pointer' : 'default', fontFamily: 'inherit' }}>
+                  style={{ padding: '11px', borderRadius: 20, border: 'none', background: shopifyReady ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.06)', color: shopifyReady ? 'var(--n-cta-fg)' : 'var(--n-on-surface-45)', fontSize: 12, fontWeight: 700, cursor: shopifyReady ? 'pointer' : 'default', fontFamily: 'inherit' }}>
                   Set up →
                 </button>
               </div>

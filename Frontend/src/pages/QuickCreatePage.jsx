@@ -123,7 +123,7 @@ export default function QuickCreatePage() {
               style={{
                 width: '100%', padding: '14px', borderRadius: 11, fontSize: 13.5, fontWeight: 700,
                 background: prompt.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : 'var(--n-tint-8)',
-                color: prompt.trim() ? '#fff' : GT.sub,
+                color: prompt.trim() ? 'var(--n-on-surface)' : GT.sub,
                 border: 'none', cursor: prompt.trim() ? 'pointer' : 'not-allowed',
                 fontFamily: 'inherit',
                 boxShadow: prompt.trim() ? '0 4px 28px rgba(91,138,255,0.28)' : 'none',

@@ -77,7 +77,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
           </div>
 
           <div style={{ flex: 1, minWidth: 0, paddingTop: 1 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</div>
             {isRunning ? (
               <div style={{ fontSize: 9, color: '#5B8AFF', marginTop: 2, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 3 }}>
                 <span style={{ animation: 'runningPulse 1s ease-in-out infinite' }}>●</span>
@@ -147,7 +147,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
               {toggling ? '…' : isActive ? 'Active' : 'Paused'}
             </span>
             <div style={{ position: 'relative', width: 26, height: 14, borderRadius: 7, background: toggling ? 'var(--n-line-2)' : isActive ? '#4cd97a' : 'var(--n-border)', transition: 'background 0.2s', flexShrink: 0 }}>
-              <div style={{ position: 'absolute', top: 2, left: isActive ? 12 : 2, width: 10, height: 10, borderRadius: '50%', background: '#fff', transition: 'left 0.18s ease', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }} />
+              <div style={{ position: 'absolute', top: 2, left: isActive ? 12 : 2, width: 10, height: 10, borderRadius: '50%', background: 'var(--n-cta-bg)', transition: 'left 0.18s ease', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }} />
             </div>
           </div>
         </div>

@@ -33,14 +33,14 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 13, padding: '13px 16px',
-        borderBottom: last ? 'none' : '1px solid #0e0e0e',
+        borderBottom: last ? 'none' : '1px solid var(--n-line)',
         cursor: onClick ? 'pointer' : 'default',
         background: hov && onClick ? 'var(--n-lift-2)' : 'transparent',
         transition: 'background 0.12s',
       }}
     >
       {icon && (
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass, border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : 'var(--n-glass)', border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : 'var(--n-glass-line)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'var(--n-on-surface-80)' }}>
           {icon}
         </div>
       )}
@@ -50,7 +50,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       </div>
       {right}
       {onClick && !right && (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--n-ink-5)" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
       )}
     </div>
   );
@@ -62,7 +62,7 @@ function Toggle({ on, onToggle }) {
       onClick={e => { e.stopPropagation(); onToggle(); }}
       style={{
         width: 36, height: 20, borderRadius: 10, border: 'none', cursor: 'pointer', padding: 2,
-        background: on ? '#fff' : 'var(--n-border)', transition: 'background 0.2s', position: 'relative', flexShrink: 0,
+        background: on ? 'var(--n-cta-bg)' : 'var(--n-border)', transition: 'background 0.2s', position: 'relative', flexShrink: 0,
       }}
     >
       <div style={{
@@ -573,7 +573,7 @@ export default function SettingsPage() {
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: planDef.bg, color: planDef.color, border: `1px solid ${planDef.color}33` }}>
                   {planDef.label}
                 </span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--n-ink-5)" strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
               </div>
             }
             onClick={() => navigate('/billing')}
@@ -597,7 +597,7 @@ export default function SettingsPage() {
               label="Billing & invoices"
               sublabel="Charges, invoices, payment method"
               right={
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" strokeWidth="2" strokeLinecap="round" style={{ transition: 'transform 0.2s', transform: billingExpanded ? 'rotate(90deg)' : 'none' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--n-ink-5)" strokeWidth="2" strokeLinecap="round" style={{ transition: 'transform 0.2s', transform: billingExpanded ? 'rotate(90deg)' : 'none' }}>
                   <path d="M9 18l6-6-6-6"/>
                 </svg>
               }
@@ -629,8 +629,8 @@ export default function SettingsPage() {
                 disabled={promoLoading || !promoCode.trim()}
                 style={{
                   padding: '9px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                  background: promoLoading || !promoCode.trim() ? 'var(--n-border)' : '#fff',
-                  color: promoLoading || !promoCode.trim() ? 'var(--n-ink-7)' : '#000',
+                  background: promoLoading || !promoCode.trim() ? 'var(--n-border)' : 'var(--n-cta-bg)',
+                  color: promoLoading || !promoCode.trim() ? 'var(--n-ink-7)' : 'var(--n-cta-fg)',
                   fontSize: 13, fontWeight: 600, fontFamily: 'inherit', flexShrink: 0,
                   transition: 'background 0.15s, color 0.15s',
                 }}
@@ -760,7 +760,7 @@ export default function SettingsPage() {
       {showConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => setShowConfirm(false)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
+          <div style={{ background: 'var(--n-panel)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
               <div style={{ width: 36, height: 36, borderRadius: 10, background: '#1a0808', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f06060' }}>

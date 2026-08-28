@@ -46,7 +46,7 @@ export default function PublicAgentPage() {
     <div style={{ minHeight: '100vh', background: BG_GRADIENT, position: 'relative' }}>
       <NightSky /><Header />
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
-        <div style={{ width: 22, height: 22, border: `2px solid ${GT.glassLine}`, borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+        <div style={{ width: 22, height: 22, border: `2px solid ${GT.glassLine}`, borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     </div>
@@ -132,7 +132,7 @@ export default function PublicAgentPage() {
             <div style={{ fontSize: 12, color: GT.sub }}>Create a free account — installs in seconds, no card required.</div>
           </div>
           <button onClick={() => navigate('/auth')}
-            style={{ padding: '12px 26px', borderRadius: 11, border: 'none', background: '#fff', color: '#000', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, transition: 'transform 0.15s' }}
+            style={{ padding: '12px 26px', borderRadius: 11, border: 'none', background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, transition: 'transform 0.15s' }}
             onMouseOver={e => e.currentTarget.style.transform = 'translateY(-1px)'}
             onMouseOut={e => e.currentTarget.style.transform = 'none'}>
             {agent.price > 0 ? `Get started — $${agent.price}/run` : 'Get started — Free'}

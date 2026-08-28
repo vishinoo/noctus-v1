@@ -14,7 +14,7 @@ function ToolIconBox({ iconType, size = 30 }) {
   const s = Math.round(size * 0.54);
   if (iconType === 'notion') {
     return (
-      <div style={{ width: size, height: size, borderRadius: r, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px var(--n-lift-15)' }}>
+      <div style={{ width: size, height: size, borderRadius: r, background: 'var(--n-cta-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px var(--n-lift-15)' }}>
         <svg width={s} height={s} viewBox="0 0 24 24" fill="black">
           <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.934z"/>
         </svg>
@@ -112,7 +112,7 @@ function BuildingScreen() {
               <div style={{
                 width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: phases[i] === 'done' ? '#fff' : 'transparent',
+                background: phases[i] === 'done' ? 'var(--n-cta-bg)' : 'transparent',
                 border: phases[i] === 'active' ? '1.5px solid rgba(255,255,255,0.6)' : phases[i] === 'done' ? 'none' : '1px solid #222',
               }}>
                 {phases[i] === 'done'
@@ -121,13 +121,13 @@ function BuildingScreen() {
                   ? <div style={{ width: 6, height: 6, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.7)', borderTopColor: 'transparent', animation: 'spin 0.7s linear infinite' }} />
                   : null}
               </div>
-              <span style={{ fontSize: 12, color: phases[i] === 'active' ? '#fff' : phases[i] === 'done' ? 'rgba(255,255,255,0.5)' : 'var(--n-line-2)', transition: 'color 0.3s' }}>{p.msg}</span>
+              <span style={{ fontSize: 12, color: phases[i] === 'active' ? 'var(--n-on-surface)' : phases[i] === 'done' ? 'rgba(255,255,255,0.5)' : 'var(--n-line-2)', transition: 'color 0.3s' }}>{p.msg}</span>
             </div>
           ))}
         </div>
 
         <div style={{ height: 3, background: 'var(--n-card2)', borderRadius: 4, overflow: 'hidden' }}>
-          <div style={{ height: '100%', background: '#fff', borderRadius: 4, width: `${progress}%`, transition: 'width 0.8s ease' }} />
+          <div style={{ height: '100%', background: 'var(--n-cta-bg)', borderRadius: 4, width: `${progress}%`, transition: 'width 0.8s ease' }} />
         </div>
       </div>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
@@ -177,7 +177,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
         </div>
         {/* Selected check */}
         {selected && (
-          <div style={{ position: 'absolute', top: 9, right: 66, width: 18, height: 18, borderRadius: 4, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ position: 'absolute', top: 9, right: 66, width: 18, height: 18, borderRadius: 4, background: 'var(--n-cta-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg>
           </div>
         )}
@@ -310,7 +310,7 @@ export default function OnboardingPage() {
     if (!oauthKey) { window.open('/connections', '_blank'); return; }
 
     try {
-      const { data } = await api.get(`/oauth/${oauthKey}/url?returnTo=${encodeURIComponent('/my-agents')}`);
+      const { data } = await api.get(`/oauth/${oauthKey}/url?returnTo=${encodeURIComponent('/tools')}`);
       window.location.href = data.url;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not start login flow');
@@ -345,7 +345,7 @@ export default function OnboardingPage() {
       }
 
       toast.success('Your team is deployed and working!');
-      navigate('/my-agents');
+      navigate('/tools');
     } catch (err) {
       toast.error('Setup failed: ' + err.message);
     } finally {
@@ -445,7 +445,7 @@ export default function OnboardingPage() {
           {[0, 1, 2].map(i => (
             <div key={i} style={{
               height: 3, borderRadius: 2, transition: 'all 0.3s',
-              background: i === step ? '#fff' : i < step ? 'rgba(255,255,255,0.25)' : 'var(--n-tint-8)',
+              background: i === step ? 'var(--n-cta-bg)' : i < step ? 'rgba(255,255,255,0.25)' : 'var(--n-tint-8)',
               width: i === step ? 20 : 8,
             }} />
           ))}
@@ -588,9 +588,9 @@ export default function OnboardingPage() {
                         <button key={int.id} onClick={() => handleToolClick(int)} className="tool-tile" style={{ animationDelay: `${i * 0.03}s`, border: `1px solid ${sel ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.07)'}`, background: sel ? 'var(--n-tint-5)' : 'var(--n-lift-2)' }}>
                           <ToolIconBox iconType={int.iconType} size={28} />
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 11, fontWeight: 600, color: sel ? '#fff' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
+                            <div style={{ fontSize: 11, fontWeight: 600, color: sel ? 'var(--n-on-surface)' : 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
                           </div>
-                          {sel && <div style={{ width: 13, height: 13, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg></div>}
+                          {sel && <div style={{ width: 13, height: 13, borderRadius: '50%', background: 'var(--n-cta-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg></div>}
                         </button>
                       );
                     })}
@@ -608,7 +608,7 @@ export default function OnboardingPage() {
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--n-on-surface-55)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{int.name}</div>
                           </div>
-                          {sel && <div style={{ width: 13, height: 13, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg></div>}
+                          {sel && <div style={{ width: 13, height: 13, borderRadius: '50%', background: 'var(--n-cta-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round"><polyline points="1.5 5 4 7.5 8.5 2.5"/></svg></div>}
                         </button>
                       );
                     })}

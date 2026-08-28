@@ -5,8 +5,12 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import api from '../lib/api.js';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useStore } from '../lib/store.js';
+import {
+  useStore, clampIndyWidth,
+  INDY_DEFAULT_WIDTH, INDY_MIN_WIDTH, INDY_MAX_WIDTH, INDY_MIN_MAIN, APP_SIDEBAR_WIDTH,
+} from '../lib/store.js';
 import { GT } from '../lib/theme.jsx';
+import { IndyGlyph } from '../lib/agentGlyph.jsx';
 
 const GREETINGS = [
   "Your team is working. What's the priority?",
@@ -136,8 +140,8 @@ function MessageBubble({ msg, onUpgrade }) {
   return (
     <div style={{ display: 'flex', justifyContent: isUser ? 'flex-end' : 'flex-start', marginBottom: 10, alignItems: 'flex-end', gap: 7 }}>
       {!isUser && (
-        <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)', overflow: 'hidden', flexShrink: 0, border: '1px solid var(--n-lift-10)' }}>
-          <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
+        <div style={{ width: 24, height: 24, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <IndyGlyph size={22} />
         </div>
       )}
       <div style={{ maxWidth: '85%' }}>
@@ -157,12 +161,8 @@ function MessageBubble({ msg, onUpgrade }) {
 function ThinkingBubble({ step, elapsed }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, marginBottom: 10 }}>
-      <div style={{
-        width: 24, height: 24, borderRadius: '50%',
-        background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-        overflow: 'hidden', flexShrink: 0, border: '1px solid var(--n-lift-10)',
-      }}>
-        <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
+      <div style={{ width: 24, height: 24, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <IndyGlyph size={22} />
       </div>
 
       <div style={{
@@ -245,85 +245,14 @@ function AgentPill({ agentId }) {
   );
 }
 
-function SparkPreviewCard({ action, onDeploy, deploying }) {
-  const agentCount = action.agentIds?.length || 0;
-  return (
-    <div style={{
-      marginTop: 8, borderRadius: 12,
-      background: 'rgba(91,138,255,0.06)',
-      border: '1px solid rgba(91,138,255,0.2)',
-      overflow: 'hidden',
-    }}>
-      <div style={{
-        padding: '10px 12px 8px',
-        background: 'linear-gradient(135deg, rgba(91,138,255,0.12), rgba(167,139,250,0.08))',
-        borderBottom: '1px solid rgba(91,138,255,0.12)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="rgba(91,138,255,0.6)" stroke="#5B8AFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--n-on-surface)' }}>{action.title || 'Custom Worker'}</span>
-          <span style={{
-            marginLeft: 'auto', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em',
-            padding: '2px 6px', borderRadius: 4,
-            background: 'rgba(91,138,255,0.15)', color: 'rgba(91,138,255,0.9)',
-            textTransform: 'uppercase',
-          }}>{action.category || 'Custom'}</span>
-        </div>
-        {action.description && (
-          <p style={{ fontSize: 11, color: 'var(--n-on-surface-55)', margin: 0, lineHeight: 1.4 }}>
-            {action.description}
-          </p>
-        )}
-      </div>
-      <div style={{ padding: '8px 12px 10px' }}>
-        <div style={{ fontSize: 10, color: 'var(--n-on-surface-30)', marginBottom: 6, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-          {agentCount} workers included
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 10 }}>
-          {(action.agentIds || []).map(id => <AgentPill key={id} agentId={id} />)}
-        </div>
-        <button
-          onClick={onDeploy}
-          disabled={deploying}
-          style={{
-            width: '100%', padding: '8px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700,
-            background: deploying ? 'var(--n-lift-6)' : 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-            border: 'none', color: deploying ? 'rgba(255,255,255,0.3)' : '#fff',
-            cursor: deploying ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            boxShadow: deploying ? 'none' : '0 2px 12px rgba(91,138,255,0.3)',
-            transition: 'all 0.15s',
-          }}
-        >
-          {deploying ? (
-            <>
-              <div style={{ width: 10, height: 10, border: '1.5px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'indySpin 0.8s linear infinite' }} />
-              Deploying workers…
-            </>
-          ) : (
-            <>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
-              Deploy {agentCount} workers
-            </>
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function ActionChip({ action, onExecute }) {
-  const sparkName = action.sparkId?.replace(/^spark-/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   const LABELS = {
-    install_spark: `Activate ${sparkName} workers`,
     create_goal: 'Set this as a goal',
     navigate: `Go to ${action.to?.replace(/^\//, '') || 'page'}`,
-    run_agent: 'Run worker now',
-    quick_create: 'Build this agent with AI',
+    run_agent: 'Run tool now',
+    quick_create: 'Build this tool with AI',
+    hire_agent: 'Put this agent on the team',
   };
   return (
     <button onClick={() => onExecute(action)} style={{
@@ -349,7 +278,11 @@ function ActionChip({ action, onExecute }) {
   );
 }
 
-export const INDY_PANEL_WIDTH = 400;
+// Indy's accent. Every agent role owns a saturated hue; Indy is the only
+// light one, which is what keeps it reading as the system rather than as one
+// more member of staff.
+const INDY_INK  = '#C9D6FF';
+const INDY_GLOW = 'rgba(201,214,255,0.35)';
 
 const iconBtn = {
   background: 'none', border: 'none', padding: 3, cursor: 'pointer', lineHeight: 0,
@@ -372,6 +305,80 @@ export default function Indy() {
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+
+  // ── Drag-to-resize ────────────────────────────────────────────────────────
+  // The rail is a flex sibling of the page, so its width is the only thing
+  // deciding how much of the page you can still see. Dragging the grip on its
+  // left edge trades one for the other: pull left to widen Indy, push right to
+  // give the page back its room.
+  const storedWidth = useStore(s => s.indyWidth);
+  const setStoredWidth = useStore(s => s.setIndyWidth);
+  const [dragging, setDragging] = useState(false);
+  const [gripHot, setGripHot] = useState(false);
+  const dragRef = useRef(null);
+
+  // Clamped against the *current* viewport, not the one the width was saved
+  // in. Recomputed on resize so shrinking the window can never leave the rail
+  // wider than the screen with no page left beside it.
+  const [viewport, setViewport] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1440));
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const width = clampIndyWidth(storedWidth, viewport);
+
+  const onGripDown = useCallback(e => {
+    if (e.button !== 0) return;
+    // Deliberately no preventDefault() here: it suppresses the synthesized
+    // click/dblclick, which would kill the double-click-to-reset below.
+    // Selection is held off by user-select on the grip and, once the drag is
+    // live, on the body.
+    dragRef.current = { startX: e.clientX, startWidth: width };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+  }, [width]);
+
+  const onGripMove = useCallback(e => {
+    if (!dragRef.current) return;
+    // The grip is on the left edge, so moving left (negative dx) widens.
+    const next = dragRef.current.startWidth - (e.clientX - dragRef.current.startX);
+    setStoredWidth(clampIndyWidth(next, window.innerWidth));
+  }, [setStoredWidth]);
+
+  const endGripDrag = useCallback(e => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (e?.pointerId != null && e.currentTarget?.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  }, []);
+
+  // While dragging, the cursor has to survive leaving the 10px grip, and
+  // nothing on the page should select under the pointer.
+  useEffect(() => {
+    if (!dragging) return;
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    return () => {
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+    };
+  }, [dragging]);
+
+  // Keyboard equivalent — the grip is a real separator, so arrows nudge it and
+  // Home snaps back to the default.
+  const onGripKey = useCallback(e => {
+    const step = e.shiftKey ? 64 : 16;
+    if (e.key === 'ArrowLeft')       setStoredWidth(clampIndyWidth(width + step, window.innerWidth));
+    else if (e.key === 'ArrowRight') setStoredWidth(clampIndyWidth(width - step, window.innerWidth));
+    else if (e.key === 'Home')       setStoredWidth(clampIndyWidth(INDY_DEFAULT_WIDTH, window.innerWidth));
+    else return;
+    e.preventDefault();
+  }, [width, setStoredWidth]);
   const { step: thinkStep, elapsed: thinkElapsed } = useThinkingProgress(loading);
   const nodeEditorCtx = useStore(s => s.nodeEditorCtx);
   const indySeed      = useStore(s => s.indySeed);
@@ -452,48 +459,13 @@ export default function Indy() {
           toast.success('Goal created!'); navigate('/goals'); setOpen(false);
         } catch { receipt('failed', "Couldn't create that goal."); toast.error('Failed to create goal'); }
         break;
-      case 'install_spark':
-        try {
-          const { data } = await api.post(`/agents/install-spark/${action.sparkId}`);
-          const n = data.newInstalls || 0;
-          receipt('spark_installed',
-            n > 0 ? `Added ${n} worker${n === 1 ? '' : 's'} to your team from this Spark.`
-                  : 'Every worker in this Spark was already on your team — nothing to add.',
-            { items: data.installedTitles || [], to: '/my-agents', toLabel: 'See your team' });
-          toast.success(n > 0 ? `${n} workers added` : 'Already in your team');
-          if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
-          window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-          navigate('/my-agents'); setOpen(false);
-        } catch { receipt('failed', "Couldn't activate those workers."); toast.error('Failed to activate workers'); }
-        break;
       case 'run_agent':
         try {
           const { data } = await api.post(`/agents/my/${action.instanceId}/run`);
-          if (data.success) { receipt('agent_run', 'Triggered a run. Results land in the agent\'s activity log.', { to: `/my-agents/${action.instanceId}`, toLabel: 'View the run' }); toast.success('Agent triggered'); }
+          if (data.success) { receipt('agent_run', 'Triggered a run. Results land in the agent\'s activity log.', { to: `/tools/${action.instanceId}`, toLabel: 'View the run' }); toast.success('Agent triggered'); }
           else { receipt('failed', data.error || 'The run did not complete.'); toast.error(data.error || 'Run failed'); }
           if (data.requiresPayment) navigate('/settings');
         } catch { receipt('failed', "Couldn't start that run."); toast.error('Failed to run agent'); }
-        break;
-      case 'create_spark':
-        try {
-          setDeploying(true);
-          const { data } = await api.post('/agents/create-custom-spark', {
-            title: action.title,
-            description: action.description,
-            category: action.category,
-            agentIds: action.agentIds,
-          });
-          const n = data.newInstalls || 0;
-          receipt('spark_created',
-            n > 0 ? `Built "${action.title}" and put ${n} worker${n === 1 ? '' : 's'} on your team.`
-                  : `Built "${action.title}" — those workers were already on your team.`,
-            { items: data.installedTitles || [], to: '/my-agents', toLabel: 'See your team' });
-          toast.success(n > 0 ? `${n} workers deployed to your team` : 'Workers already in your team');
-          if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
-          window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-          navigate('/my-agents'); setOpen(false);
-        } catch (err) { receipt('failed', err.response?.data?.error || "Couldn't deploy those workers."); toast.error(err.response?.data?.error || 'Failed to deploy workers'); }
-        finally { setDeploying(false); }
         break;
       case 'edit_node': {
         const ctx = useStore.getState().nodeEditorCtx;
@@ -519,13 +491,30 @@ export default function Indy() {
           const { data } = await api.post('/agents/quick-create', { prompt: action.prompt });
           receipt('agent_created',
             `Built "${data.agentDef?.title || 'Custom Agent'}" from your description — ${data.agentDef?.workflow?.nodes?.length || 0} steps wired up and ready to edit.`,
-            { to: `/my-agents/${data.instance.instanceId}`, toLabel: 'Open it' });
-          toast.success(`Agent "${data.agentDef?.title || 'Custom Agent'}" created!`);
+            { to: `/tools/${data.instance.instanceId}`, toLabel: 'Open it' });
+          toast.success(`Tool "${data.agentDef?.title || 'Custom Tool'}" created!`);
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-          navigate(`/my-agents/${data.instance.instanceId}`); setOpen(false);
+          navigate(`/tools/${data.instance.instanceId}`); setOpen(false);
         } catch (err) {
-          receipt('failed', err.response?.data?.error || "Couldn't build that agent.");
-          toast.error(err.response?.data?.error || 'Failed to create agent');
+          receipt('failed', err.response?.data?.error || "Couldn't build that tool.");
+          toast.error(err.response?.data?.error || 'Failed to create tool');
+        }
+        finally { setDeploying(false); }
+        break;
+
+      case 'hire_agent':
+        try {
+          setDeploying(true);
+          const { data } = await api.post('/workers/generate', { task: action.task });
+          const w = data.worker;
+          receipt('agent_created',
+            `${w.name} is on the team as your ${w.role} agent — ${w.objective} It can already reach ${(w.authorized || []).length} of your tools.`,
+            { to: `/my-agents/${w.workerId}`, toLabel: `Talk to ${w.name}` });
+          toast.success(`${w.name} hired`);
+          navigate(`/my-agents/${w.workerId}`); setOpen(false);
+        } catch (err) {
+          receipt('failed', err.response?.data?.error || "Couldn't put that agent on the team.");
+          toast.error(err.response?.data?.error || 'Failed to hire agent');
         }
         finally { setDeploying(false); }
         break;
@@ -542,24 +531,27 @@ export default function Indy() {
         onClick={() => setOpen(true)}
         style={{
           position: 'fixed', bottom: 96, right: 24, zIndex: 1000,
-          width: 48, height: 48, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-          border: 'none', cursor: 'pointer', color: 'var(--n-on-brand)',
+          width: 52, height: 52, borderRadius: 16,
+          // No filled disc behind it — the diamond IS the button. A circle
+          // would have put Indy back in the same silhouette as an agent.
+          background: 'rgba(14,16,28,0.72)',
+          backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+          border: '1px solid rgba(201,214,255,0.22)', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 4px 24px rgba(91,138,255,0.45)',
-          transition: 'transform 0.15s, box-shadow 0.15s',
-          overflow: 'hidden', padding: 0,
+          boxShadow: `0 4px 22px ${INDY_GLOW}`,
+          transition: 'transform 0.15s, box-shadow 0.15s, border-color 0.15s',
+          padding: 0,
         }}
-        onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.08)'; e.currentTarget.style.boxShadow = '0 6px 32px rgba(91,138,255,0.6)'; }}
-        onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(91,138,255,0.45)'; }}
+        onMouseOver={e => { e.currentTarget.style.transform = 'scale(1.07)'; e.currentTarget.style.boxShadow = '0 6px 30px rgba(201,214,255,0.55)'; e.currentTarget.style.borderColor = 'rgba(201,214,255,0.45)'; }}
+        onMouseOut={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = `0 4px 22px ${INDY_GLOW}`; e.currentTarget.style.borderColor = 'rgba(201,214,255,0.22)'; }}
         title="Ask Indy"
       >
-        <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block', borderRadius: '50%' }} />
+        <IndyGlyph size={34} />
         {pulse && (
           <span style={{
             position: 'absolute', top: -2, right: -2,
             width: 10, height: 10, borderRadius: '50%',
-            background: '#4ade80', border: '2px solid #000',
+            background: INDY_INK, border: '2px solid #0b0b12',
             animation: 'indyPulse 2s ease-in-out infinite',
           }} />
         )}
@@ -571,16 +563,71 @@ export default function Indy() {
           covering it — you can read what you're asking about while you ask. */}
       {open && (
         <div style={{
-          width: INDY_PANEL_WIDTH, flexShrink: 0, height: '100%',
+          width, flexShrink: 0, height: '100%',
           // Opaque, not glass: this rail is tall and permanent, and a
           // full-height backdrop-filter is exactly the compositing cost
           // theme.jsx warns about.
-          background: 'linear-gradient(180deg, #14151c, #0a0a0e)',
+          background: 'var(--n-panel)',
           borderLeft: `1px solid ${GT.glassLine}`,
           display: 'flex', flexDirection: 'column', position: 'relative',
           boxShadow: '-14px 0 40px rgba(0,0,0,0.45)',
+          // Left unconditional on purpose: this is a one-shot mount animation,
+          // and re-rendering with the same value does not restart it. Toggling
+          // it around a drag would replay the translateX on every release.
           animation: 'indySlideIn 0.24s cubic-bezier(0.16,1,0.3,1)',
         }}>
+
+          {/* Resize grip. Sits astride the panel's left border and is wider
+              than it looks — a 1px border is not a pointer target. */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize Indy panel"
+            aria-valuenow={width}
+            aria-valuemin={INDY_MIN_WIDTH}
+            aria-valuemax={Math.max(INDY_MIN_WIDTH, Math.min(INDY_MAX_WIDTH, viewport - APP_SIDEBAR_WIDTH - INDY_MIN_MAIN))}
+            tabIndex={0}
+            title="Drag to resize · double-click to reset"
+            onPointerDown={onGripDown}
+            onPointerMove={onGripMove}
+            onPointerUp={endGripDrag}
+            onPointerCancel={endGripDrag}
+            onKeyDown={onGripKey}
+            onDoubleClick={() => setStoredWidth(clampIndyWidth(INDY_DEFAULT_WIDTH, window.innerWidth))}
+            onMouseEnter={() => setGripHot(true)}
+            onMouseLeave={() => setGripHot(false)}
+            style={{
+              position: 'absolute', top: 0, bottom: 0, left: -5, width: 10,
+              cursor: 'col-resize', zIndex: 5, touchAction: 'none', outline: 'none',
+              userSelect: 'none', WebkitUserSelect: 'none',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            {/* The visible hairline — only lights up once you're on it. */}
+            <span style={{
+              width: 2, height: '100%',
+              background: dragging || gripHot ? 'rgba(91,138,255,0.75)' : 'transparent',
+              transition: 'background 0.15s',
+              // Decorative only. Without this it becomes the click target at
+              // the grip's centre, and two clicks landing on different
+              // elements never synthesize a dblclick — the reset dies.
+              pointerEvents: 'none',
+            }} />
+            {/* Grab dots, so the edge reads as draggable before you try it. */}
+            <span style={{
+              position: 'absolute', top: '50%', transform: 'translateY(-50%)',
+              display: 'flex', flexDirection: 'column', gap: 3,
+              opacity: dragging || gripHot ? 1 : 0, transition: 'opacity 0.15s',
+              pointerEvents: 'none',
+            }}>
+              {[0, 1, 2].map(i => (
+                <span key={i} style={{
+                  width: 3, height: 3, borderRadius: '50%',
+                  background: 'rgba(255,255,255,0.85)',
+                }} />
+              ))}
+            </span>
+          </div>
 
           {/* Subtle gradient top accent */}
           <div style={{
@@ -597,13 +644,11 @@ export default function Indy() {
             background: 'var(--n-lift-2)',
           }}>
             <div style={{
-              width: 34, height: 34, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #5B8AFF, #a78bfa)',
-              overflow: 'hidden', flexShrink: 0,
-              border: '1.5px solid var(--n-lift-15)',
-              boxShadow: '0 0 12px rgba(91,138,255,0.3)',
+              width: 34, height: 34, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              filter: `drop-shadow(0 0 9px ${INDY_GLOW})`,
             }}>
-              <img src="/Indy.png" alt="Indy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
+              <IndyGlyph size={32} />
             </div>
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--n-on-surface)', letterSpacing: '-0.01em' }}>Indy</div>
@@ -672,11 +717,8 @@ export default function Indy() {
             {loading && <ThinkingBubble step={thinkStep} elapsed={thinkElapsed} />}
             {pendingActions.length > 0 && (
               <div style={{ padding: '4px 0 6px' }}>
-                {pendingActions.filter(a => a.type === 'create_spark').map((a, i) => (
-                  <SparkPreviewCard key={i} action={a} deploying={deploying} onDeploy={() => executeAction(a)} />
-                ))}
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: pendingActions.some(a => a.type === 'create_spark') ? 8 : 0 }}>
-                  {pendingActions.filter(a => a.type !== 'create_spark').map((a, i) => (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {pendingActions.map((a, i) => (
                     <ActionChip key={i} action={a} onExecute={executeAction} />
                   ))}
                 </div>
@@ -688,7 +730,7 @@ export default function Indy() {
           <div style={{
             padding: '8px 12px 12px',
             borderTop: '1px solid var(--n-lift-6)',
-            background: 'rgba(0,0,0,0.2)', flexShrink: 0,
+            background: 'var(--n-inset-sm)', flexShrink: 0,
           }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
               <textarea

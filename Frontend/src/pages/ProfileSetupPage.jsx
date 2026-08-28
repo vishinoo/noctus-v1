@@ -148,13 +148,13 @@ export default function ProfileSetupPage() {
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             width: '100%', padding: '14px 20px', borderRadius: 10,
-            background: saving || !name.trim() ? 'var(--n-tint-8)' : '#fff',
+            background: saving || !name.trim() ? 'var(--n-tint-8)' : 'var(--n-cta-bg)',
             color: saving || !name.trim() ? 'rgba(255,255,255,0.25)' : '#000',
             border: 'none', fontSize: 14, fontWeight: 700,
             cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit',
             transition: 'background 0.15s, color 0.15s',
           }}
-          onMouseEnter={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#e8e8e8'; }}
+          onMouseEnter={e => { if (!saving && name.trim()) e.currentTarget.style.background = 'var(--n-on-surface)'; }}
           onMouseLeave={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#fff'; }}
         >
           {saving ? <><Spinner /> Saving…</> : isEdit ? 'Save changes' : 'Continue →'}

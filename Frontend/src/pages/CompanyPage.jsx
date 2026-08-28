@@ -223,7 +223,7 @@ export default function CompanyPage() {
             disabled={saving}
             style={{
               width: '100%', padding: '12px 0', borderRadius: 8, fontWeight: 600, fontSize: 14,
-              background: saving ? 'var(--n-card2)' : '#fff', color: saving ? 'var(--n-ink-7)' : '#000',
+              background: saving ? 'var(--n-card2)' : 'var(--n-cta-bg)', color: saving ? 'var(--n-ink-7)' : 'var(--n-cta-fg)',
               border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
               transition: 'background 0.15s, color 0.15s', fontFamily: 'inherit',
             }}

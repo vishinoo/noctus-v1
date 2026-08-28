@@ -3,15 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { getChips } from '../lib/sparkDisplay.js';
+import AgentGlyph from '../lib/agentGlyph.jsx';
 import toast from 'react-hot-toast';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
+// Only categories the catalog actually has agents in, ordered by how many.
+// The old list carried 14 chips that matched nothing — HR, Healthcare, Legal,
+// Real Estate, Trades, Fitness, Insurance, Engineering, Food, Consulting,
+// SaaS, Scheduling — every one of them a filter that returned an empty grid.
+// Reputation, Communication and Analytics are dropped too: one live agent
+// each, and all three stay reachable from All and from search.
 const CATEGORIES = [
-  'All','Solopreneur','Sales','Communication','Finance','Marketing','Support',
-  'E-Commerce','Reputation','HR','Analytics','Strategy','Scheduling',
-  'Content','Operations','CX','Healthcare','Legal','Real Estate',
-  'Trades','Fitness','Insurance','Research','Productivity','Engineering',
-  'Food','Consulting','SaaS',
+  'All','Solopreneur','Marketing','Finance','Operations','E-Commerce',
+  'Strategy','Sales','CX','Support','Research','Productivity','Content',
 ];
 
 const hiddenNote = {
@@ -24,7 +28,8 @@ const hiddenNote = {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DiscoverPage() {
   const [agents,    setAgents]    = useState([]);
-  const [sparks,    setSparks]    = useState([]);
+  const [starters,  setStarters]  = useState([]);
+  const [hiring,    setHiring]    = useState(null);
   // Template ids already on the user's team. Discover is a catalog of what you
   // *could* hire, so anything already hired is filtered out of it.
   const [ownedIds,  setOwnedIds]  = useState(() => new Set());
@@ -41,7 +46,7 @@ export default function DiscoverPage() {
 
   useEffect(() => { load(); }, [search, category]);
 
-  // Indy can install a spark or build an agent without leaving this page —
+  // Indy can hire an agent or install a tool without leaving this page —
   // without this the newly-hired workers would sit in the catalog until a
   // manual refresh, which is exactly what the filter is meant to prevent.
   useEffect(() => {
@@ -77,18 +82,18 @@ export default function DiscoverPage() {
     try {
       const params = {};
       if (search) params.search = search;
-      if (category === 'Solopreneur') params.tag = 'solo';
+      if (category === 'Solopreneur') params.tag = 'solopreneur';
       else if (category !== 'All') params.category = category;
-      const [agentRes, sparkRes, mineRes] = await Promise.allSettled([
+      const [agentRes, starterRes, mineRes] = await Promise.allSettled([
         api.get('/agents/marketplace', { params }),
-        api.get('/agents/sparks'),
+        api.get('/workers/starters'),
         // Discover is browsable signed-out (guest browsing), where this 401s.
         // A rejected promise just means "owns nothing", which is correct.
         api.get('/agents/my'),
       ]);
       if (seq !== loadSeq.current) return; // a newer request has since started
       if (agentRes.status === 'fulfilled') setAgents(agentRes.value.data.agents || []);
-      if (sparkRes.status === 'fulfilled') setSparks(sparkRes.value.data.sparks || []);
+      if (starterRes.status === 'fulfilled') setStarters(starterRes.value.data.starters || []);
       setOwnedIds(mineRes.status === 'fulfilled'
         ? new Set((mineRes.value.data.agents || []).map(a => a.agentId).filter(Boolean))
         : new Set());
@@ -100,42 +105,23 @@ export default function DiscoverPage() {
   const visibleAgents = agents.filter(a => !ownedIds.has(a.id));
   const hiddenAgentCount = agents.length - visibleAgents.length;
 
-  const visibleSparks = sparks.filter(s => {
-    // A spark is only fully redundant once every worker in it is on the team —
-    // a partly-installed spark still has something to add, and the install
-    // endpoint already skips the duplicates (it reports `newInstalls`).
-    const ids = s.agentIds || [];
-    if (ids.length > 0 && ids.every(id => ownedIds.has(id))) return false;
-    if (category === 'Solopreneur' && !(s.tags || []).some(t => t.toLowerCase() === 'solo')) return false;
-    if (search) return (
-      s.title.toLowerCase().includes(search.toLowerCase()) ||
-      s.description.toLowerCase().includes(search.toLowerCase()) ||
-      (s.tags || []).some(t => t.toLowerCase().includes(search.toLowerCase()))
-    );
-    if (category !== 'All' && category !== 'Solopreneur') return s.category === category || (s.tags || []).some(t => t.toLowerCase().includes(category.toLowerCase()));
-    return true;
-  });
 
-  async function installSpark(spark) {
-    toast.loading(`Adding ${spark.title} to your team…`, { id: 'spark-install' });
+  // Discover's second tab hires a worker rather than installing a bundle.
+  // Sparks used to install several workflows at once; a starter puts someone
+  // on the team who already knows the job and can reach the right tools.
+  async function hireStarter(starter) {
+    setHiring(starter.id);
     try {
-      const { data } = await api.post(`/agents/install-spark/${spark.id}`);
-      toast.dismiss('spark-install');
-      const n = data.newInstalls || 0;
-      toast.success(n > 0 ? `${spark.title} — ${n} workers added` : `${spark.title} already in your team`);
-      if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
-      navigate('/my-agents');
+      const { data } = await api.post('/workers', { starterId: starter.id });
+      toast.success(`${data.worker.name} is on the team`);
+      navigate(`/my-agents/${data.worker.workerId}`);
     } catch (err) {
-      toast.dismiss('spark-install');
-      toast.error('Installation failed — check your connection');
-    }
+      toast.error(err.response?.data?.error || 'Could not hire that agent');
+    } finally { setHiring(null); }
   }
 
   function openAgent(agent) {
     navigate(`/discover/${agent.id}`, { state: { agent } });
-  }
-  function openSpark(spark) {
-    navigate(`/discover/spark/${spark.id}`, { state: { spark } });
   }
 
   return (
@@ -147,7 +133,7 @@ export default function DiscoverPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
             <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>Discover</h1>
-            <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>Agents and Spark bundles for your business</div>
+            <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>Tools and ready-made agents for your business</div>
           </div>
         </div>
 
@@ -158,7 +144,7 @@ export default function DiscoverPage() {
             <circle cx="8.5" cy="8.5" r="5"/><path d="M15 15l-3-3" strokeLinecap="round"/>
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search agents and sparks…"
+            placeholder="Search tools…"
             style={{ width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 20,
               padding: '7px 14px 7px 34px', color: 'var(--n-on-surface)', fontSize: 12, outline: 'none',
               fontFamily: 'inherit', boxSizing: 'border-box' }}
@@ -169,14 +155,14 @@ export default function DiscoverPage() {
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, marginBottom: 10 }}>
           {[
-            { id: 'agents', label: 'Agents', count: agents.length },
-            { id: 'sparks', label: 'Sparks', count: visibleSparks.length, badge: 'AI bundles' },
+            { id: 'agents', label: 'Tools', count: agents.length },
+            { id: 'sparks', label: 'Agents', count: starters.length, badge: 'ready to hire' },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-              background: activeTab === tab.id ? '#fff' : 'transparent',
-              color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.45)',
+              background: activeTab === tab.id ? 'var(--n-cta-bg)' : 'transparent',
+              color: activeTab === tab.id ? 'var(--n-cta-fg)' : 'var(--n-on-surface-45)',
               border: activeTab === tab.id ? 'none' : '1px solid #222',
               cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
             }}>
@@ -206,8 +192,8 @@ export default function DiscoverPage() {
               fontFamily: 'inherit', cursor: 'pointer',
               fontWeight: category === 'All' ? 600 : 500,
               border: `1px solid ${category === 'All' ? '#fff' : 'var(--n-border)'}`,
-              background: category === 'All' ? '#fff' : 'transparent',
-              color: category === 'All' ? '#000' : 'rgba(255,255,255,0.45)',
+              background: category === 'All' ? 'var(--n-cta-bg)' : 'transparent',
+              color: category === 'All' ? 'var(--n-cta-fg)' : 'var(--n-on-surface-45)',
             }}
           >All</button>
 
@@ -240,8 +226,8 @@ export default function DiscoverPage() {
                     fontFamily: 'inherit', cursor: 'pointer',
                     fontWeight: category === c ? 600 : 500,
                     border: `1px solid ${category === c ? '#fff' : 'var(--n-border)'}`,
-                    background: category === c ? '#fff' : 'transparent',
-                    color: category === c ? '#000' : 'rgba(255,255,255,0.45)',
+                    background: category === c ? 'var(--n-cta-bg)' : 'transparent',
+                    color: category === c ? 'var(--n-cta-fg)' : 'var(--n-on-surface-45)',
                   }}
                 >{c}</button>
               ))}
@@ -262,15 +248,17 @@ export default function DiscoverPage() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', position: 'relative', zIndex: 1 }}>
         {loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 160 }}>
-            <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+            <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
           </div>
         ) : activeTab === 'agents' ? (
           <>
-            {/* Agents tab shows only agents — no Sparks mixed in, regardless
-                of category filter. Sparks live exclusively on the Sparks tab. */}
+            {/* Tools tab shows only tools. The tab id stays 'agents': it keys
+                off the same catalog the backend still calls agents, and
+                renaming it would touch the fetch, the filters and the deep
+                links for a label change. */}
             {visibleAgents.length === 0 ? (
               <EmptyState icon="search"
-                message={hiddenAgentCount > 0 ? 'Nothing new here' : 'No agents found'}
+                message={hiddenAgentCount > 0 ? 'Nothing new here' : 'No tools found'}
                 sub={hiddenAgentCount > 0
                   ? 'Every match is already on your team'
                   : 'Try a different search or category'} />
@@ -285,7 +273,7 @@ export default function DiscoverPage() {
                 {/* Without this the catalog just silently shrinks and it looks
                     like results went missing. */}
                 {hiddenAgentCount > 0 && (
-                  <button onClick={() => navigate('/my-agents')} style={hiddenNote}
+                  <button onClick={() => navigate('/tools')} style={hiddenNote}
                     onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
                     onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.32)'}>
                     {hiddenAgentCount} already on your team — hidden · View team →
@@ -295,14 +283,16 @@ export default function DiscoverPage() {
             )}
           </>
         ) : (
-          /* Sparks tab */
-          visibleSparks.length === 0 ? (
-            <EmptyState icon="spark" message="No sparks found" sub="Try a different category" />
+          /* Agents tab — ready-made workers you hire in one click. Not
+             filtered by the category pills: those describe tools, and a
+             starter spans several of them. */
+          starters.length === 0 ? (
+            <EmptyState icon="spark" message="No starter agents" sub="Try again in a moment" />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-              {visibleSparks.map((spark, idx) => (
-                <SparkCard key={spark.id} spark={spark} idx={idx}
-                  onInstall={() => installSpark(spark)} onViewDetails={() => openSpark(spark)} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 12 }}>
+              {starters.map((st, idx) => (
+                <StarterCard key={st.id} starter={st} idx={idx}
+                  hiring={hiring === st.id} onHire={() => hireStarter(st)} />
               ))}
             </div>
           )
@@ -334,156 +324,43 @@ export default function DiscoverPage() {
   );
 }
 
-// ── Spark card — same compact format as AgentCard ────────────────────────────
-function SparkCard({ spark, idx, onInstall, onViewDetails }) {
-  const [installing, setInstalling] = useState(false);
-  const th = CAT_THEME[spark.category] || DEFAULT_THEME;
-  const workerCount = spark.agentIds?.length || 0;
-  const headerBg = `linear-gradient(${th.g})`;
-
-  const BINDING_CHIP = {
-    email: 'Gmail', phone: 'SMS', calendar: 'Calendar', crm: 'CRM',
-    sheets: 'Sheets', slack: 'Slack', social_accounts: 'Social',
-    accounting: 'QuickBooks', shopify: 'Shopify',
-  };
-  const chips = (() => {
-    const raw = (spark.requiredBindings || []).map(b => BINDING_CHIP[b]).filter(Boolean);
-    if (raw.length) return raw.slice(0, 3);
-    return (spark.tags || []).slice(0, 3).map(t => t.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
-  })();
-
-  async function handleInstall(e) {
-    e.stopPropagation();
-    setInstalling(true);
-    try { await onInstall(); } finally { setInstalling(false); }
-  }
-
+// ── Starter agent card ───────────────────────────────────────────────────────
+function StarterCard({ starter, idx, onHire, hiring }) {
   return (
-    <div
-      onClick={onViewDetails}
-      style={{
-        background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 14,
-        overflow: 'hidden', cursor: 'pointer',
-        transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
-        display: 'flex', flexDirection: 'column',
-        opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards`,
-      }}
-      onMouseOver={e => {
-        e.currentTarget.style.borderColor = GT.glassLineHover;
-        e.currentTarget.style.transform = 'translateY(-2px)';
-        e.currentTarget.style.boxShadow = '0 10px 28px rgba(0,0,0,0.6)';
-      }}
-      onMouseOut={e => {
-        e.currentTarget.style.borderColor = GT.glassLine;
-        e.currentTarget.style.transform = 'none';
-        e.currentTarget.style.boxShadow = 'none';
-      }}
-    >
-      {/* Gradient header — identical proportions to AgentCard */}
-      <div style={{ position: 'relative', height: 110, background: headerBg, flexShrink: 0 }}>
-        {/* Category watermark */}
-        <svg style={{ position: 'absolute', right: -10, bottom: -10, opacity: 0.07, pointerEvents: 'none' }}
-          width="120" height="120" viewBox="0 0 24 24" fill="none"
-          stroke="#fff" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d={th.p} />
-        </svg>
-
-        {/* Category pill — top left */}
-        <span style={{
-          position: 'absolute', top: 10, left: 10,
-          fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
-          background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)',
-          textTransform: 'uppercase', letterSpacing: '0.06em',
-        }}>{spark.category}</span>
-
-        {/* Worker count — top right (mirrors price pill) */}
-        <span style={{
-          position: 'absolute', top: 10, right: 10,
-          fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 6,
-          background: 'rgba(91,138,255,0.18)', color: 'rgba(91,138,255,0.9)',
-          border: '1px solid rgba(91,138,255,0.22)',
-        }}>{workerCount} workers</span>
-
-        {/* Icon — bottom left */}
+    <div style={{
+      background: 'var(--n-card-solid)', border: `1px solid ${starter.accent}30`, borderRadius: 18,
+      padding: 18, display: 'flex', flexDirection: 'column', gap: 12, minHeight: 190,
+      opacity: 0, animation: `cardIn 0.22s ease ${idx * 0.04}s forwards`,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{
-          position: 'absolute', bottom: 10, left: 12,
-          width: 36, height: 36, borderRadius: 10,
-          background: 'rgba(0,0,0,0.42)',
-          border: '1px solid var(--n-lift-15)',
+          width: 54, height: 54, borderRadius: 16, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: 'rgba(255,255,255,0.95)',
+          background: `${starter.accent}14`, border: `1px solid ${starter.accent}38`,
         }}>
-          <AgentSvgIcon agentId={spark.id} category={spark.category} size={18} />
+          <AgentGlyph id={starter.id} accent={starter.accent} size={40} title={starter.name} />
         </div>
-
-        {/* Setup time — bottom right */}
-        {spark.estimatedSetupTime && (
-          <span style={{
-            position: 'absolute', bottom: 10, right: 12,
-            fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.55)',
-            background: 'rgba(0,0,0,0.42)',
-            padding: '3px 7px', borderRadius: 5,
-          }}>{spark.estimatedSetupTime}</span>
-        )}
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: GT.text, letterSpacing: '-0.015em' }}>{starter.name}</div>
+          <div style={{ fontSize: 11, color: starter.accent, fontWeight: 600, marginTop: 1 }}>{starter.role}</div>
+        </div>
       </div>
 
-      {/* Body — identical layout to AgentCard */}
-      <div style={{ padding: '11px 13px 12px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <div style={{
-          fontSize: 12, fontWeight: 700, color: '#f8fafc',
-          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          marginBottom: 4,
-        }}>{spark.title}</div>
+      <div style={{ fontSize: 12, color: GT.sub, lineHeight: 1.55, flex: 1 }}>{starter.blurb}</div>
 
-        <div style={{
-          fontSize: 10, color: GT.sub, lineHeight: 1.5,
-          overflow: 'hidden', display: '-webkit-box',
-          WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-          flex: 1, marginBottom: 8,
-        }}>{spark.description}</div>
-
-        {spark.kpiLabels?.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-            {spark.kpiLabels.slice(0, 2).map(kpi => (
-              <span key={kpi} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 9.5, fontWeight: 600, color: '#4cd97a' }}>
-                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#4cd97a" strokeWidth="3" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
-                {kpi}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 }}>
-            {chips.length > 0 ? chips.map(chip => (
-              <span key={chip} style={{
-                fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5,
-                background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.5)',
-                whiteSpace: 'nowrap', letterSpacing: '0.02em',
-              }}>{chip}</span>
-            )) : (
-              <span style={{ fontSize: 9, fontWeight: 600, padding: '3px 7px', borderRadius: 5, background: 'var(--n-lift-6)', border: '1px solid var(--n-lift-7)', color: 'rgba(255,255,255,0.35)' }}>AI Bundle</span>
-            )}
-          </div>
-          <button
-            onClick={handleInstall}
-            disabled={installing}
-            style={{
-              width: 22, height: 22, borderRadius: 6, flexShrink: 0,
-              background: 'var(--n-raised)', border: '1px solid #222',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--n-on-surface-45)', cursor: installing ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s',
-            }}
-            onMouseOver={e => { if (!installing) { e.currentTarget.style.background='rgba(91,138,255,0.08)'; e.currentTarget.style.borderColor='rgba(91,138,255,0.3)'; e.currentTarget.style.color='#5B8AFF'; } }}
-            onMouseOut={e => { if (!installing) { e.currentTarget.style.background='var(--n-raised)'; e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}
-          >
-            {installing
-              ? <div style={{ width: 8, height: 8, border: '1.5px solid rgba(91,138,255,0.3)', borderTopColor: '#5B8AFF', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-              : <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M5 10h10M13 7l3 3-3 3"/></svg>
-            }
-          </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--n-lift-6)', paddingTop: 12 }}>
+        <div style={{ fontSize: 10.5, color: 'var(--n-on-surface-30)' }}>
+          {/* Says up front whether this starter would arrive able to do
+              anything, rather than hiring someone with no tools to run. */}
+          {starter.toolCount > 0
+            ? <><strong style={{ color: GT.text, fontWeight: 700 }}>{starter.toolCount}</strong> of your tools</>
+            : 'No matching tools yet'}
         </div>
+        <button onClick={onHire} disabled={hiring} style={{
+          marginLeft: 'auto', fontSize: 11.5, fontWeight: 600, padding: '7px 14px', borderRadius: 8,
+          cursor: hiring ? 'wait' : 'pointer', fontFamily: 'inherit', border: 'none',
+          background: starter.accent, color: 'var(--n-on-brand)',
+        }}>{hiring ? 'Hiring…' : 'Hire'}</button>
       </div>
     </div>
   );

@@ -40,13 +40,27 @@ function nodeRunCost(n) {
 }
 
 // ── Node type colours ─────────────────────────────────────────────────────────
-const NODE_COLORS = {
+const NODE_COLORS_DARK = {
   trigger:   { bg: '#0d1828', border: '#2d6ab8', text: '#6aaae8', label: 'Trigger'   },
   ai:        { bg: '#130e22', border: '#6038c0', text: '#a070e0', label: 'AI'        },
   loop:      { bg: '#0a1a14', border: '#1e8870', text: '#30d0b0', label: 'Loop'      },
   condition: { bg: '#1a1200', border: '#8a6c10', text: '#d0a030', label: 'Condition' },
   action:    { bg: '#0a1812', border: '#248848', text: '#48c870', label: 'Action'    },
 };
+
+// Light mode can't reuse the dark set: those `bg` values are near-black tints
+// meant to sit ON a dark canvas, and over a white one they render as murky
+// grey with washed pastel text. Here the node is FILLED with its saturated
+// colour and the text goes white — the same treatment the cards get.
+const NODE_COLORS_LIGHT = {
+  trigger:   { bg: '#2f6fc0', border: '#1f4f8f', text: '#ffffff', label: 'Trigger'   },
+  ai:        { bg: '#6038c0', border: '#47299a', text: '#ffffff', label: 'AI'        },
+  loop:      { bg: '#12806a', border: '#0c6153', text: '#ffffff', label: 'Loop'      },
+  condition: { bg: '#8a6410', border: '#6b4d0b', text: '#ffffff', label: 'Condition' },
+  action:    { bg: '#1f7a3f', border: '#165c2e', text: '#ffffff', label: 'Action'    },
+};
+
+let NODE_COLORS = NODE_COLORS_DARK;
 
 // ── Integration config ─────────────────────────────────────────────────────────
 // icon: path to public SVG (served by Vite) or null for inline SVG
@@ -274,20 +288,22 @@ const NodeBox = React.memo(function NodeBox({
           onClick={e => { e.stopPropagation(); if (connecting) onCompleteConnect(node); }}
           style={{
             width: NODE_W, height: NODE_H, boxSizing: 'border-box', overflow: 'hidden',
-            background: `linear-gradient(165deg, ${c.border}2E, ${c.bg}CC)`,
+            background: c.text === '#ffffff'
+              ? `linear-gradient(165deg, ${c.bg}, ${c.border})`
+              : `linear-gradient(165deg, ${c.border}2E, ${c.bg}CC)`,
             backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)',
             borderRadius: 11,
-            border: `1.5px solid ${selected ? '#e8e8e8' : c.border + 'AA'}`,
+            border: `1.5px solid ${selected ? '#fff' : c.border + 'AA'}`,
             boxShadow: selected
-              ? `inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 2px ${c.border}50, 0 8px 28px rgba(0,0,0,0.6)`
-              : 'inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 16px rgba(0,0,0,0.45)',
+              ? `inset 0 1px 0 rgba(255,255,255,0.18), 0 0 0 2px ${c.border}80, 0 8px 28px rgba(0,0,0,${c.text === '#ffffff' ? 0.22 : 0.6})`
+              : `inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 16px rgba(0,0,0,${c.text === '#ffffff' ? 0.16 : 0.45})`,
             cursor: connecting ? 'crosshair' : 'grab',
             userSelect: 'none', display: 'flex', flexDirection: 'column',
           }}>
           <div style={{ flex: 1, padding: '9px 11px 5px' }}>
             {/* Header row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 5 }}>
-              <span style={{ fontSize: 8, fontWeight: 700, color: c.text, letterSpacing: '0.06em', opacity: 0.7 }}>
+              <span style={{ fontSize: 8, fontWeight: 700, color: c.text, letterSpacing: '0.06em', opacity: c.text === '#ffffff' ? 0.85 : 0.7 }}>
                 {node.type === 'loop' ? '↻' : ''}{(NODE_COLORS[node.type]?.label || 'Node').toUpperCase()}
               </span>
               {/* Integration icon */}
@@ -313,13 +329,13 @@ const NodeBox = React.memo(function NodeBox({
                 }}
                 onClick={e => e.stopPropagation()}
                 onMouseDown={e => e.stopPropagation()}
-                style={{ width: '100%', fontSize: 12, fontWeight: 700, color: 'var(--n-on-surface)', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 2 }}
+                style={{ width: '100%', fontSize: 12, fontWeight: 700, color: '#fff', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 2 }}
               />
             ) : (
               <div
                 onDoubleClick={e => { e.stopPropagation(); onStartLabelEdit(node); }}
                 title="Double-click to retype"
-                style={{ fontSize: 12, fontWeight: 700, color: labelBusy ? 'var(--n-ink-4)' : '#e8e8e8', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2, cursor: 'text' }}>
+                style={{ fontSize: 12, fontWeight: 700, color: labelBusy ? 'rgba(255,255,255,0.5)' : '#fff', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 2, cursor: 'text' }}>
                 {labelBusy ? 'Updating…' : node.label}
               </div>
             )}
@@ -339,36 +355,36 @@ const NodeBox = React.memo(function NodeBox({
                 onBlur={onDescBlur}
                 placeholder="Say what this step should do, then press Enter…"
                 rows={2}
-                style={{ width: '100%', fontSize: 9, color: 'var(--n-ink-2)', background: 'var(--n-lift-6)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '3px 5px', fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.35, boxSizing: 'border-box' }}
+                style={{ width: '100%', fontSize: 9, color: 'rgba(255,255,255,0.9)', background: 'rgba(0,0,0,0.22)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '3px 5px', fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.35, boxSizing: 'border-box' }}
               />
             ) : node.type === 'ai' ? (
               <div
                 onMouseDown={e => { e.stopPropagation(); onStartDescEdit(node); }}
                 title="Click to retype what this step does"
-                style={{ fontSize: 9, color: descBusy ? '#6a6a6a' : preview ? '#484848' : '#3a3a3a', fontStyle: preview ? 'normal' : 'italic', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', cursor: 'text' }}>
+                style={{ fontSize: 9, color: descBusy ? 'rgba(255,255,255,0.45)' : preview ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.5)', fontStyle: preview ? 'normal' : 'italic', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', cursor: 'text' }}>
                 {descBusy ? 'Rewriting instructions…' : preview ? preview.slice(0, 90) : 'Click to describe what this step does…'}
               </div>
             ) : preview ? (
-              <div style={{ fontSize: 9, color: '#484848', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+              <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.72)', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                 {preview.slice(0, 90)}
               </div>
             ) : null}
           </div>
 
           {/* Bottom status bar */}
-          <div style={{ borderTop: `1px solid ${c.border}18`, padding: '3px 8px 4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.16)', padding: '3px 8px 4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
             {integ && (
-              <span style={{ fontSize: 8, color: integ.color + '80' }}>{integ.label}</span>
+              <span style={{ fontSize: 8, color: 'rgba(255,255,255,0.62)' }}>{integ.label}</span>
             )}
-            <span style={{ fontSize: 8, color: '#3a3a3a', marginLeft: 'auto' }}>
+            <span style={{ fontSize: 8, color: 'rgba(255,255,255,0.5)', marginLeft: 'auto' }}>
               {selected ? '● editing' : 'click to edit'}
             </span>
             {selected && (
               <button
                 title="Delete node"
                 onMouseDown={e => { e.stopPropagation(); onDelete(node); }}
-                style={{ background: 'none', border: 'none', color: '#4a2a2a', cursor: 'pointer', padding: '0 0 0 4px', display: 'flex', flexShrink: 0 }}
-                onMouseOver={e => e.currentTarget.style.color = '#f06060'} onMouseOut={e => e.currentTarget.style.color = '#4a2a2a'}>
+                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', padding: '0 0 0 4px', display: 'flex', flexShrink: 0 }}
+                onMouseOver={e => e.currentTarget.style.color = '#ff8a8a'} onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.55)'}>
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
               </button>
             )}
@@ -531,6 +547,10 @@ function applyAutoLayout(nodes, edges) {
 // ── Main component ─────────────────────────────────────────────────────────────
 const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, instanceId, knowledgeFiles = [], bindings = {}, agentTitle = '', onSelectionChange, onSaveWithoutInstance, onSaved }, ref) {
   const navigate = useNavigate();
+  const isLight = useStore(s => s.theme === 'light');
+  // Module-level so the node/edge helpers below can read it without threading
+  // the theme through every one of them.
+  NODE_COLORS = isLight ? NODE_COLORS_LIGHT : NODE_COLORS_DARK;
   const user = useStore(s => s.user);
   const isPro = ['pro', 'business'].includes(user?.plan);
 
@@ -1154,11 +1174,11 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           ) : (
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowAddMenu(v => !v)}
-                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: 'var(--n-on-surface)', cursor: 'pointer', fontFamily: 'inherit' }}>
                 + Add node
               </button>
               {showAddMenu && (
-                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
+                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'var(--n-panel)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
                   {Object.entries(NODE_COLORS).map(([type, c]) => (
                     <button key={type} onClick={() => addNode(type)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', fontSize: 12, textAlign: 'left', color: c.text, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
@@ -1214,7 +1234,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               onMouseOver={e => { e.currentTarget.style.color='var(--n-ink-3)'; e.currentTarget.style.borderColor=GT.glassLineHover; }}
               onMouseOut={e => { e.currentTarget.style.color=GT.sub; e.currentTarget.style.borderColor=GT.glassLine; }}>Fit</button>
             <button onClick={handleSave} disabled={saving}
-              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'var(--n-tint-8)' : '#fff', color: saving ? GT.sub : '#000', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
+              style={{ fontSize: 11, padding: '5px 18px', borderRadius: 7, background: saving ? 'var(--n-tint-8)' : 'var(--n-cta-bg)', color: saving ? GT.sub : 'var(--n-cta-fg)', border: 'none', fontWeight: 700, cursor: saving ? 'default' : 'pointer', fontFamily: 'inherit', opacity: saving ? 0.5 : 1 }}>
               {saving ? 'Saving…' : !instanceId && onSaveWithoutInstance ? 'Save & Continue →' : 'Save'}
             </button>
           </div>
@@ -1387,7 +1407,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               <input
                 value={selectedNode.label}
                 onChange={e => updateSelected({ label: e.target.value })}
-                style={{ flex: 1, fontSize: 14, fontWeight: 700, color: '#e8e8e8', background: 'none', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit' }}
+                style={{ flex: 1, fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)', background: 'none', border: 'none', outline: 'none', padding: 0, fontFamily: 'inherit' }}
                 placeholder="Node name…"
               />
               <button title="Edit label on canvas"
@@ -1890,7 +1910,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                           <div style={{ fontSize: 10, color: 'var(--n-ink-7)', marginBottom: 8 }}>No input fields yet.</div>
                         )}
                         {schema.map((f, i) => (
-                          <div key={i} style={{ marginBottom: 8, padding: 10, borderRadius: 8, background: '#161616', border: '1px solid #232323' }}>
+                          <div key={i} style={{ marginBottom: 8, padding: 10, borderRadius: 8, background: 'var(--n-raised)', border: '1px solid #232323' }}>
                             <div style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
                               <input
                                 value={f.label}
@@ -2166,7 +2186,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                     width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                     padding: '8px', borderRadius: 8, marginBottom: 14, fontFamily: 'inherit', fontSize: 11, fontWeight: 600,
                     border: `1px solid ${isPro ? 'rgba(160,112,224,0.3)' : 'var(--n-line-2)'}`,
-                    background: isPro ? 'rgba(160,112,224,0.08)' : '#161616',
+                    background: isPro ? 'rgba(160,112,224,0.08)' : 'var(--n-raised)',
                     color: autofillLoading ? 'var(--n-ink-6)' : isPro ? '#c0a0f0' : 'var(--n-ink-5)',
                     cursor: autofillLoading ? 'default' : 'pointer',
                   }}>

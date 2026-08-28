@@ -89,7 +89,7 @@ export default function ProfilePage() {
     }
   }
 
-  const inp  = { width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 9, padding: '10px 13px', color: '#e8e8e8', fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' };
+  const inp  = { width: '100%', background: GT.glass, border: `1px solid ${GT.glassLine}`, borderRadius: 9, padding: '10px 13px', color: 'var(--n-on-surface)', fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' };
   const lbl  = { fontSize: 10, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase', display: 'block', marginBottom: 5 };
   const row  = { marginBottom: 16 };
 
@@ -250,8 +250,8 @@ export default function ProfilePage() {
             Cancel
           </button>
           <button onClick={handleSave} disabled={saving || !name.trim()}
-            style={{ padding: '10px 26px', borderRadius: 10, border: 'none', background: saving || !name.trim() ? 'var(--n-tint-8)' : '#fff', color: saving || !name.trim() ? GT.sub : '#000', fontSize: 13, fontWeight: 700, cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'background 0.15s, color 0.15s' }}
-            onMouseEnter={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#e8e8e8'; }}
+            style={{ padding: '10px 26px', borderRadius: 10, border: 'none', background: saving || !name.trim() ? 'var(--n-tint-8)' : 'var(--n-cta-bg)', color: saving || !name.trim() ? GT.sub : 'var(--n-cta-fg)', fontSize: 13, fontWeight: 700, cursor: saving || !name.trim() ? 'default' : 'pointer', fontFamily: 'inherit', transition: 'background 0.15s, color 0.15s' }}
+            onMouseEnter={e => { if (!saving && name.trim()) e.currentTarget.style.background = 'var(--n-on-surface)'; }}
             onMouseLeave={e => { if (!saving && name.trim()) e.currentTarget.style.background = '#fff'; }}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>

@@ -10,6 +10,8 @@ import ProfileSetupPage from './pages/ProfileSetupPage.jsx';
 import AppShell from './components/AppShell.jsx';
 import DiscoverPage from './pages/DiscoverPage.jsx';
 import MyAgentsPage from './pages/MyAgentsPage.jsx';
+import WorkerDetailPage from './pages/WorkerDetailPage.jsx';
+import ToolsPage from './pages/ToolsPage.jsx';
 import AgentDetailPage from './pages/AgentDetailPage.jsx';
 import MarketplaceAgentPage from './pages/MarketplaceAgentPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -142,7 +144,7 @@ export default function App() {
     <ErrorBoundary
       message="Noctus hit an unexpected error and couldn't continue safely."
       fallback={(error, reset) => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 14, padding: 24, textAlign: 'center', background: '#050506', color: 'var(--n-ink-2)', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 14, padding: 24, textAlign: 'center', background: 'var(--n-bg)', color: 'var(--n-ink-2)', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--n-on-surface)' }}>Something went wrong</div>
           <div style={{ fontSize: 13, color: 'var(--n-ink-5)', maxWidth: 420, lineHeight: 1.5 }}>Noctus hit an unexpected error. Reloading usually fixes it — your data is saved.</div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -169,11 +171,14 @@ export default function App() {
       }>
         <Route path="/home"                          element={<HomePage />} />
         <Route path="/discover"                      element={<DiscoverPage />} />
-        <Route path="/discover/spark/:sparkId"       element={<SparkDetailPage />} />
         <Route path="/discover/:agentId"             element={<MarketplaceAgentPage />} />
+        {/* My Agents holds the workers; Tools holds the workflows they call.
+            The :workerId catch-all is last so it can't swallow /tools. */}
         <Route path="/my-agents"                     element={<MyAgentsPage />} />
-        <Route path="/my-agents/spark/:sparkId"      element={<SparkDetailPage />} />
-        <Route path="/my-agents/:instanceId"         element={<AgentDetailPage />} />
+        <Route path="/my-agents/:workerId"           element={<WorkerDetailPage />} />
+        <Route path="/tools"                         element={<ToolsPage />} />
+        <Route path="/tools/spark/:sparkId"          element={<SparkDetailPage />} />
+        <Route path="/tools/:instanceId"             element={<AgentDetailPage />} />
         <Route path="/activity"                      element={<ActivityPage />} />
         <Route path="/connections"                   element={<ConnectionsPage />} />
         {/* Not in the sidebar — Settings is the way in — but this is a real

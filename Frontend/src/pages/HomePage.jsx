@@ -7,6 +7,7 @@ import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { TRIGGER_CHIP } from '../lib/sparkDisplay.js';
 import { INTEGRATION_DEFS, IntegrationIcon } from '../lib/integrationIcons.jsx';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
+import AgentGlyph from '../lib/agentGlyph.jsx';
 
 const T = GT;
 
@@ -57,37 +58,12 @@ function triggerOf(agent) {
   return (agent.workflow?.nodes || []).find(n => n.type === 'trigger')?.triggerType || null;
 }
 
-function isMonitoring(agent) {
-  return agent.status === 'active' && EVENT_TRIGGERS.has(triggerOf(agent));
-}
 
 function scheduleOf(agent) {
   return agent.status === 'active' ? CRON_SPECS[triggerOf(agent)] || null : null;
 }
 
 /** Next occurrence of a cron spec, in the viewer's local time. */
-function nextRunAt(spec, from = new Date()) {
-  const d = new Date(from);
-  d.setSeconds(0, 0);
-  if (spec.hourly) {
-    d.setMinutes(0);
-    if (d <= from) d.setHours(d.getHours() + 1);
-    return d;
-  }
-  d.setHours(spec.hour, 0, 0, 0);
-  if (spec.dom != null) {
-    d.setDate(spec.dom);
-    if (d <= from) d.setMonth(d.getMonth() + 1);
-    return d;
-  }
-  if (spec.dow != null) {
-    d.setDate(d.getDate() + ((spec.dow - d.getDay() + 7) % 7));
-    if (d <= from) d.setDate(d.getDate() + 7);
-    return d;
-  }
-  if (d <= from) d.setDate(d.getDate() + 1);
-  return d;
-}
 
 function formatUntil(date) {
   const mins = Math.round((date.getTime() - Date.now()) / 60000);
@@ -272,7 +248,7 @@ function Composer({ onSubmit, suggestions, onSuggest, greeting, connected, onCon
             fontSize: 12.5, fontWeight: 700, fontFamily: T.font,
             cursor: value.trim() ? 'pointer' : 'not-allowed',
             background: value.trim() ? 'linear-gradient(135deg,#5B8AFF,#a78bfa)' : 'rgba(255,255,255,0.07)',
-            color: value.trim() ? '#fff' : T.sub,
+            color: value.trim() ? 'var(--n-on-surface)' : T.sub,
             boxShadow: value.trim() ? '0 4px 22px rgba(91,138,255,0.32)' : 'none',
             transition: 'box-shadow 0.15s, background 0.15s',
             display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
@@ -284,77 +260,10 @@ function Composer({ onSubmit, suggestions, onSuggest, greeting, connected, onCon
 }
 
 // ── Active work ───────────────────────────────────────────────────────────────
-function RunningCard({ run, onClick }) {
-  const awaiting = run.status === 'awaiting_approval';
-  const accent = awaiting ? T.amber : T.blue;
-  return (
-    <button onClick={onClick} style={{
-      textAlign: 'left', border: `1px solid ${accent}33`, borderRadius: 13,
-      background: `${accent}0a`, padding: '12px 13px 11px', cursor: 'pointer',
-      fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
-      transition: 'border-color 0.15s, transform 0.15s',
-    }}
-      onMouseOver={e => { e.currentTarget.style.borderColor = `${accent}80`; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-      onMouseOut={e => { e.currentTarget.style.borderColor = `${accent}33`; e.currentTarget.style.transform = 'none'; }}
-    >
-      <div style={{ fontSize: 12.5, fontWeight: 700, color: T.text, minWidth: 0,
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {run.agentTitle}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ width: 6, height: 6, borderRadius: '50%', background: accent, flexShrink: 0,
-          animation: 'ccPulse 1.6s ease-in-out infinite' }} />
-        <span style={{ fontSize: 10.5, fontWeight: 600, color: accent }}>
-          {awaiting ? 'Needs approval' : 'Running'}
-        </span>
-        <span style={{ marginLeft: 'auto', fontSize: 9.5, color: T.sub, fontVariantNumeric: 'tabular-nums' }}>
-          <Elapsed since={run.timestamp} />
-        </span>
-      </div>
-      {/* An indeterminate bar, not a percentage — the engine has no notion of
-          how far through a workflow it is, and inventing 72% would be a lie. */}
-      <div style={{ height: 3, borderRadius: 2, background: 'var(--n-lift-7)', overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: '45%', borderRadius: 2, background: accent,
-          animation: awaiting ? 'none' : 'ccIndeterminate 1.5s ease-in-out infinite',
-          opacity: awaiting ? 0.5 : 1 }} />
-      </div>
-    </button>
-  );
-}
 
-function MonitorCard({ agent, events, onClick }) {
-  const label = TRIGGER_CHIP[triggerOf(agent)] || 'Trigger';
-  return (
-    <button onClick={onClick} style={{
-      textAlign: 'left', border: `1px solid ${T.border}`, borderRadius: 13,
-      background: 'var(--n-lift-2)', padding: '12px 13px 11px', cursor: 'pointer',
-      fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
-      transition: 'border-color 0.15s, transform 0.15s',
-    }}
-      onMouseOver={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-      onMouseOut={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.transform = 'none'; }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-        <AgentSvgIcon agentId={agent.agentId} category={agent.category} size={16} />
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text, minWidth: 0,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {agent.title}
-        </span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ width: 6, height: 6, borderRadius: '50%', background: T.green, flexShrink: 0 }} />
-        <span style={{ fontSize: 10.5, fontWeight: 600, color: T.green }}>Monitoring</span>
-        <span style={{ marginLeft: 'auto', fontSize: 9.5, color: T.sub }}>{label}</span>
-      </div>
-      <div style={{ fontSize: 10, color: T.sub }}>
-        {events > 0 ? `${events} event${events !== 1 ? 's' : ''} today` : 'No events today'}
-      </div>
-    </button>
-  );
-}
 
 // When nothing is running, the honest answer isn't a grid of unconfigured
-// workers — it's the short path to getting one live. Every step reads its
+// agents — it's the short path to getting one live. Every step reads its
 // state from real data, so this disappears on its own as they're completed.
 function GetStarted({ steps }) {
   return (
@@ -394,66 +303,11 @@ function GetStarted({ steps }) {
   );
 }
 
-function ScheduledRow({ agent, spec, at, onClick, last }) {
-  const soon = at.getTime() - Date.now() < 60 * 60 * 1000;
-  return (
-    <button onClick={onClick} style={{
-      display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left',
-      background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.font,
-      padding: '9px 6px', borderBottom: last ? 'none' : `1px solid ${T.border}`,
-      transition: 'background 0.12s', borderRadius: 7, flexShrink: 0,
-    }}
-      onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.035)'}
-      onMouseOut={e => e.currentTarget.style.background = 'none'}
-    >
-      <AgentSvgIcon agentId={agent.agentId} category={agent.category} size={17} />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: T.text,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {agent.title}
-        </span>
-        <span style={{ display: 'block', fontSize: 9.5, color: T.sub, marginTop: 2 }}>
-          {spec.label}
-        </span>
-      </span>
-      <span style={{ fontSize: 10, fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap',
-        color: soon ? T.blue : T.sub }}>
-        {formatUntil(at)}
-      </span>
-    </button>
-  );
-}
 
 // Once a team is set up, "nothing running this second" is not the same as
-// nothing to show — these are the workers on duty and ready. Only `active`
+// nothing to show — these are the tools on duty and ready. Only `active`
 // agents appear; unconfigured ones stay in Needs attention rather than
 // rebuilding the wall of "Needs setup" cards this panel used to be.
-function StandingByCard({ agent, runs, onClick }) {
-  return (
-    <button onClick={onClick} style={{
-      textAlign: 'left', border: `1px solid ${T.border}`, borderRadius: 13,
-      background: 'var(--n-lift-2)', padding: '12px 13px 11px', cursor: 'pointer',
-      fontFamily: T.font, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0,
-      transition: 'border-color 0.15s, transform 0.15s',
-    }}
-      onMouseOver={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-      onMouseOut={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.transform = 'none'; }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-        <AgentSvgIcon agentId={agent.agentId} category={agent.category} size={16} />
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text, minWidth: 0,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ width: 6, height: 6, borderRadius: '50%', background: T.green, flexShrink: 0, opacity: 0.55 }} />
-        <span style={{ fontSize: 10.5, fontWeight: 600, color: T.sub }}>Ready</span>
-      </div>
-      <div style={{ fontSize: 10, color: T.sub }}>
-        {runs > 0 ? `${runs} run${runs !== 1 ? 's' : ''} so far` : 'Never run'}
-      </div>
-    </button>
-  );
-}
 
 // ── Needs attention ───────────────────────────────────────────────────────────
 function AttentionTile({ count, label, color, onClick, active }) {
@@ -524,7 +378,7 @@ function ApprovalPanel({ approvals, onDecide, deciding }) {
         onChange={e => setNote(e.target.value)}
         placeholder="Add a note (optional)"
         style={{
-          background: 'rgba(0,0,0,0.28)', border: `1px solid ${T.border}`,
+          background: 'var(--n-inset)', border: `1px solid ${T.border}`,
           borderRadius: 9, padding: '7px 10px', fontSize: 11, color: T.text,
           fontFamily: T.font, outline: 'none', width: '100%', boxSizing: 'border-box',
         }}
@@ -552,46 +406,6 @@ const decideBtn = {
 };
 
 // ── Recent ────────────────────────────────────────────────────────────────────
-function RecentRow({ entry, onClick, last }) {
-  const rejected = entry.status === 'rejected';
-  const color = rejected ? T.amber : entry.success ? T.green : T.red;
-  const detail = rejected
-    ? 'Rejected — run stopped'
-    : entry.success
-      ? `${entry.stepsSucceeded || 0} of ${entry.stepsTotal || 0} steps`
-      : (entry.error || 'Run failed');
-
-  return (
-    <button onClick={onClick} style={{
-      display: 'flex', alignItems: 'flex-start', gap: 9, width: '100%', textAlign: 'left',
-      background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.font,
-      padding: '9px 6px', borderBottom: last ? 'none' : `1px solid ${T.border}`,
-      transition: 'background 0.12s', borderRadius: 7, flexShrink: 0,
-    }}
-      onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.035)'}
-      onMouseOut={e => e.currentTarget.style.background = 'none'}
-    >
-      <span style={{ flexShrink: 0, color, fontSize: 11, width: 12, textAlign: 'center', marginTop: 1 }}>
-        {rejected ? '⊘' : entry.success ? '✓' : '✕'}
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: T.text, flex: 1, minWidth: 0,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {entry.agentTitle}
-          </span>
-          <span style={{ fontSize: 9.5, color: T.sub, flexShrink: 0, whiteSpace: 'nowrap' }}>
-            {formatRelative(entry.timestamp)}
-          </span>
-        </span>
-        <span style={{ display: 'block', fontSize: 10.5, color: T.sub, marginTop: 2,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {detail}
-        </span>
-      </span>
-    </button>
-  );
-}
 
 const SUGGESTIONS = [
   'How is my team performing?',
@@ -602,6 +416,7 @@ const SUGGESTIONS = [
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [agents,     setAgents]     = useState([]);
+  const [workers,    setWorkers]    = useState([]);
   const [activity,   setActivity]   = useState([]);
   const [activeRuns, setActiveRuns] = useState([]);
   const [approvals,  setApprovals]  = useState([]);
@@ -624,14 +439,16 @@ export default function HomePage() {
   }, [params, setParams]);
 
   const load = useCallback(async () => {
-    const [ar, actr, runr, aprr, credr] = await Promise.all([
+    const [ar, actr, runr, aprr, credr, wr] = await Promise.all([
       api.get('/agents/my').catch(() => ({ data: { agents: [] } })),
       api.get('/workflow/activity?limit=60').catch(() => ({ data: { logs: [] } })),
       api.get('/workflow/active').catch(() => ({ data: { runs: [] } })),
       api.get('/approvals').catch(() => ({ data: { approvals: [] } })),
       api.get('/credentials').catch(() => ({ data: { connected: [] } })),
+      api.get('/workers').catch(() => ({ data: { workers: [] } })),
     ]);
     setAgents(ar.data.agents || []);
+    setWorkers(wr.data.workers || []);
     setActivity(actr.data.logs || []);
     setActiveRuns(runr.data.runs || []);
     setApprovals(aprr.data.approvals || []);
@@ -655,7 +472,7 @@ export default function HomePage() {
   }, []);
 
   // Indy installs and deploys from its own panel — pick those up instead of
-  // leaving the dashboard showing a team that's a few workers stale.
+  // leaving the dashboard showing a team that's a few agents stale.
   useEffect(() => {
     const onChange = () => load();
     window.addEventListener('noctus:agents-changed', onChange);
@@ -667,60 +484,66 @@ export default function HomePage() {
   const isToday = ts => ts && new Date(ts).toDateString() === todayStr;
 
   const runningIds = useMemo(() => new Set(activeRuns.map(r => r.instanceId)), [activeRuns]);
-  const monitoring = useMemo(
-    () => agents.filter(a => isMonitoring(a) && !runningIds.has(a.instanceId)),
-    [agents, runningIds],
-  );
 
-  const eventsToday = useMemo(() => {
-    const counts = {};
-    for (const a of activity) {
-      if (isToday(a.timestamp)) counts[a.instanceId] = (counts[a.instanceId] || 0) + 1;
-    }
-    return counts;
-  }, [activity]);
 
   // Recomputed on the poll tick so the countdowns stay honest without a
   // dedicated timer.
-  const scheduled = useMemo(() => {
-    const now = new Date();
-    return agents
-      .map(a => ({ agent: a, spec: scheduleOf(a) }))
-      .filter(x => x.spec && !runningIds.has(x.agent.instanceId))
-      .map(x => ({ ...x, at: nextRunAt(x.spec, now) }))
-      .sort((a, b) => a.at - b.at);
-  }, [agents, runningIds, activeRuns]);
 
-  const standingBy = useMemo(() => {
-    const busy = new Set([...runningIds, ...monitoring.map(a => a.instanceId)]);
-    return agents.filter(a => a.status === 'active' && !busy.has(a.instanceId));
-  }, [agents, runningIds, monitoring]);
 
   const needsSetup  = agents.filter(a => a.status === 'pending_setup');
   const failedToday = activity.filter(a => isToday(a.timestamp) && !a.success && a.status !== 'rejected');
   const attentionTotal = approvals.length + needsSetup.length + failedToday.length;
 
-  const recent = useMemo(
-    () => activity.filter(a => a.status !== 'running' && a.status !== 'awaiting_approval').slice(0, 14),
-    [activity],
-  );
+
+  // ── Agents on the dashboard ────────────────────────────────────────────
+  // The board leads with *agents*, not tools: a tool is equipment, and a row
+  // of idle equipment tells you nothing about whether your business is being
+  // run. Tools appear as their own count below.
+  const toolsById = useMemo(() => {
+    const m = {};
+    for (const a of agents) m[a.instanceId] = a;
+    return m;
+  }, [agents]);
+
+  // An agent counts as active once it can actually act — something in its kit
+  // is connected — or once it has already done work.
+  const activeAgents = useMemo(() => workers
+    .map(w => {
+      const kit = (w.authorized || []).map(id => toolsById[id]).filter(Boolean);
+      return { w, kit, ready: kit.filter(t => t.status === 'active').length, running: kit.some(t => runningIds.has(t.instanceId)) };
+    })
+    .filter(x => x.ready > 0 || (x.w.runCount || 0) > 0 || x.running)
+    .sort((a, b) => (b.running - a.running) || ((b.w.runCount || 0) - (a.w.runCount || 0))),
+  [workers, toolsById, runningIds]);
+
+  const activeTools = useMemo(() => agents.filter(a => a.status === 'active'), [agents]);
+
+  // Recent agent activity, newest first — an agent's last message or run,
+  // whichever the record was last touched by.
+  const recentAgents = useMemo(() => [...workers]
+    .filter(w => (w.runCount || 0) > 0 || (w.messages || []).length > 0)
+    .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
+    .slice(0, 12),
+  [workers]);
 
   const activeCount = agents.filter(a => a.status === 'active').length;
+  // Ordered the way it actually happens now: hire someone, give them tools,
+  // connect the accounts those tools need.
   const getStartedSteps = [
-    { done: connected.length > 0,
-      label: 'Connect your tools',
-      detail: connected.length > 0 ? `${connected.length} connected` : 'Gmail, Slack, HubSpot and more',
-      onClick: () => navigate('/connections') },
+    { done: workers.length > 0,
+      label: 'Hire an agent',
+      detail: workers.length > 0 ? `${workers.length} on your team` : 'Pick a role, or describe the job above',
+      onClick: () => navigate('/my-agents') },
     { done: agents.length > 0,
-      label: 'Hire a worker',
-      detail: agents.length > 0 ? `${agents.length} on your team` : 'Pick one from the catalog, or describe it above',
+      label: 'Give them tools',
+      detail: agents.length > 0 ? `${agents.length} installed` : 'Browse Discover, or let an agent ask for one',
       onClick: () => navigate('/discover') },
     { done: activeCount > 0,
-      label: 'Put one to work',
-      detail: activeCount > 0 ? `${activeCount} active` : needsSetup.length
+      label: 'Connect the accounts',
+      detail: activeCount > 0 ? `${activeCount} tool${activeCount === 1 ? '' : 's'} ready` : needsSetup.length
         ? `${needsSetup.length} waiting on setup`
-        : 'Activate a worker to start running',
-      onClick: () => navigate(needsSetup.length ? `/my-agents/${needsSetup[0].instanceId}` : '/my-agents') },
+        : 'Connect Gmail, Shopify and the rest',
+      onClick: () => navigate(needsSetup.length ? `/tools/${needsSetup[0].instanceId}` : '/connections') },
   ];
 
   const hour = new Date().getHours();
@@ -764,7 +587,7 @@ export default function HomePage() {
           display: 'grid',
           // Two rows, both summing to exactly 12 columns:
           //   row 1  composer (8) + attention (4)
-          //   row 2  active (5) + scheduled (3) + recent (4)
+          //   row 2  active agents (5) + active tools (3) + recent (4)
           // Getting this wrong is what pushed the lower cells onto a phantom
           // third row and left the upper two as tall empty boxes.
           gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
@@ -808,78 +631,116 @@ export default function HomePage() {
                 )}
                 {needsSetup.length > 0 && (
                   <AttentionTile count={needsSetup.length} color={T.blue}
-                    label={needsSetup.length === 1 ? 'worker needs setup' : 'workers need setup'}
+                    label={needsSetup.length === 1 ? 'tool needs setup' : 'tools need setup'}
                     onClick={() => navigate(`/my-agents/${needsSetup[0].instanceId}`)} />
                 )}
               </div>
             )}
           </Cell>
 
-          {/* ── Active work — only what is genuinely in flight or on duty.
-                 Idle and unconfigured workers deliberately don't appear: they
-                 belong on My Team, and listing them here both duplicated that
-                 roster and buried the two or three cards that actually matter. */}
+          {/* ── Active agents — who is actually working. Tools moved to
+                 their own cell: a dashboard that leads with equipment tells
+                 you nothing about whether the business is being run. */}
           <Cell span={5}>
-            <CellHead label="Active work" count={activeRuns.length + monitoring.length + standingBy.length}
-              action="My Team →" onAction={() => navigate('/my-agents')} />
+            <CellHead label="Active agents" count={activeAgents.length}
+              action="My Agents →" onAction={() => navigate('/my-agents')} />
             {loading ? <Skeletons n={6} h={78} cols={3} />
-              : activeRuns.length === 0 && monitoring.length === 0 && standingBy.length === 0 ? (
-              // Onboarding is the fallback only while there is genuinely
-              // nothing on duty — the moment a worker goes active this
-              // becomes the live board instead.
+              : activeAgents.length === 0 ? (
               <GetStarted steps={getStartedSteps} />
             ) : (
               <div style={{ ...scrollBody, display: 'grid', alignContent: 'start',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 1fr))', gap: 9 }}>
-                {activeRuns.map(run => (
-                  <RunningCard key={run.id} run={run}
-                    onClick={() => run.status === 'awaiting_approval'
-                      ? setShowApprovals(true)
-                      : navigate(`/my-agents/${run.instanceId}`)} />
-                ))}
-                {monitoring.map(agent => (
-                  <MonitorCard key={agent.instanceId} agent={agent}
-                    events={eventsToday[agent.instanceId] || 0}
-                    onClick={() => navigate(`/my-agents/${agent.instanceId}`)} />
-                ))}
-                {standingBy.map(agent => (
-                  <StandingByCard key={agent.instanceId} agent={agent} runs={agent.kpiData?.executions || 0}
-                    onClick={() => navigate(`/my-agents/${agent.instanceId}`)} />
+                {activeAgents.map(({ w, kit, ready, running }) => (
+                  <button key={w.workerId} onClick={() => navigate(`/my-agents/${w.workerId}`)}
+                    style={{
+                      textAlign: 'left', fontFamily: T.font, cursor: 'pointer', padding: 11,
+                      borderRadius: 13, border: `1px solid ${w.accent}2e`, background: `${w.accent}0a`,
+                      color: T.text, display: 'flex', flexDirection: 'column', gap: 8,
+                    }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <AgentGlyph id={w.workerId} accent={w.accent} size={26} title={w.name} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.name}</div>
+                        <div style={{ fontSize: 9, color: w.accent, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.role}</div>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 9.5, color: T.sub, display: 'flex', gap: 9 }}>
+                      <span>{ready}/{kit.length} ready</span>
+                      <span>{w.runCount || 0} runs</span>
+                      {running && <span style={{ color: T.green, marginLeft: 'auto' }}>running</span>}
+                    </div>
+                  </button>
                 ))}
               </div>
             )}
           </Cell>
 
-          {/* ── Scheduled — the clock-driven half of "on duty". Kept apart
-                 from Active work so a cron agent appears in exactly one place. */}
+          {/* ── Active tools — the equipment that is actually connected and
+                 able to run. Was "Scheduled"; a timer is a property of a tool,
+                 not a category of its own. */}
           <Cell span={3}>
-            <CellHead label="Scheduled" count={scheduled.length} />
-            {loading ? <Skeletons n={5} h={36} /> : scheduled.length === 0 ? (
+            <CellHead label="Active tools" count={activeTools.length}
+              action="Tools →" onAction={() => navigate('/tools')} />
+            {loading ? <Skeletons n={5} h={36} /> : activeTools.length === 0 ? (
               <div style={emptyNote}>
-                No scheduled workers.<br />
-                <button onClick={() => navigate('/discover')} style={linkBtn}>Add one on a timer</button>
+                No tools connected yet.<br />
+                <button onClick={() => navigate('/discover')} style={linkBtn}>Add one</button>
               </div>
             ) : (
               <div style={scrollBody}>
-                {scheduled.map((x, i) => (
-                  <ScheduledRow key={x.agent.instanceId} agent={x.agent} spec={x.spec} at={x.at}
-                    last={i === scheduled.length - 1}
-                    onClick={() => navigate(`/my-agents/${x.agent.instanceId}`)} />
-                ))}
+                {activeTools.map((a, i) => {
+                  const spec = scheduleOf(a);
+                  return (
+                    <button key={a.instanceId} onClick={() => navigate(`/tools/${a.instanceId}`)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left',
+                        padding: '9px 2px', background: 'none', border: 'none', cursor: 'pointer',
+                        fontFamily: T.font, color: T.text,
+                        borderBottom: i === activeTools.length - 1 ? 'none' : `1px solid ${T.border}`,
+                      }}>
+                      <span style={{
+                        width: 6, height: 6, borderRadius: '50%', flexShrink: 0, background: T.green,
+                        boxShadow: `0 0 6px ${T.green}`,
+                      }} />
+                      <span style={{ fontSize: 11, minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {a.title}
+                      </span>
+                      <span style={{ fontSize: 9, color: T.sub, flexShrink: 0 }}>
+                        {runningIds.has(a.instanceId) ? 'running' : spec ? 'on a timer' : 'on demand'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </Cell>
 
-          {/* ── Recent ─────────────────────────────────────────────────── */}
+          {/* ── Recent — which agent last did something, not which row of a
+                 log fired. */}
           <Cell span={4}>
             <CellHead label="Recent" action="All activity →" onAction={() => navigate('/activity')} />
-            {loading ? <Skeletons n={6} h={34} /> : recent.length === 0 ? (
-              <div style={emptyNote}>Nothing has run yet.</div>
+            {loading ? <Skeletons n={6} h={34} /> : recentAgents.length === 0 ? (
+              <div style={emptyNote}>No agent has done anything yet.</div>
             ) : (
               <div style={scrollBody}>
-                {recent.map((entry, i) => (
-                  <RecentRow key={entry.id || i} entry={entry} last={i === recent.length - 1}
-                    onClick={() => navigate(`/my-agents/${entry.instanceId}`)} />
+                {recentAgents.map((w, i) => (
+                  <button key={w.workerId} onClick={() => navigate(`/my-agents/${w.workerId}`)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left',
+                      padding: '9px 2px', background: 'none', border: 'none', cursor: 'pointer',
+                      fontFamily: T.font, color: T.text,
+                      borderBottom: i === recentAgents.length - 1 ? 'none' : `1px solid ${T.border}`,
+                    }}>
+                    <AgentGlyph id={w.workerId} accent={w.accent} size={20} title={w.name} />
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: 'block', fontSize: 11, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.name}</span>
+                      <span style={{ display: 'block', fontSize: 9, color: T.sub }}>
+                        {(w.runCount || 0) > 0 ? `${w.runCount} run${w.runCount === 1 ? '' : 's'}` : 'talked'}
+                        {(w.memory || []).length ? ` · ${w.memory.length} learned` : ''}
+                      </span>
+                    </span>
+                    <span style={{ fontSize: 9, color: T.sub, flexShrink: 0 }}>{formatRelative(w.updatedAt)}</span>
+                  </button>
                 ))}
               </div>
             )}

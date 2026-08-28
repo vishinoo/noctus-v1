@@ -118,8 +118,8 @@ export default function ActivityPage() {
                   onClick={() => setParams(f.key === 'all' ? {} : { filter: f.key })}
                   style={{
                     border: `1px solid ${active ? 'transparent' : T.border}`,
-                    background: active ? '#fff' : 'transparent',
-                    color: active ? '#000' : T.sub,
+                    background: active ? 'var(--n-cta-bg)' : 'transparent',
+                    color: active ? 'var(--n-cta-fg)' : T.sub,
                     borderRadius: 18, padding: '5px 13px', fontSize: 11.5, fontWeight: 600,
                     cursor: 'pointer', fontFamily: T.font, transition: 'background 0.15s, color 0.15s',
                   }}>

@@ -5,6 +5,27 @@ import { persist } from 'zustand/middleware';
 // exchange is always what survives.
 export const INDY_HISTORY_LIMIT = 14;
 
+// Indy rail sizing. Lives here rather than in the component because the store
+// holds the persisted width and needs the default to seed it.
+// MAX is also bounded at runtime by MIN_MAIN — the page always keeps enough
+// room to stay readable, however wide the rail is dragged.
+export const INDY_DEFAULT_WIDTH = 400;
+export const INDY_MIN_WIDTH     = 320;
+export const INDY_MAX_WIDTH     = 760;
+// Floor for the content column itself. The nav rail is not part of it, so it
+// has to be subtracted too — reserving this out of the raw viewport would
+// leave the page a sidebar's width narrower than intended.
+export const INDY_MIN_MAIN      = 640;
+export const APP_SIDEBAR_WIDTH  = 176;
+
+// The stored width is only valid against the viewport it was set in — a
+// narrower window on the next visit has to pull it back in.
+export const clampIndyWidth = (px, viewport = typeof window !== 'undefined' ? window.innerWidth : 1440) => {
+  const room = viewport - APP_SIDEBAR_WIDTH - INDY_MIN_MAIN;
+  const max = Math.max(INDY_MIN_WIDTH, Math.min(INDY_MAX_WIDTH, room));
+  return Math.round(Math.min(max, Math.max(INDY_MIN_WIDTH, px)));
+};
+
 export const useStore = create(
   persist(
     (set) => ({
@@ -67,6 +88,14 @@ export const useStore = create(
       indyOpen: false,
       setIndyOpen: (val) => set(s => ({ indyOpen: typeof val === 'function' ? val(s.indyOpen) : val })),
 
+      // How wide the rail is, in px. Dragged by the grip on the panel's left
+      // edge and persisted, because how much of the page you want to keep
+      // visible while talking to Indy is a lasting preference, not a
+      // per-session one. Indy owns the clamping — the viewport can be a
+      // different size on the next visit than it was when this was stored.
+      indyWidth: INDY_DEFAULT_WIDTH,
+      setIndyWidth: (px) => set({ indyWidth: px }),
+
       // Conversation survives navigation and reload. Capped: this is a
       // working scratchpad, not an archive, and the whole array is written to
       // localStorage on every message — letting it grow unbounded would both
@@ -93,6 +122,7 @@ export const useStore = create(
       partialize: (state) => ({
         demoMode: state.demoMode,
         indyMessages: state.indyMessages,
+        indyWidth: state.indyWidth,
         theme: state.theme,
       }),
     }

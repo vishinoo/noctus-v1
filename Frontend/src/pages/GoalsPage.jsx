@@ -134,7 +134,7 @@ function GoalItem({ goal, onActivate }) {
               disabled={activating}
               style={{
                 marginTop: 12, width: '100%', padding: '11px 0', borderRadius: 8,
-                background: activating ? 'var(--n-tint-8)' : '#fff', color: activating ? GT.sub : '#000',
+                background: activating ? 'var(--n-tint-8)' : 'var(--n-cta-bg)', color: activating ? GT.sub : 'var(--n-cta-fg)',
                 border: 'none', fontSize: 13, fontWeight: 600, cursor: activating ? 'not-allowed' : 'pointer',
                 transition: 'background 0.15s, color 0.15s',
               }}
@@ -266,8 +266,8 @@ export default function GoalsPage() {
                 disabled={loading || !objective.trim()}
                 style={{
                   padding: '8px 16px', borderRadius: 8, fontWeight: 600, fontSize: 12,
-                  background: loading || !objective.trim() ? 'var(--n-tint-8)' : '#fff',
-                  color: loading || !objective.trim() ? GT.sub : '#000',
+                  background: loading || !objective.trim() ? 'var(--n-tint-8)' : 'var(--n-cta-bg)',
+                  color: loading || !objective.trim() ? GT.sub : 'var(--n-cta-fg)',
                   border: 'none', cursor: loading || !objective.trim() ? 'not-allowed' : 'pointer',
                   transition: 'background 0.15s, color 0.15s', fontFamily: 'inherit',
                 }}

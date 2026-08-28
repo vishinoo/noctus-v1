@@ -61,7 +61,7 @@ export default function AgentInputForm({ schema, instanceId, onRun, running, dis
       {error && <div style={{ fontSize: 10.5, color: T.red }}>{error}</div>}
       <button onClick={handleSubmit} disabled={running || disabled} title={disabled ? disabledTitle : undefined}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 10,
-          background: running || disabled ? 'var(--n-card2)' : '#fff', color: running || disabled ? T.sub : '#000',
+          background: running || disabled ? 'var(--n-card2)' : 'var(--n-cta-bg)', color: running || disabled ? T.sub : 'var(--n-cta-fg)',
           border: 'none', fontSize: 12, fontWeight: 700, cursor: running || disabled ? 'default' : 'pointer', fontFamily: 'inherit' }}>
         {running
           ? <div style={{ width: 10, height: 10, border: '1.5px solid #444', borderTopColor: 'var(--n-ink-4)', borderRadius: '50%', animation: 'spin .7s linear infinite' }} />

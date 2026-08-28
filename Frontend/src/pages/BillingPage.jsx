@@ -82,7 +82,7 @@ function DailyChart({ data }) {
   return (
     <div style={{ position: 'relative' }}>
       {hovered !== null && data[hovered] && (
-        <div style={{ position: 'absolute', top: -8, left: `calc(${(hovered / data.length) * 100}% + 8px)`, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 10, color: T.text, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 10 }}>
+        <div style={{ position: 'absolute', top: -8, left: `calc(${(hovered / data.length) * 100}% + 8px)`, background: 'var(--n-panel)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 10, color: T.text, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 10 }}>
           <div style={{ fontWeight: 700, marginBottom: 2 }}>${(data[hovered].costCents / 100).toFixed(3)}</div>
           <div style={{ color: T.sub }}>{data[hovered].runs} runs</div>
         </div>
@@ -600,7 +600,7 @@ export default function BillingPage() {
       {confirmPlanDef && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => !checkingOut && setConfirmPlanId(null)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${T.border}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+          <div style={{ background: 'var(--n-panel)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${T.border}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4 }}>
               {isFirstSubscribe ? `Start ${confirmPlanDef.label}` : isUpgrade ? `Upgrade to ${confirmPlanDef.label}` : `Switch to ${confirmPlanDef.label}`}

@@ -23,7 +23,7 @@ export default function SparkDetailPage() {
   const location     = useLocation();
   const { state }    = location;
   const navigate     = useNavigate();
-  const fromMyTeam   = location.pathname.startsWith('/my-agents');
+  const fromMyTeam   = location.pathname.startsWith('/tools');
 
   const [spark,        setSpark]        = useState(state?.spark || null);
   const [agents,       setAgents]       = useState([]);
@@ -116,7 +116,7 @@ export default function SparkDetailPage() {
       toast.success(newInstalls > 0 ? `${newInstalls} workers added` : 'Already in your team');
       if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
       window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-      navigate('/my-agents');
+      navigate('/tools');
     } catch {
       toast.dismiss('spark-install');
       toast.error('Installation failed'); setInstalling(false);
@@ -168,7 +168,7 @@ export default function SparkDetailPage() {
   if (loading && !spark) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: BG_GRADIENT }}>
-        <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+        <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     );
@@ -178,7 +178,7 @@ export default function SparkDetailPage() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', background: BG_GRADIENT, gap: 12 }}>
         <div style={{ fontSize: 14, color: GT.sub }}>Spark not found</div>
-        <button onClick={() => navigate(fromMyTeam ? '/my-agents' : '/discover')} style={{ padding: '8px 16px', borderRadius: 8, background: '#fff', color: '#000', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>
+        <button onClick={() => navigate(fromMyTeam ? '/tools' : '/discover')} style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>
           Go Back
         </button>
       </div>
@@ -203,7 +203,7 @@ export default function SparkDetailPage() {
           </svg>
         </button>
         <span style={{ fontSize: 11, color: 'var(--n-on-surface-30)' }}>/</span>
-        <button onClick={() => navigate(fromMyTeam ? '/my-agents' : '/discover')}
+        <button onClick={() => navigate(fromMyTeam ? '/tools' : '/discover')}
           style={{ fontSize: 11, color: GT.sub, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', transition: 'color 0.15s' }}
           onMouseOver={e => e.currentTarget.style.color='var(--n-ink-3)'}
           onMouseOut={e => e.currentTarget.style.color=GT.sub}>
@@ -347,7 +347,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
 
       {loading ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 120 }}>
-          <div style={{ width: 18, height: 18, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+          <div style={{ width: 18, height: 18, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         </div>
       ) : agents.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px 0', color: GT.sub, fontSize: 12 }}>No agents in this spark yet</div>
@@ -417,7 +417,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <div style={{
-            background: 'linear-gradient(165deg, #16171f, #0a0a0e)', border: `1px solid ${GT.glassLine}`, borderRadius: 16,
+            background: 'var(--n-panel)', border: `1px solid ${GT.glassLine}`, borderRadius: 16,
             padding: '28px 28px 24px', width: 340, maxWidth: '90vw',
             boxShadow: '0 24px 64px rgba(0,0,0,0.8)',
           }}>

@@ -17,6 +17,7 @@ let _data = {
   executions:        {},
   subscriptions:     {},
   credentials:       {},
+  workers:           {},
 };
 
 // Load on startup
@@ -30,6 +31,7 @@ if (existsSync(DB_PATH)) {
     _data.executions        ??= {};
     _data.subscriptions     ??= {};
     _data.credentials       ??= {};
+    _data.workers           ??= {};
   } catch (e) {
     console.warn('[fileStore] Failed to parse dev-db.json, starting fresh:', e.message);
   }
@@ -83,6 +85,39 @@ export function fsUpdateAgentInstance(instanceId, patch) {
 
 export function fsDeleteAgentInstance(instanceId) {
   delete _data.userAgents[instanceId];
+  scheduleSave();
+}
+
+// ── Workers ───────────────────────────────────────────────────────────────────
+// The persistent worker the user hires and names ("Maya — Growth"). Surfaced
+// in the UI as an *Agent*; called a worker in code because "agent" is already
+// the installed workflow instance, three modules deep.
+
+export function fsGetWorkers(uid) {
+  return Object.values(_data.workers).filter(w => w.uid === uid);
+}
+
+export function fsGetWorker(workerId) {
+  return _data.workers[workerId] || null;
+}
+
+export function fsPutWorker(worker) {
+  _data.workers[worker.workerId] = worker;
+  scheduleSave();
+  return worker;
+}
+
+export function fsUpdateWorker(workerId, patch) {
+  const existing = _data.workers[workerId];
+  if (existing) {
+    _data.workers[workerId] = { ...existing, ...patch };
+    scheduleSave();
+  }
+  return _data.workers[workerId] || null;
+}
+
+export function fsDeleteWorker(workerId) {
+  delete _data.workers[workerId];
   scheduleSave();
 }
 

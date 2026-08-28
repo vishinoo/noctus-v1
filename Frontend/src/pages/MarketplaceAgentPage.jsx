@@ -125,7 +125,7 @@ function PanZoomViewer({ workflow }) {
 
   if (!nodes.length) {
     return (
-      <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#05050e', borderRadius: 12, border: '1px solid #0f0f1f' }}>
+      <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--n-bg)', borderRadius: 12, border: '1px solid #0f0f1f' }}>
         <span style={{ fontSize: 12, color: '#2a2a3a' }}>No workflow defined</span>
       </div>
     );
@@ -135,7 +135,7 @@ function PanZoomViewer({ workflow }) {
     <div ref={containerRef}
       style={{
         position: 'relative', height: 400, overflow: 'hidden', borderRadius: 12, border: '1px solid #0d0d1a',
-        background: '#05050e',
+        background: 'var(--n-bg)',
         backgroundImage: 'linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
         backgroundSize: '28px 28px',
         cursor: dragging ? 'grabbing' : 'grab',
@@ -233,7 +233,7 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 400 }} />
       <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 401, padding: 20, pointerEvents: 'none' }}>
-        <div style={{ width: '100%', maxWidth: 340, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', borderRadius: 22, border: `1px solid ${GT.glassLine}`, boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
+        <div style={{ width: '100%', maxWidth: 340, background: 'var(--n-panel)', borderRadius: 22, border: `1px solid ${GT.glassLine}`, boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
           {/* Title */}
           <div style={{ padding: '22px 24px 16px' }}>
             <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 4 }}>Confirm Transaction</div>
@@ -373,11 +373,11 @@ export default function MarketplaceAgentPage() {
       await api.post(`/agents/install/${agent.id}`);
       toast.success(`${agent.title} installed!`);
       setShowConfirm(false);
-      navigate('/my-agents');
+      navigate('/tools');
     } catch (err) {
       if (err.response?.status === 409) {
         toast('Already installed', { icon: '✓' });
-        navigate('/my-agents');
+        navigate('/tools');
       } else {
         toast.error('Install failed: ' + (err.response?.data?.error || err.message));
       }
@@ -386,7 +386,7 @@ export default function MarketplaceAgentPage() {
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, background: BG_GRADIENT }}>
-      <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ width: 20, height: 20, border: '2px solid #1a1a1a', borderTopColor: 'var(--n-on-surface)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
@@ -409,7 +409,7 @@ export default function MarketplaceAgentPage() {
           Discover
         </button>
         <span style={{ color: 'var(--n-border)', fontSize: 13 }}>›</span>
-        <span style={{ fontSize: 12, color: 'var(--n-on-surface-30)' }}>{agent.title}</span>
+        <span style={{ fontSize: 12, color: 'var(--n-on-brand-70)' }}>{agent.title}</span>
         <button onClick={handleShare}
           style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, padding: '6px 14px', borderRadius: 8, background: GT.glass, border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s, border-color 0.15s' }}
           onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
@@ -434,7 +434,7 @@ export default function MarketplaceAgentPage() {
           <div style={{ position: 'relative', zIndex: 1, padding: '36px 40px', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' }}>
             {/* Top badges */}
             <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-              <span style={{ fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{agent.category}</span>
+              <span style={{ fontSize: 9, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{agent.category}</span>
               <span style={{ fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: 'var(--n-on-brand-70)' }}>
                 {agent.price > 0 ? `$${agent.price}/run` : 'Free'}
               </span>
@@ -444,12 +444,12 @@ export default function MarketplaceAgentPage() {
             {/* Icon + title + hero install CTA */}
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 18 }}>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18 }}>
-                <div style={{ color: 'rgba(255,255,255,0.92)' }}>
+                <div style={{ color: 'var(--n-on-brand)' }}>
                   <AgentSvgIcon agentId={agent.id} category={agent.category} size={44} />
                 </div>
                 <div>
                   <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 4px', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{agent.title}</h1>
-                  <div style={{ fontSize: 12, color: 'var(--n-on-surface-45)' }}>by Noctus · ★ {rating}</div>
+                  <div style={{ fontSize: 12, color: 'var(--n-on-brand-70)' }}>by Noctus · ★ {rating}</div>
                 </div>
               </div>
               <button onClick={() => setShowConfirm(true)} disabled={!!installing}
@@ -562,8 +562,8 @@ export default function MarketplaceAgentPage() {
                 <div style={{ fontSize: 12, color: GT.sub }}>Installs in seconds · {agent.requiredBindings?.length ? 'connect integrations in Settings' : 'no integrations required'}</div>
               </div>
               <button onClick={() => setShowConfirm(true)} disabled={installing}
-                style={{ padding: '14px 36px', borderRadius: 14, border: 'none', background: '#fff', color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s,transform 0.1s', flexShrink: 0 }}
-                onMouseOver={e => { e.currentTarget.style.background='#e8e8e8'; e.currentTarget.style.transform='scale(1.02)'; }}
+                style={{ padding: '14px 36px', borderRadius: 14, border: 'none', background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s,transform 0.1s', flexShrink: 0 }}
+                onMouseOver={e => { e.currentTarget.style.background='var(--n-on-surface)'; e.currentTarget.style.transform='scale(1.02)'; }}
                 onMouseOut={e => { e.currentTarget.style.background='#fff'; e.currentTarget.style.transform='none'; }}>
                 Install Agent{agent.price > 0 ? ` — $${agent.price}/run` : ' — Free'}
               </button>

@@ -14,7 +14,7 @@ export function CardBrandMark({ brand, size = 22 }) {
   }
   if (brand === 'visa') {
     return (
-      <div style={{ width: w, height: h, borderRadius: 4, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div style={{ width: w, height: h, borderRadius: 4, background: 'var(--n-cta-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <span style={{ fontSize: h * 0.55, fontWeight: 800, fontStyle: 'italic', color: '#1a1f71', letterSpacing: '-0.03em' }}>VISA</span>
       </div>
     );

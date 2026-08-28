@@ -17,7 +17,8 @@ function displayName(user) {
 
 const NAV = [
   { to: '/home',        label: 'Home',        icon: HomeIcon },
-  { to: '/my-agents',   label: 'My Team',     icon: AgentsIcon },
+  { to: '/my-agents',   label: 'My Agents',   icon: AgentsIcon },
+  { to: '/tools',       label: 'Tools',       icon: ToolsIcon },
   { to: '/discover',    label: 'Discover',    icon: SearchIcon },
   { to: '/connections', label: 'Integrations',icon: ConnectionsIcon },
   { to: '/publish',     label: 'Publish',     icon: UploadIcon },
@@ -40,7 +41,7 @@ export default function AppShell() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#03040a' }}>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--n-bg)' }}>
       {/* Sidebar — same night-sky family as every page so the seam between
           them doesn't read as two different surfaces (this rail is shared
           across the whole app, a page's own richer gradient is not, so this
@@ -79,7 +80,7 @@ export default function AppShell() {
           {ddOpen && (
             <div style={{
               position: 'absolute', top: 52, left: 10, right: 10, borderRadius: 10, overflow: 'hidden',
-              zIndex: 100, background: 'linear-gradient(165deg, #16171f, #0a0a0e)',
+              zIndex: 100, background: 'var(--n-panel)',
               backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
               border: `1px solid ${GT.glassLine}`,
               boxShadow: '0 8px 32px #00000080',
@@ -213,6 +214,13 @@ function AgentsIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
       <circle cx="10" cy="7" r="3" /><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" strokeLinecap="round" />
+    </svg>
+  );
+}
+function ToolsIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
     </svg>
   );
 }

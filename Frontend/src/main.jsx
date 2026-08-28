@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import App from './App.jsx';
 import { useStore } from './lib/store.js';
-import { INDY_PANEL_WIDTH } from './components/Indy.jsx';
+import { clampIndyWidth } from './lib/store.js';
 import './styles/index.css';
 
 // Toasts stack up from the bottom-right, which is also where Indy's launcher
@@ -12,10 +12,12 @@ import './styles/index.css';
 // from burying the launcher, and from landing on top of the panel when docked.
 function AppToaster() {
   const indyOpen = useStore(s => s.indyOpen);
+  // Tracks the rail's live width, not a fixed constant — it is drag-resizable.
+  const indyWidth = useStore(s => s.indyWidth);
   return (
     <Toaster
       position="bottom-right"
-      containerStyle={{ bottom: 24, right: indyOpen ? INDY_PANEL_WIDTH + 24 : 88 }}
+      containerStyle={{ bottom: 24, right: indyOpen ? clampIndyWidth(indyWidth) + 24 : 88 }}
       toastOptions={{
         style: { background: '#1e1e2a', color: '#fff', border: '1px solid #2a2a3a', fontSize: '13px' },
         success: { iconTheme: { primary: '#4cd97a', secondary: '#1e1e2a' } },

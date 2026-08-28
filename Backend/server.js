@@ -21,6 +21,7 @@ import { stripeWebhook } from './routes/stripe.js';
 import { companyRoutes } from './routes/company.js';
 import { goalsRoutes } from './routes/goals.js';
 import { indyRoutes } from './routes/indy.js';
+import { workerRoutes } from './routes/workers.js';
 import { quickCreateRoutes } from './routes/quickCreate.js';
 import { promoRoutes } from './routes/promo.js';
 import { triggerRoutes, startCronTriggers } from './engine/triggers.js';
@@ -102,6 +103,7 @@ app.use('/api/contacts', contactRoutes);
 app.use('/api/company', companyRoutes);
 app.use('/api/goals', goalsRoutes);
 app.use('/api/indy', indyRoutes);
+app.use('/api/workers', workerRoutes);
 app.use('/api/agents/quick-create', quickCreateRoutes);
 app.use('/api/promo', promoRoutes);
 

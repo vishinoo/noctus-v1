@@ -179,12 +179,14 @@ export default function AppHeader() {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '12px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0,
       position: 'relative', zIndex: 20,
-      background: 'rgba(10,10,10,0.6)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
+      background: 'var(--n-header)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
       {/* noctus_star is the alpha-channel mark — noctusg_logo2 bakes in an
           opaque tile that reads as a grey square against the bar. */}
       <button onClick={() => navigate('/home')} title="Home"
         style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', lineHeight: 0 }}>
-        <img src="/noctus_star.png" alt="Noctus" style={{ width: 22, height: 22, objectFit: 'contain', display: 'block' }} />
+        <img src="/noctus_star.png" alt="Noctus"
+          style={{ width: 22, height: 22, objectFit: 'contain', display: 'block',
+            filter: 'var(--n-mark-invert)' }} />
       </button>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0, position: 'relative' }}>

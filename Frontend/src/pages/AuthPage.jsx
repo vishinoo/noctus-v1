@@ -272,7 +272,7 @@ function SocialButton({ onClick, disabled, icon, children }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
         width: '100%', padding: '13px 20px', borderRadius: 10,
-        background: hover && !disabled ? '#f0f0f0' : '#fff',
+        background: hover && !disabled ? '#f0f0f0' : 'var(--n-cta-bg)',
         color: 'var(--n-card2)', border: 'none', fontSize: 13, fontWeight: 600,
         cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.7 : 1,
         fontFamily: 'inherit', transition: 'background 0.15s',
