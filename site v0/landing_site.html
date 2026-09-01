@@ -137,6 +137,18 @@ nav.scrolled{background:rgba(5,5,5,0.8);backdrop-filter:blur(20px);-webkit-backd
 .hero-cta .p svg{width:14px;height:14px}
 .hero-cta .g{font-weight:600;color:var(--txt-2);border:1px solid var(--line-2)}
 .hero-cta .g:hover{transform:translateY(-1px);color:#fff}
+/* waitlist — the page's only action while early access is closed */
+.wl-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.wl-input{font-family:inherit;font-size:14px;font-weight:500;color:var(--txt);background:rgba(255,255,255,0.04);border:1px solid var(--line-2);border-radius:11px;padding:13px 18px;width:268px;max-width:100%;outline:none;transition:border-color 0.18s,background 0.18s}
+.wl-input::placeholder{color:var(--txt-4)}
+.wl-input:focus{border-color:rgba(255,255,255,0.42);background:rgba(255,255,255,0.07)}
+.wl-done{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 22px;border-radius:12px;background:rgba(74,222,128,0.07);border:1px solid rgba(74,222,128,0.28);font-size:14px;color:var(--txt-2)}
+.wl-done svg{width:15px;height:15px;flex-shrink:0}
+.hero-fine{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--txt-4);opacity:0;animation:fu 0.7s ease 1.25s forwards}
+.hero-fine a{color:var(--txt-2);text-decoration:none;font-weight:600;transition:color 0.15s}
+.hero-fine a:hover{color:#fff}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(max-width:520px){.wl-input{width:100%}.wl-form .p{width:100%;justify-content:center}}
 /* hero demo — a small glass "product" moment: a message types itself out,
    Noctus thinks for a beat, then the agents it assigned check in one by one.
    Fills the space the old hero mark used to own, but earns it — it's a
@@ -736,7 +748,7 @@ nav{margin:10px auto 0;max-width:1120px;border-radius:20px;border:1px solid var(
 nav.scrolled{height:56px;border-radius:20px;border-bottom:1px solid var(--glass-line);
   background:var(--glass-up);box-shadow:0 14px 40px rgba(0,0,0,0.42)}
 /* anchor targets have to clear the pill once it's on screen */
-#os,#platform,#integrations,#pricing,#faq,#cta{scroll-margin-top:96px}
+#os,#platform,#integrations,#faq,#cta{scroll-margin-top:96px}
 
 /* ---- boxes nested inside the app mockup: fill only, no nested blur ----- */
 .db-stat,.db-card,.sp-card,.mp-card,.mp-search,.stk-c,.spv,.spv-chip,.qc-viz,.qc-input,
@@ -810,12 +822,10 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
   <div class="nlinks">
     <a href="#os">Product</a>
     <a href="#platform">Platform</a>
-    <a href="#pricing">Pricing</a>
     <a href="#faq">FAQ</a>
   </div>
   <div style="display:flex;align-items:center;gap:10px">
-    <a class="lgn" href="/auth" data-nav="login" style="font-size:13px;padding:10px 18px;border-radius:9px">Log in</a>
-    <button class="ncta" data-nav="signup">Get Started</button>
+    <button class="ncta" data-nav="waitlist">Join waitlist</button>
   </div>
 </nav>
 
@@ -830,11 +840,16 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
     </h1>
     <p class="hero-sub">Describe your business. Noctus installs the AI workforce that runs it.</p>
 
-    <div class="hero-cta">
-      <button class="p" data-nav="signup">Start free
+    <form class="hero-cta wl-form" id="hero-form" novalidate>
+      <input class="wl-input" id="hero-email" type="email" name="email" placeholder="you@company.com" autocomplete="email" spellcheck="false" aria-label="Email address"/>
+      <button class="p" type="submit">Join the waitlist
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
       </button>
-      <a class="g" href="#os">See how it works</a>
+    </form>
+
+    <div class="hero-fine">
+      <span>Private beta &mdash; one email when early access opens.</span>
+      <a href="#os">See how it works &rarr;</a>
     </div>
 
     <div class="hero-demo">
@@ -1287,17 +1302,6 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
 
 <div class="tdiv"></div>
 
-<!-- ===================== PRICING ===================== -->
-<section id="pricing">
-  <div class="shell" style="text-align:center">
-    <div class="eyebrow rev" style="justify-content:center">Pricing</div>
-    <h2 class="sec-h2 rev">Cheaper than <span class="gt">one bad hire.</span></h2>
-    <div class="pr-grid" style="text-align:left" id="pr-grid"></div>
-  </div>
-</section>
-
-<div class="tdiv"></div>
-
 <!-- ===================== FAQ ===================== -->
 <section id="faq">
   <div class="shell" style="text-align:center">
@@ -1336,12 +1340,12 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
   <div class="cta-glow"></div>
   <div class="shell">
     <h2 class="rev">Your company.<br><span class="gt">On autopilot.</span></h2>
-    <p class="cta-p rev">Start free. No credit card required.</p>
-    <div class="rev" style="display:flex;gap:12px;align-items:center;justify-content:center;margin:0 auto 16px;flex-wrap:wrap">
-      <button class="ncta" style="font-size:15px;padding:14px 32px;border-radius:11px" data-nav="signup">Start building free</button>
-      <a class="lgn" href="/auth" data-nav="login" style="font-size:14px;padding:14px 24px;border-radius:11px">Log in</a>
-    </div>
-    <p class="cta-fine rev">Deploy your first agent in minutes.</p>
+    <p class="cta-p rev">Noctus is in private build. Join the waitlist and we&rsquo;ll email you the moment early access opens.</p>
+    <form class="cta-form rev" id="cta-form" novalidate>
+      <input id="cta-email" type="email" name="email" placeholder="you@company.com" autocomplete="email" spellcheck="false" aria-label="Email address"/>
+      <button type="submit">Join the waitlist</button>
+    </form>
+    <p class="cta-fine rev">No spam. One email when it&rsquo;s ready.</p>
   </div>
 </section>
 
@@ -1357,7 +1361,7 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
       <div class="foot-cols">
         <div class="fcol">
           <h4>Product</h4>
-          <a href="#os">Dashboard</a><a href="#os">Sparks</a><a href="#platform">Platform</a><a href="#pricing">Pricing</a>
+          <a href="#os">Dashboard</a><a href="#os">Sparks</a><a href="#platform">Platform</a>
         </div>
         <div class="fcol">
           <h4>Company</h4>
@@ -1467,12 +1471,6 @@ const AGENTS=[
   {cat:'PRODUCTIVITY',n:'Meeting Notes Summarizer',s:5,t:['Email','Slack','Sheets'],i:'clip',g:'linear-gradient(135deg,#141a2e,#2a3358)',p:0},
   {cat:'FINANCE',n:'Financial News Monitor',s:6,t:['Trigger','Slack','AI'],i:'pulse',g:'linear-gradient(135deg,#12241a,#20492f)',p:0.05}
 ];
-const PLANS=[
-  {n:'Free',f:'Try it out, no commitment.',p:'$0',per:'forever · usage billed weekly',feats:['3 active workers','Unlimited executions — pay per run','2 Indy messages/hour','Basic analytics'],pop:false},
-  {n:'Starter',f:'Solo operators getting traction.',p:'$29',per:'/month + usage billed weekly',feats:['15 active workers','Create custom Sparks','10 Indy messages/hour','All integrations'],pop:false},
-  {n:'Pro',f:'Growing businesses that mean it.',p:'$79',per:'/month + usage billed weekly',feats:['40 active workers','10 custom Sparks','40 Indy messages/hour','Quick-create agents'],pop:true},
-  {n:'Business',f:'Enterprise-grade, without the price.',p:'$199',per:'/month + usage billed weekly',feats:['Unlimited workers','White-label option','Unlimited Indy access','Dedicated support'],pop:false}
-];
 
 /* ---------- render ---------- */
 $('sp-grid').innerHTML=SPARKS.map((s,k)=>`
@@ -1505,17 +1503,6 @@ $('stk').innerHTML=STACK.slice(0,4).map(s=>`
 
 $('spv-lb').innerHTML=ic('bolt')+'Lead Generation Spark';
 
-$('pr-grid').innerHTML=PLANS.map((p,k)=>`
-  <div class="pr-card ${p.pop?'pop':''} rev" data-d="${k*90}">
-    ${p.pop?'<div class="orb orb-2" style="width:220px;height:220px;top:-70px;right:-70px"></div>':''}
-    ${p.pop?'<div class="pr-pop">Most popular</div>':''}
-    <div class="pr-name">${p.n}</div><div class="pr-for">${p.f}</div>
-    <div class="pr-price"><span class="n ${p.pop?'gt2':''}">${p.p}</span></div>
-    <div class="pr-per">${p.per}</div>
-    <ul class="pr-feats">${p.feats.map(f=>`<li>${ic('check',2.6)}${f}</li>`).join('')}</ul>
-    <button class="pr-btn ${p.pop?'w':''}" data-nav="signup">${p.n==='Free'?'Get started free':'Get '+p.n}</button>
-  </div>`).join('');
-
 /* ---------- scroll + nav ----------
    The nav is a visible floating pill from the very first frame — it only
    picks up the tighter "scrolled" glass treatment (smaller, more opaque)
@@ -1537,33 +1524,68 @@ window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{upd
 window.addEventListener('resize',updateTop,{passive:true});
 updateTop();
 
-// In local dev this static page is served by the backend on :4000, but the
-// signup/pricing/agent-share pages are React routes served by the Vite dev
-// server on :5173 — different origins. In production both live behind the
-// same domain, so a plain relative path is correct there.
-function appUrl(path){
-  const isLocalDev = location.hostname==='localhost' && location.port==='4000';
-  return isLocalDev ? 'http://localhost:5173'+path : path;
-}
-function goCta(){ window.location.href=appUrl('/auth'); }
-function goLogin(){ window.location.href=appUrl('/auth'); }
+/* ---------- waitlist ----------
+   Early access is closed, so the page has exactly one action: leave an email.
+   Nothing here links into /auth or the app itself.
 
-/* ---------- CTA wiring ----------
-   These are bound here rather than with onclick="" attributes on the buttons.
-   The app sets a strict CSP via helmet, and helmet's default
+   Handlers are bound with addEventListener rather than onclick=""/onsubmit=""
+   attributes. The app sets a strict CSP via helmet, and helmet's default
    script-src-attr 'none' blocks inline event handlers even though script-src
-   allows 'unsafe-inline' — so this script block ran fine while every button
-   silently did nothing. Anchors survived it (the blocked handler never reached
-   its `return false`, so the href took over), which is why Log in kept working
-   and every CTA looked dead.
+   allows 'unsafe-inline' — inline handlers here silently do nothing.
 
-   Delegated off document so the pricing-card buttons, which are injected from
-   the PLANS template above, are covered without re-binding. */
+   The POST is same-origin in every environment: this page is served by the
+   same Express app that mounts /api/waitlist. */
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function wlShake(input){
+  input.style.borderColor='rgba(239,106,106,0.7)';
+  input.style.animation='shk .32s ease';
+  setTimeout(()=>{input.style.borderColor='';input.style.animation=''},600);
+  input.focus();
+}
+
+function showJoined(form){
+  form.style.transition='opacity 0.2s,transform 0.2s';
+  form.style.opacity='0';form.style.transform='translateY(6px)';
+  setTimeout(()=>{
+    form.innerHTML='<div class="wl-done">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>'
+      +'<span>You\'re on the list. We\'ll be in touch.</span></div>';
+    form.style.opacity='1';form.style.transform='translateY(0)';
+  },230);
+}
+
+function wireWaitlist(formId,inputId,source){
+  const form=$(formId),input=$(inputId);
+  if(!form||!input)return;
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const email=input.value.trim();
+    if(!EMAIL_RE.test(email)){wlShake(input);return}
+    showJoined(form);
+    // Fire-and-forget: the confirmation is already on screen, and a failed
+    // write is logged and retained server-side rather than thrown at the visitor.
+    fetch('/api/waitlist',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,source})
+    }).catch(err=>console.warn('Waitlist save failed:',err));
+  });
+}
+wireWaitlist('hero-form','hero-email','landing-hero');
+wireWaitlist('cta-form','cta-email','landing-cta');
+
+/* The nav button has no page of its own to go to — it carries you down to the
+   closing form and puts the cursor in it. Scoped to data-nav="waitlist" so the
+   mock sidebar's own data-nav items are left alone. */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-nav]');
+  const el = e.target.closest('[data-nav="waitlist"]');
   if (!el) return;
   e.preventDefault();
-  if (el.dataset.nav === 'login') goLogin(); else goCta();
+  const input = $('cta-email') || $('hero-email');
+  if (!input) return;
+  input.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>input.focus({preventScroll:true}),520);
 });
 
 /* ---------- product stage tabs (sidebar highlights too) ---------- */
@@ -1685,42 +1707,6 @@ document.querySelectorAll('.faq').forEach(d=>{
   });
 });
 
-/* ---------- waitlist ---------- */
-const SB_URL='https://ncqupzqygjfkmgodxbdk.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jcXVwenF5Z2pma21nb2R4YmRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3NzM3ODYsImV4cCI6MjEwMDM0OTc4Nn0.dMVDC2UJ8nDwbtEnjJdAwil4TQeuDsprMBEYsUlLgPw';
-function showSuccess(fid){
-  const form=$(fid);
-  form.style.transition='opacity 0.2s,transform 0.2s';
-  form.style.opacity='0';form.style.transform='translateY(6px)';
-  setTimeout(()=>{
-    form.innerHTML=`<div style="padding:14px 20px;border-radius:11px;background:rgba(74,222,128,0.07);border:1px solid rgba(74,222,128,0.28);display:flex;align-items:center;gap:10px;width:100%;justify-content:center">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-      <span style="font-size:14px;color:rgba(250,250,250,0.75)">You're on the list.</span>
-    </div>`;
-    form.style.opacity='1';form.style.transform='translateY(0)';
-  },230);
-}
-function shakeInput(id){
-  const inp=$(id);
-  inp.style.borderColor='rgba(239,106,106,0.7)';
-  inp.style.animation='shk .32s ease';
-  setTimeout(()=>{inp.style.borderColor='';inp.style.animation=''},600);
-}
-async function joinWaitlist(src){
-  const email=$('cta-email').value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){shakeInput('cta-email');return}
-  showSuccess('cta-form');
-  try{
-    await fetch(`${SB_URL}/rest/v1/waitlist`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`,'Prefer':'return=minimal'},
-      body:JSON.stringify({email,source:src})
-    });
-  }catch(e){console.warn('Waitlist save failed:',e)}
-}
-const ks=document.createElement('style');
-ks.textContent='@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}';
-document.head.appendChild(ks);
 </script>
 </body>
 </html>

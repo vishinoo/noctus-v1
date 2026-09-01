@@ -24,6 +24,7 @@ import { indyRoutes } from './routes/indy.js';
 import { workerRoutes } from './routes/workers.js';
 import { quickCreateRoutes } from './routes/quickCreate.js';
 import { promoRoutes } from './routes/promo.js';
+import { waitlistRoutes } from './routes/waitlist.js';
 import { triggerRoutes, startCronTriggers } from './engine/triggers.js';
 import { oauthApiRoutes, oauthCallbackRoutes } from './routes/oauth.js';
 import Stripe from 'stripe';
@@ -106,6 +107,8 @@ app.use('/api/indy', indyRoutes);
 app.use('/api/workers', workerRoutes);
 app.use('/api/agents/quick-create', quickCreateRoutes);
 app.use('/api/promo', promoRoutes);
+// Landing-page waitlist — public, unauthenticated (rate-limited by apiLimiter above)
+app.use('/api/waitlist', waitlistRoutes);
 
 // OAuth routes — browser-facing callbacks (no /api prefix, no auth header)
 app.use('/oauth', oauthCallbackRoutes);

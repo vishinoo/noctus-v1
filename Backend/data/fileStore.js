@@ -18,6 +18,7 @@ let _data = {
   subscriptions:     {},
   credentials:       {},
   workers:           {},
+  waitlist:          [],
 };
 
 // Load on startup
@@ -32,6 +33,7 @@ if (existsSync(DB_PATH)) {
     _data.subscriptions     ??= {};
     _data.credentials       ??= {};
     _data.workers           ??= {};
+    _data.waitlist          ??= [];
   } catch (e) {
     console.warn('[fileStore] Failed to parse dev-db.json, starting fresh:', e.message);
   }
@@ -44,6 +46,20 @@ function scheduleSave() {
     try { writeFileSync(DB_PATH, JSON.stringify(_data, null, 2)); }
     catch (e) { console.warn('[fileStore] Write failed:', e.message); }
   }, 500);
+}
+
+// ── Waitlist ──────────────────────────────────────────────────────────────────
+// Fallback store for landing-page signups when Supabase is unavailable. Append
+// only — a duplicate line is cheap, a lost early-access email is not.
+
+export function fsAddWaitlist(entry) {
+  _data.waitlist.push(entry);
+  scheduleSave();
+  return entry;
+}
+
+export function fsGetWaitlist() {
+  return _data.waitlist;
 }
 
 // ── Users ─────────────────────────────────────────────────────────────────────
