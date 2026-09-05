@@ -825,6 +825,7 @@ footer{background:rgba(3,4,10,0.55);border-top-color:var(--glass-line);backdrop-
     <a href="#faq">FAQ</a>
   </div>
   <div style="display:flex;align-items:center;gap:10px">
+    <a class="lgn" href="/auth" data-nav="login" style="font-size:13px;padding:10px 18px;border-radius:9px">Log in</a>
     <button class="ncta" data-nav="waitlist">Join waitlist</button>
   </div>
 </nav>
@@ -1575,7 +1576,25 @@ function wireWaitlist(formId,inputId,source){
 wireWaitlist('hero-form','hero-email','landing-hero');
 wireWaitlist('cta-form','cta-email','landing-cta');
 
-/* The nav button has no page of its own to go to — it carries you down to the
+/* ---------- log in ----------
+   In local dev this static page is served by the backend on :4000, but /auth is
+   a React route on the Vite dev server (:5173) — different origins. In
+   production both live behind the same domain, so the plain relative path in
+   the href is already correct and this handler is a no-op rewrite.
+
+   Bound with addEventListener for the same CSP reason as the waitlist above. */
+function appUrl(path){
+  const isLocalDev = location.hostname==='localhost' && location.port==='4000';
+  return isLocalDev ? 'http://localhost:5173'+path : path;
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-nav="login"]');
+  if (!el) return;
+  e.preventDefault();
+  window.location.href = appUrl('/auth');
+});
+
+/* The waitlist button has no page of its own to go to — it carries you down to the
    closing form and puts the cursor in it. Scoped to data-nav="waitlist" so the
    mock sidebar's own data-nav items are left alone. */
 document.addEventListener('click', e => {
