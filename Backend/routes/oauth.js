@@ -74,12 +74,28 @@ function maybeCleanup() {
 
 function googleAuthUrl(state) {
   const redirect = encodeURIComponent(`${BACKEND_URL}/oauth/google/callback`);
+  // Asked for in one consent screen, because a second one later means a second
+  // interruption and people decline those. Every scope here has something
+  // behind it — an ability that is written, or one that is next.
   const scopes = [
     'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+    // Full Gmail: read, search and send. Grove reads mail aloud and dictates
+    // replies, so gmail.send alone was never enough.
     'https://mail.google.com/',
-    'https://www.googleapis.com/auth/gmail.send',
     'https://www.googleapis.com/auth/calendar',
     'https://www.googleapis.com/auth/spreadsheets',
+    // Contacts is the one that makes "email Priya" work. Without it Grove has
+    // a name and no address, and has to ask for something you obviously know.
+    'https://www.googleapis.com/auth/contacts.readonly',
+    'https://www.googleapis.com/auth/directory.readonly',
+    // Tasks and Drive: reminders that outlive the phone, and finding a file by
+    // describing it.
+    'https://www.googleapis.com/auth/tasks',
+    'https://www.googleapis.com/auth/drive.readonly',
+    // Drive lists a document; Docs is what reads the words inside one. Grove
+    // is asked "what does the spec say about X", which needs both.
+    'https://www.googleapis.com/auth/documents.readonly',
   ].join(' ');
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) return null;
