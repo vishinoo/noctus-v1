@@ -139,6 +139,11 @@ app.use('/triggers', triggerRoutes);
   app.get('/legal.css', (req, res) => res.sendFile(join(siteDir, 'legal.css')));
   app.get('/privacy',   (req, res) => res.sendFile(join(siteDir, 'privacy.html')));
   app.get('/terms',     (req, res) => res.sendFile(join(siteDir, 'terms.html')));
+
+  // Grove's consumer page, linked from the landing page's Grove section. Its
+  // images live in Frontend/public/grove-media (served by the static line above)
+  // — deliberately not /grove/, which would shadow this route with a directory.
+  app.get('/grove',     (req, res) => res.sendFile(join(siteDir, 'grove.html')));
 }
 
 // ── Serve frontend in production ──────────────────────────────────────────────
