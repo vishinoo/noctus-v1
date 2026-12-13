@@ -1,6 +1,26 @@
-# NOCTUS
+# Noctus V1: AI agents for small businesses
 
-AI automation platform for small businesses. Users install pre-built "agents", connect their tools (Twilio, Gmail, HubSpot, Shopify…), and those agents run automatically — sending SMS follow-ups, qualifying leads, posting on social, recovering abandoned carts, and more.
+> **Archived.** This is the first version of [Noctus](https://noctusai.org). It was replaced by [Noctus V2](https://github.com/vishinoo/noctus-v2) in September 2026 and is no longer maintained.
+
+Noctus V1 let a small business **hire AI agents** that run on their own. You pick an agent from a marketplace (an after-hours call catcher for a plumber, a quote follow-up, a review request) or describe one in plain words. You connect the accounts it needs (Twilio, Gmail, Shopify, HubSpot and others), and it runs on triggers: a missed call, a new order, a schedule. Each agent is a workflow of nodes (triggers, AI steps, actions and decisions) that the engine runs in order against real APIs.
+
+| Home | Discover |
+|---|---|
+| ![Home: ask Noctus, active agents, needs-attention queue](docs/screenshots/home.jpg) | ![Discover: 74 ready-made tools by industry, priced per run](docs/screenshots/discover.jpg) |
+| **Agent page** | **Describe it, we build it** |
+| ![After-Hours Call Catcher: what it does, what it needs, price per run](docs/screenshots/agent-detail.jpg) | ![Create: describe an agent and the model wires the workflow](docs/screenshots/create.jpg) |
+
+**What it had**
+- A marketplace of 74 ready-made tools and role-based agents, sorted by industry (trades, e-commerce, marketing, sales, support), each priced per run.
+- A workflow engine that runs node graphs in order: triggers, AI nodes, conditions, loops, and actions that send SMS and email, update a CRM or touch Shopify.
+- "Describe it, we build it": a model designs a 4 to 8 node workflow from a sentence.
+- Indy, an assistant that's on every page and can see and edit the workflow you're looking at.
+- An encrypted credential vault, OAuth for a dozen apps, inbound webhooks and cron triggers, Stripe billing.
+- An AI provider chain that falls back from Groq to Cerebras, Together, Anthropic, OpenAI and Ollama.
+
+**Stack:** React (Vite, Zustand) frontend, Express backend, Supabase (Postgres, auth) in production with a JSON file store for local development, Stripe, deployed on Railway.
+
+**Branches:** `main` is V1 as it stood before V2 replaced it. `noctus_full_v1` is the snapshot before the workforce rework, `vish` and `cyber` are side branches (`cyber` holds security hardening), the `wip-*` branches hold unfinished work that had been set aside (secrets removed), and `archive` keeps an early backend patch.
 
 ---
 
