@@ -273,7 +273,7 @@ export default function DiscoverPage() {
                 {/* Without this the catalog just silently shrinks and it looks
                     like results went missing. */}
                 {hiddenAgentCount > 0 && (
-                  <button onClick={() => navigate('/tools')} style={hiddenNote}
+                  <button onClick={() => navigate('/skills')} style={hiddenNote}
                     onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}
                     onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.32)'}>
                     {hiddenAgentCount} already on your team — hidden · View team →

@@ -11,7 +11,7 @@ import AppShell from './components/AppShell.jsx';
 import DiscoverPage from './pages/DiscoverPage.jsx';
 import MyAgentsPage from './pages/MyAgentsPage.jsx';
 import WorkerDetailPage from './pages/WorkerDetailPage.jsx';
-import ToolsPage from './pages/ToolsPage.jsx';
+import SkillsPage from './pages/SkillsPage.jsx';
 import AgentDetailPage from './pages/AgentDetailPage.jsx';
 import MarketplaceAgentPage from './pages/MarketplaceAgentPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -176,9 +176,9 @@ export default function App() {
             The :workerId catch-all is last so it can't swallow /tools. */}
         <Route path="/my-agents"                     element={<MyAgentsPage />} />
         <Route path="/my-agents/:workerId"           element={<WorkerDetailPage />} />
-        <Route path="/tools"                         element={<ToolsPage />} />
-        <Route path="/tools/spark/:sparkId"          element={<SparkDetailPage />} />
-        <Route path="/tools/:instanceId"             element={<AgentDetailPage />} />
+        <Route path="/skills"                         element={<SkillsPage />} />
+        <Route path="/skills/spark/:sparkId"          element={<SparkDetailPage />} />
+        <Route path="/skills/:instanceId"             element={<AgentDetailPage />} />
         <Route path="/activity"                      element={<ActivityPage />} />
         <Route path="/connections"                   element={<ConnectionsPage />} />
         {/* Not in the sidebar — Settings is the way in — but this is a real
@@ -193,7 +193,12 @@ export default function App() {
         <Route path="/company"                       element={<CompanyPage />} />
         <Route path="/quick-create"                  element={<QuickCreatePage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Old /tools deep links — bookmarks and OAuth returnTo values predate the
+            Tools -> Skills rename, and a dead link is a worse outcome than a redirect. */}
+        <Route path="/tools"              element={<Navigate to="/skills" replace />} />
+        <Route path="/tools/spark/:sparkId" element={<Navigate to="/skills" replace />} />
+        <Route path="/tools/:instanceId"  element={<Navigate to="/skills" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </ErrorBoundary>
   );

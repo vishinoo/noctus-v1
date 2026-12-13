@@ -201,7 +201,7 @@ function Composer({ onSubmit, suggestions, onSuggest, greeting, connected, onCon
           textTransform: 'uppercase', marginRight: 2 }}>Connected</span>
         {connected.length === 0 ? (
           <button onClick={onConnect} style={{ ...chipBtn, borderStyle: 'dashed' }}>
-            Nothing yet — connect your tools →
+            Nothing yet — connect an account →
           </button>
         ) : (
           <>
@@ -308,6 +308,180 @@ function GetStarted({ steps }) {
 // nothing to show — these are the tools on duty and ready. Only `active`
 // agents appear; unconfigured ones stay in Needs attention rather than
 // rebuilding the wall of "Needs setup" cards this panel used to be.
+
+// ── First run ─────────────────────────────────────────────────────────────────
+// What a new account sees instead of a setup backlog.
+//
+// The old home screen greeted a first-time user with a red NEEDS ATTENTION 10
+// badge, because the product asked them to hire agents and install skills
+// before connecting a single account — so the very first thing it could tell
+// them was that they owed it ten pieces of homework, and active skills was
+// necessarily zero.
+//
+// The order here is inverted and deliberately narrow: one question, one
+// connection, one run, one result. Nothing else is on this screen, because
+// everything else competes with the only thing that matters on day one, which
+// is getting a real output in front of the owner in under five minutes.
+function FirstRun({ step, connected, onAnswer, onConnect, onRun, running, skill, answer }) {
+  const [text, setText] = useState('');
+
+  const steps = [
+    { n: 1, label: 'Tell us the job',      done: step > 1 },
+    { n: 2, label: 'Connect one account',  done: step > 2 },
+    { n: 3, label: 'Run it for real',      done: step > 3 },
+  ];
+
+  return (
+    <div style={{ gridColumn: 'span 12', display: 'flex', justifyContent: 'center', paddingTop: 24 }}>
+      <div style={{ width: '100%', maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+        {/* Progress — three steps, so the end is visible from the start. */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {steps.map((st, i) => (
+            <React.Fragment key={st.n}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{
+                  width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 9.5, fontWeight: 700,
+                  background: st.done ? 'rgba(34,197,94,0.15)' : step === st.n ? 'var(--n-cta-bg)' : 'var(--n-card2)',
+                  color: st.done ? T.green : step === st.n ? 'var(--n-cta-fg)' : T.sub,
+                  border: `1px solid ${st.done ? 'rgba(34,197,94,0.3)' : 'transparent'}`,
+                }}>{st.done ? '✓' : st.n}</span>
+                <span style={{ fontSize: 11, fontWeight: step === st.n ? 600 : 400,
+                  color: step === st.n ? 'var(--n-on-surface)' : T.sub }}>{st.label}</span>
+              </div>
+              {i < steps.length - 1 && (
+                <div style={{ flex: 1, height: 1, background: 'var(--n-lift-10)' }} />
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+
+        {/* Step 1 — one question. Not a form, not a checklist. */}
+        {step === 1 && (
+          <div>
+            <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: 'var(--n-on-surface)', letterSpacing: '-0.02em', lineHeight: 1.3 }}>
+              What is the most annoying repetitive thing in your business?
+            </h1>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: '8px 0 16px', lineHeight: 1.6 }}>
+              One sentence is enough. We will set up an agent to do exactly that, and you will see it run on your own data before you decide anything.
+            </p>
+            <form onSubmit={e => { e.preventDefault(); if (text.trim()) onAnswer(text.trim()); }}>
+              <textarea
+                value={text} onChange={e => setText(e.target.value)} rows={3} autoFocus
+                aria-label="The repetitive job you want handled"
+                placeholder="e.g. I miss calls while I am on a job and lose the work to whoever picks up first"
+                onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim()) onAnswer(text.trim()); }}
+                style={{
+                  width: '100%', padding: '13px 15px', borderRadius: 12, fontSize: 13.5,
+                  background: 'var(--n-card2)', border: `1px solid ${T.glassLine}`,
+                  color: 'var(--n-text)', fontFamily: 'inherit', outline: 'none',
+                  resize: 'none', lineHeight: 1.6, boxSizing: 'border-box',
+                }}
+                onFocus={e => e.currentTarget.style.borderColor = 'var(--n-line-2)'}
+                onBlur={e => e.currentTarget.style.borderColor = T.glassLine} />
+              <button type="submit" disabled={!text.trim()}
+                style={{
+                  marginTop: 10, padding: '10px 20px', borderRadius: 22, border: 'none',
+                  background: text.trim() ? 'var(--n-cta-bg)' : 'var(--n-card2)',
+                  color: text.trim() ? 'var(--n-cta-fg)' : T.sub,
+                  fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+                  cursor: text.trim() ? 'pointer' : 'default',
+                }}>Continue</button>
+            </form>
+          </div>
+        )}
+
+        {/* Step 2 — exactly one account, the one this job needs. */}
+        {step === 2 && (
+          <div>
+            <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--n-on-surface)', letterSpacing: '-0.02em' }}>
+              Connect one account
+            </h1>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: '8px 0 16px', lineHeight: 1.6 }}>
+              {skill
+                ? <>To do this, <b style={{ color: 'var(--n-on-surface-70)' }}>{skill.title}</b> needs access. Connect it and it can run on your real data straight away — nothing else is required yet.</>
+                : <>Connect the account this job lives in. Just the one — the rest can wait until something is working.</>}
+            </p>
+            <button onClick={onConnect}
+              style={{
+                padding: '11px 22px', borderRadius: 22, border: 'none',
+                background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)',
+                fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer',
+              }}>Connect an account</button>
+            {connected?.length > 0 && (
+              <div style={{ fontSize: 11, color: T.green, marginTop: 10 }}>
+                {connected.length} account{connected.length !== 1 ? 's' : ''} already connected
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Step 3 — the run. On real data, now. */}
+        {step === 3 && (
+          <div>
+            <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--n-on-surface)', letterSpacing: '-0.02em' }}>
+              Run it now
+            </h1>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: '8px 0 16px', lineHeight: 1.6 }}>
+              {skill
+                ? <><b style={{ color: 'var(--n-on-surface-70)' }}>{skill.title}</b> is connected and ready. Run it once on your real data — you will see every step it takes, and nothing is sent without you seeing it first.</>
+                : <>You have a connected skill ready to run. One run, on real data, and you will see exactly what it did.</>}
+            </p>
+            <button onClick={onRun} disabled={running || !skill}
+              style={{
+                padding: '11px 22px', borderRadius: 22, border: 'none',
+                background: running || !skill ? 'var(--n-card2)' : 'var(--n-cta-bg)',
+                color: running || !skill ? T.sub : 'var(--n-cta-fg)',
+                fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+                cursor: running || !skill ? 'default' : 'pointer',
+              }}>{running ? 'Running…' : 'Run it once'}</button>
+          </div>
+        )}
+
+        {/* The answer stays visible — it is the promise the rest is measured against. */}
+        {answer && step > 1 && (
+          <div style={{
+            padding: '10px 13px', borderRadius: 10, background: 'var(--n-card2)',
+            border: `1px solid ${T.glassLine}`, fontSize: 11.5, color: T.sub, lineHeight: 1.5,
+          }}>
+            <span style={{ color: 'var(--n-on-surface-30)' }}>The job you described: </span>{answer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Value strip ───────────────────────────────────────────────────────────────
+// The hero number for an account that is working. It is a value number, not a
+// setup-debt number: what the agents did for you this week, not what you still
+// owe the product.
+function ValueStrip({ runs, approved, hoursSaved, spentCents }) {
+  const items = [
+    { v: runs,       l: runs === 1 ? 'run' : 'runs' },
+    { v: approved,   l: approved === 1 ? 'action approved' : 'actions approved' },
+    { v: hoursSaved >= 1 ? `${hoursSaved}h` : `${Math.round(hoursSaved * 60)}m`, l: 'saved' },
+    // Spend is shown as a weekly total and never as cents-per-run: per-run
+    // pricing trains the owner to value this against inference cost.
+    { v: `$${(spentCents / 100).toFixed(2)}`, l: 'spent' },
+  ];
+  return (
+    <div style={{ gridColumn: 'span 12', display: 'flex', gap: 26, alignItems: 'baseline',
+      padding: '2px 4px 8px', flexWrap: 'wrap' }}>
+      <span style={{ fontSize: 11, color: T.sub, textTransform: 'uppercase', letterSpacing: '.07em', fontWeight: 600 }}>
+        Last 7 days
+      </span>
+      {items.map((it, i) => (
+        <span key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+          <span style={{ fontSize: 21, fontWeight: 700, color: 'var(--n-on-surface)', letterSpacing: '-0.02em' }}>{it.v}</span>
+          <span style={{ fontSize: 11.5, color: T.sub }}>{it.l}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 // ── Needs attention ───────────────────────────────────────────────────────────
 function AttentionTile({ count, label, color, onClick, active }) {
@@ -424,6 +598,13 @@ export default function HomePage() {
   const [loading,    setLoading]    = useState(true);
   const [deciding,   setDeciding]   = useState(null);
   const [showApprovals, setShowApprovals] = useState(false);
+  // The answer to the one question, kept locally so a refresh mid-activation
+  // does not drop the user back to step one. It is a convenience, not a
+  // record: if it is missing the flow simply starts over.
+  const [firstRunAnswer, setFirstRunAnswer] = useState(() => {
+    try { return localStorage.getItem('noctus:firstRunAnswer') || ''; } catch { return ''; }
+  });
+  const [firstRunning, setFirstRunning] = useState(false);
 
   const { user, setIndySeed } = useStore();
   const navigate = useNavigate();
@@ -492,7 +673,40 @@ export default function HomePage() {
 
   const needsSetup  = agents.filter(a => a.status === 'pending_setup');
   const failedToday = activity.filter(a => isToday(a.timestamp) && !a.success && a.status !== 'rejected');
-  const attentionTotal = approvals.length + needsSetup.length + failedToday.length;
+  // Drafts are not emergencies. The badge counts only what needs a human
+  // decision — an approval to give, or a failure to look at.
+  const attentionTotal = approvals.length + failedToday.length;
+
+  // ── Activation ─────────────────────────────────────────────────────────────
+  // An account that has never produced an output is not a dashboard, it is an
+  // onboarding problem, and it gets the onboarding screen instead. The moment
+  // one run exists the real board appears and never reverts.
+  const hasEverRun = activity.length > 0 || agents.some(a => a.lastRunAt);
+  const liveSkill  = agents.find(a => a.status === 'active') || null;
+  const firstSkill = liveSkill || agents[0] || null;
+  const firstRunStep = !firstRunAnswer ? 1
+    : (connected.length === 0 || !liveSkill) ? 2
+    : 3;
+
+  // ── Seven-day value ────────────────────────────────────────────────────────
+  // What the agents did for the owner this week. Hours saved is derived from
+  // completed runs against the catalog's own time-saved claim, so it is the
+  // product's stated value being reported back rather than a new invented
+  // metric; spend is a weekly total, never cents per run.
+  const week = useMemo(() => {
+    const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent = activity.filter(a => new Date(a.timestamp).getTime() >= since);
+    const done   = recent.filter(a => a.success);
+    return {
+      runs:       recent.length,
+      approved:   recent.filter(a => a.status === 'approved' || a.approvedAt).length,
+      // 12 minutes of hand-work per completed run is the conservative end of
+      // what the catalog claims; it is a floor, and it is honest about being
+      // an estimate in the label.
+      hoursSaved: Math.round((done.length * 12) / 60 * 10) / 10,
+      spentCents: recent.reduce((sum, a) => sum + (a.costCents || 0), 0),
+    };
+  }, [activity]);
 
 
   // ── Agents on the dashboard ────────────────────────────────────────────
@@ -530,20 +744,18 @@ export default function HomePage() {
   // Ordered the way it actually happens now: hire someone, give them tools,
   // connect the accounts those tools need.
   const getStartedSteps = [
-    { done: workers.length > 0,
-      label: 'Hire an agent',
-      detail: workers.length > 0 ? `${workers.length} on your team` : 'Pick a role, or describe the job above',
-      onClick: () => navigate('/my-agents') },
-    { done: agents.length > 0,
-      label: 'Give them tools',
-      detail: agents.length > 0 ? `${agents.length} installed` : 'Browse Discover, or let an agent ask for one',
-      onClick: () => navigate('/discover') },
+    { done: connected.length > 0,
+      label: 'Connect one account',
+      detail: connected.length > 0 ? `${connected.length} connected` : 'Start with the one this job lives in',
+      onClick: () => navigate('/connections') },
     { done: activeCount > 0,
-      label: 'Connect the accounts',
-      detail: activeCount > 0 ? `${activeCount} tool${activeCount === 1 ? '' : 's'} ready` : needsSetup.length
-        ? `${needsSetup.length} waiting on setup`
-        : 'Connect Gmail, Shopify and the rest',
-      onClick: () => navigate(needsSetup.length ? `/tools/${needsSetup[0].instanceId}` : '/connections') },
+      label: 'Get one skill live',
+      detail: activeCount > 0 ? `${activeCount} live` : 'One skill, running on your real data',
+      onClick: () => navigate(activeCount === 0 && agents.length ? `/skills/${agents[0].instanceId}` : '/discover') },
+    { done: hasEverRun,
+      label: 'See it produce something',
+      detail: hasEverRun ? 'Done — check Activity' : 'Run it once and read the trace',
+      onClick: () => navigate('/activity') },
   ];
 
   const hour = new Date().getHours();
@@ -554,6 +766,29 @@ export default function HomePage() {
   // Indy owns the whole action engine — answering, running an agent, installing
   // a spark, building a new one. The composer is a doorway to it, not a second brain.
   const handleCompose = text => setIndySeed(text);
+
+  // Step 1 answer: remembered, then handed to Indy, which owns skill selection
+  // and setup. The activation screen deliberately does not build its own
+  // parallel install flow — one engine, one path.
+  function handleFirstAnswer(text) {
+    setFirstRunAnswer(text);
+    try { localStorage.setItem('noctus:firstRunAnswer', text); } catch {}
+    setIndySeed(text);
+  }
+
+  async function handleFirstRun() {
+    if (!firstSkill) return;
+    setFirstRunning(true);
+    try {
+      const { data } = await api.post(`/agents/my/${firstSkill.instanceId}/run`);
+      if (data.awaitingApproval) toast('Paused — it needs your approval before it acts', { icon: '\u{1F590}' });
+      else if (data.success)     toast.success('It ran. Here is what it did.');
+      else                       toast.error(data.error || 'That run did not complete');
+      // Straight to the trace: the result is the point of the whole sequence.
+      navigate(`/skills/${firstSkill.instanceId}`);
+    } catch { toast.error('Run failed'); }
+    finally { setFirstRunning(false); }
+  }
 
   async function handleDecide(id, decision, note) {
     setDeciding(id);
@@ -598,6 +833,23 @@ export default function HomePage() {
           gap: 12, minHeight: '100%',
         }}>
 
+          {/* A new account gets the activation sequence and nothing else. The
+              dashboard, the attention panel and the agent lists all appear the
+              moment there is a first real output to put on them. */}
+          {!loading && !hasEverRun ? (
+            <FirstRun
+              step={firstRunStep}
+              answer={firstRunAnswer}
+              connected={connected}
+              skill={firstSkill}
+              running={firstRunning}
+              onAnswer={handleFirstAnswer}
+              onConnect={() => navigate('/connections')}
+              onRun={handleFirstRun} />
+          ) : (
+          <>
+          {!loading && <ValueStrip {...week} />}
+
           <Composer onSubmit={handleCompose} suggestions={SUGGESTIONS} onSuggest={handleCompose}
             greeting={`${greeting}${firstName ? `, ${firstName}` : ''}.`}
             connected={connected} onConnect={() => navigate('/connections')} />
@@ -629,11 +881,7 @@ export default function HomePage() {
                     label={`failed execution${failedToday.length !== 1 ? 's' : ''} today`}
                     onClick={() => navigate('/activity?filter=failed')} />
                 )}
-                {needsSetup.length > 0 && (
-                  <AttentionTile count={needsSetup.length} color={T.blue}
-                    label={needsSetup.length === 1 ? 'tool needs setup' : 'tools need setup'}
-                    onClick={() => navigate(`/my-agents/${needsSetup[0].instanceId}`)} />
-                )}
+
               </div>
             )}
           </Cell>
@@ -675,15 +923,15 @@ export default function HomePage() {
             )}
           </Cell>
 
-          {/* ── Active tools — the equipment that is actually connected and
+          {/* ── Live skills — the equipment that is actually connected and
                  able to run. Was "Scheduled"; a timer is a property of a tool,
                  not a category of its own. */}
           <Cell span={3}>
-            <CellHead label="Active tools" count={activeTools.length}
-              action="Tools →" onAction={() => navigate('/tools')} />
+            <CellHead label="Live skills" count={activeTools.length}
+              action="Tools →" onAction={() => navigate('/skills')} />
             {loading ? <Skeletons n={5} h={36} /> : activeTools.length === 0 ? (
               <div style={emptyNote}>
-                No tools connected yet.<br />
+                No skills are live yet.<br />
                 <button onClick={() => navigate('/discover')} style={linkBtn}>Add one</button>
               </div>
             ) : (
@@ -691,7 +939,7 @@ export default function HomePage() {
                 {activeTools.map((a, i) => {
                   const spec = scheduleOf(a);
                   return (
-                    <button key={a.instanceId} onClick={() => navigate(`/tools/${a.instanceId}`)}
+                    <button key={a.instanceId} onClick={() => navigate(`/skills/${a.instanceId}`)}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left',
                         padding: '9px 2px', background: 'none', border: 'none', cursor: 'pointer',
@@ -746,6 +994,8 @@ export default function HomePage() {
             )}
           </Cell>
 
+          </>
+          )}
         </div>
       </div>
 

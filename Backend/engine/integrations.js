@@ -135,9 +135,28 @@ function extractCompanyContext(company) {
   return lines.join('\n') + '\n';
 }
 
+/**
+ * Owner rules, rendered ahead of everything else in the prompt.
+ *
+ * Position is the point: these come before the company context and before the
+ * node's own instruction, because a rule exists precisely to override what the
+ * node would otherwise do. A rule buried under the task description is a rule
+ * the model will average away.
+ */
+function extractRules(rules) {
+  if (!Array.isArray(rules) || !rules.length) return '';
+  const lines = [
+    'STANDING RULES FROM THE BUSINESS OWNER — these override every other instruction below.',
+    'If following the task would break one of these rules, do not do it. Say what stopped you instead.',
+  ];
+  for (const r of rules) lines.push(`- ${r.text}`);
+  return lines.join('\n') + '\n\n';
+}
+
 export async function runAiNode(node, context, credentials) {
   const companyCtx = extractCompanyContext(context.__company);
-  const prompt = companyCtx + buildAiPrompt(node, context) + extractKnowledge(context, node);
+  const prompt = extractRules(context.__rules) + companyCtx
+    + buildAiPrompt(node, context) + extractKnowledge(context, node);
   const simple = isSimpleTask(node);
 
   // 1. Groq — free tier (14,400 req/day), OpenAI's open-weight GPT-OSS models

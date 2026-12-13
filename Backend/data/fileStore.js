@@ -18,6 +18,7 @@ let _data = {
   subscriptions:     {},
   credentials:       {},
   workers:           {},
+  rules:             {},
   waitlist:          [],
 };
 
@@ -33,6 +34,7 @@ if (existsSync(DB_PATH)) {
     _data.subscriptions     ??= {};
     _data.credentials       ??= {};
     _data.workers           ??= {};
+    _data.rules             ??= {};
     _data.waitlist          ??= [];
   } catch (e) {
     console.warn('[fileStore] Failed to parse dev-db.json, starting fresh:', e.message);
@@ -134,6 +136,40 @@ export function fsUpdateWorker(workerId, patch) {
 
 export function fsDeleteWorker(workerId) {
   delete _data.workers[workerId];
+  scheduleSave();
+}
+
+// ── Standing rules ────────────────────────────────────────────────────────────
+
+// Owner-stated rules that govern what the agents may do. Kept in their own
+// bucket rather than on the worker record because a rule outlives the agent
+// that heard it: fire the agent, the rule still stands.
+
+export function fsGetRules(uid) {
+  return Object.values(_data.rules).filter(r => r.uid === uid);
+}
+
+export function fsGetRule(ruleId) {
+  return _data.rules[ruleId] || null;
+}
+
+export function fsPutRule(rule) {
+  _data.rules[rule.ruleId] = rule;
+  scheduleSave();
+  return rule;
+}
+
+export function fsUpdateRule(ruleId, patch) {
+  const existing = _data.rules[ruleId];
+  if (existing) {
+    _data.rules[ruleId] = { ...existing, ...patch };
+    scheduleSave();
+  }
+  return _data.rules[ruleId] || null;
+}
+
+export function fsDeleteRule(ruleId) {
+  delete _data.rules[ruleId];
   scheduleSave();
 }
 

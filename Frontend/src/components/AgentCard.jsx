@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { GT } from '../lib/theme.jsx';
+import { skillStatus, lastOutcome, OUTCOME_TONE } from '../lib/skillStatus.js';
 
 export function formatRelative(iso) {
   if (!iso) return null;
@@ -15,7 +16,9 @@ export function formatRelative(iso) {
 
 export default function AgentCard({ agent, compact, toggling, removing, isRunning, runMeta, onToggle, onRemove, onRun, onClick, style }) {
   const th       = CAT_THEME[agent.category] || DEFAULT_THEME;
-  const isActive = agent.status === 'active';
+  const status   = skillStatus(agent);
+  const isActive = status.live;
+  const outcome  = lastOutcome(agent);
   const runs     = agent.kpiData?.executions || 0;
   const [menuOpen,  setMenuOpen]  = useState(false);
   const [elapsed,   setElapsed]   = useState(0);
@@ -124,13 +127,17 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <div style={{ fontSize: 9.5, color: GT.sub, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {runs.toLocaleString()} run{runs !== 1 ? 's' : ''}
-            {agent.lastRunAt && <span style={{ color: 'var(--n-on-surface-30)' }}> · {formatRelative(agent.lastRunAt)}</span>}
+          <div title={status.reason || outcome.text}
+            style={{ fontSize: 9.5, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                     color: status.reason ? '#f59e0b' : OUTCOME_TONE[outcome.tone] }}>
+            {status.reason || outcome.text}
+            {!status.reason && agent.lastRunAt && (
+              <span style={{ color: 'var(--n-on-surface-30)' }}> · {formatRelative(agent.lastRunAt)}</span>
+            )}
           </div>
           <button
             onClick={e => { e.stopPropagation(); if (!isRunning && isActive) onRun(e); }}
-            title={isRunning ? 'Running…' : isActive ? 'Run now' : 'Activate first'}
+            title={isRunning ? 'Running…' : isActive ? 'Run now' : status.reason || 'Draft — not live yet'}
             style={{ width: 24, height: 24, borderRadius: 6, border: `1px solid ${isRunning ? 'rgba(91,138,255,0.3)' : 'var(--n-line)'}`, background: isRunning ? 'rgba(91,138,255,0.1)' : 'var(--n-card2)', color: isRunning ? '#5B8AFF' : 'rgba(255,255,255,0.4)', cursor: isActive && !isRunning ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s', opacity: !isActive ? 0.3 : 1 }}
             onMouseOver={e => { if (isActive && !isRunning) { e.currentTarget.style.borderColor='rgba(91,138,255,0.5)'; e.currentTarget.style.background='rgba(91,138,255,0.12)'; e.currentTarget.style.color='#5B8AFF'; } }}
             onMouseOut={e => { if (!isRunning) { e.currentTarget.style.borderColor='var(--n-line)'; e.currentTarget.style.background='var(--n-card2)'; e.currentTarget.style.color='rgba(255,255,255,0.4)'; } }}>
@@ -144,7 +151,7 @@ export default function AgentCard({ agent, compact, toggling, removing, isRunnin
             style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: toggling ? 'default' : 'pointer', userSelect: 'none', flexShrink: 0 }}
           >
             <span style={{ fontSize: 9, fontWeight: 600, color: isActive ? '#4cd97a' : 'rgba(255,255,255,0.4)' }}>
-              {toggling ? '…' : isActive ? 'Active' : 'Paused'}
+              {toggling ? '…' : status.label}
             </span>
             <div style={{ position: 'relative', width: 26, height: 14, borderRadius: 7, background: toggling ? 'var(--n-line-2)' : isActive ? '#4cd97a' : 'var(--n-border)', transition: 'background 0.2s', flexShrink: 0 }}>
               <div style={{ position: 'absolute', top: 2, left: isActive ? 12 : 2, width: 10, height: 10, borderRadius: '50%', background: 'var(--n-cta-bg)', transition: 'left 0.18s ease', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }} />

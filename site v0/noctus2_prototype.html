@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Noctus 2 — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   NOCTUS 2 — prototype of the rework: AI apps you build or add, each with
+   its own UI, uploads, outputs and command set, plus Indy alongside.
+
+   Self-contained on purpose: no /absolute asset paths, so it opens by
+   double-clicking the file. Tokens are the app's dark theme, copied from
+   Frontend/src/styles/index.css (--n-*) so this reads as the same product.
+   Everything is canned — no backend, no model calls. Uploads use the real
+   file picker, but files never leave the browser.
+   ===================================================================== */
+:root{
+  --bg:#03040a;
+  --bg-grad:
+    radial-gradient(1200px 700px at 12% -15%, rgba(48,56,82,0.14), transparent 62%),
+    radial-gradient(1000px 650px at 92% -5%, rgba(40,46,72,0.11), transparent 60%),
+    radial-gradient(1100px 750px at 50% 120%, rgba(26,30,50,0.16), transparent 62%),
+    #03040a;
+  --rail:radial-gradient(600px 400px at 20% 0%, rgba(48,56,82,0.10), transparent 60%),#05060c;
+  --glass:linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94));
+  --line:rgba(255,255,255,0.09);
+  --line-h:rgba(255,255,255,0.20);
+  --glint:inset 0 1px 0 rgba(255,255,255,0.07), 0 12px 32px rgba(0,0,0,0.35);
+  --text:#f8fafc;
+  --sub:rgba(255,255,255,0.58);
+  --dim:rgba(255,255,255,0.36);
+  --faint:rgba(255,255,255,0.055);
+  --edge:#16171d;
+  --blue:#5B8AFF; --green:#22c55e; --amber:#f59e0b; --purple:#8b5cf6; --red:#ef4444;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg-grad);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden;font-size:13.5px;line-height:1.5}
+button,input,textarea,select{font-family:inherit;color:inherit;font-size:inherit}
+::selection{background:rgba(91,138,255,0.3)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#262833;border-radius:3px}
+[hidden]{display:none!important}
+.mono{font-family:var(--mono)}
+
+/* ------------------------------------------------------------- shell */
+.shell{display:flex;height:100vh}
+.rail{width:216px;flex-shrink:0;background:var(--rail);border-right:1px solid var(--edge);display:flex;flex-direction:column;padding:14px 10px 10px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;border:0;background:transparent;font-size:13px;font-weight:500;color:var(--sub);cursor:pointer;text-align:left}
+.nav-btn svg{width:15px;height:15px;flex-shrink:0}
+.nav-btn:hover{background:var(--faint);color:var(--text)}
+.nav-btn.on{background:#fff;color:#0a0a0a;font-weight:600}
+.rail-h{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:16px 10px 6px}
+.app-link{display:flex;align-items:center;gap:9px;width:100%;padding:6px 10px;border-radius:8px;border:0;background:transparent;font-size:13px;color:var(--sub);cursor:pointer;text-align:left}
+.app-link:hover,.app-link.on{background:var(--faint);color:var(--text)}
+.app-link .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-empty{font-size:12px;color:var(--dim);padding:2px 10px}
+.user-area{position:relative;margin-bottom:14px}
+.user-btn{display:flex;align-items:center;gap:9px;width:100%;padding:7px 10px;border-radius:8px;border:0;background:transparent;cursor:pointer;text-align:left}
+.user-btn:hover{background:var(--faint)}
+.user-btn .n{font-size:12.5px;font-weight:600;line-height:1.2}
+.user-btn .s{font-size:11px;color:var(--dim)}
+.dropdown{position:absolute;top:46px;left:0;right:0;z-index:50;padding:4px;background:#111218}
+.dd-item{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:7px;border:0;background:transparent;font-size:12.5px;color:var(--sub);cursor:pointer}
+.dd-item:hover{background:var(--faint);color:var(--text)}
+.dd-item.danger{color:#f87171}
+.nav{display:grid;gap:2px}
+.nav-sep{margin-top:auto;border-top:1px solid var(--edge);padding-top:8px;display:grid;gap:2px}
+.nav-btn .ai{position:absolute;right:10px;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:4px;background:#fff;color:#000;letter-spacing:.05em}
+#my-apps{overflow:auto;min-height:0}
+.av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#4f7cf7,#8b5cf6);display:grid;place-items:center;font-size:11px;font-weight:700}
+.ic{display:grid;place-items:center;flex-shrink:0;border-radius:7px;width:22px;height:22px;font-size:12px}
+.ic.md{width:30px;height:30px;border-radius:9px;font-size:15px}
+.ic.lg{width:44px;height:44px;border-radius:12px;font-size:22px}
+.ic svg{width:58%;height:58%;color:#fff}
+.oic svg{width:15px;height:15px;color:rgba(255,255,255,.85)}
+.btn.sm svg{width:13px;height:13px}
+
+.main{flex:1;min-width:0;overflow-y:auto;position:relative}
+.view{min-height:100%;animation:vin .18s ease}
+@keyframes vin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ------------------------------------------------------------- atoms */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:var(--glint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:transform .15s,background .15s,border-color .15s;white-space:nowrap}
+.btn svg{width:14px;height:14px}
+.btn.w{background:#fff;color:#0a0a0a}
+.btn.w:hover{transform:translateY(-1px)}
+.btn.g{background:rgba(255,255,255,.04);border-color:var(--line)}
+.btn.g:hover{border-color:var(--line-h);background:rgba(255,255,255,.07)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.icon{padding:7px;width:32px;height:32px}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+.pill .d{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;background:rgba(91,138,255,.14);color:#a5bcff;white-space:nowrap}
+.tag.gr{background:rgba(34,197,94,.14);color:#74e2a0}
+.tag.am{background:rgba(245,158,11,.14);color:#fbc26a}
+.tag.rd{background:rgba(239,68,68,.14);color:#fca5a5}
+.tag.pu{background:rgba(139,92,246,.16);color:#c4b5fd}
+.tag.nt{background:var(--faint);color:var(--sub)}
+.up{color:#74e2a0}.dn{color:#fca5a5}
+.toggle{width:32px;height:18px;border-radius:999px;background:#2a2d38;border:0;position:relative;cursor:pointer;flex-shrink:0;transition:background .2s}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on{background:var(--green)}
+.toggle.on::after{transform:translateX(14px)}
+.spin{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--blue);border-top-color:transparent;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:4px;border-radius:2px;background:var(--faint);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#5B8AFF,#8b5cf6);border-radius:2px;transition:width .3s}
+
+/* panels + tables */
+.panel{display:flex;flex-direction:column;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ph h3 small{font-size:11.5px;font-weight:500;color:var(--dim)}
+.ph small{font-size:11.5px;font-weight:500;color:var(--dim)}
+.pb{padding:4px 14px 10px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-weight:600;color:var(--dim);font-size:11px;padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.clk{cursor:pointer}
+.tbl tr.clk:hover td{background:rgba(255,255,255,.025)}
+.tbl .b{font-weight:600}
+.li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.045);font-size:12.5px;min-width:0}
+.li:first-child{border-top:0}
+.li .grow{flex:1;min-width:0}
+.li .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .m{font-size:11.5px;color:var(--dim)}
+.li .r{color:var(--dim);font-size:11.5px;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{padding:12px 16px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0}
+.kpi .l{font-size:11px;color:var(--dim)}
+.kpi .v{font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.3}
+.kpi .s{font-size:11px}
+.kan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 14px}
+.kcol h4{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;justify-content:space-between}
+.kc{padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);margin-bottom:6px;font-size:12.5px}
+.kc .m{font-size:11px;color:var(--dim);margin-top:2px}
+.kc.empty{border-style:dashed;color:var(--dim);text-align:center;background:transparent}
+
+/* ------------------------------------------------------------- launcher */
+.launch{max-width:980px;margin:0 auto;padding:44px 28px 40px}
+.launch h1{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.launch .lede{color:var(--sub);font-size:14.5px;margin-top:6px}
+.ask{margin-top:20px;padding:4px}
+.ask textarea{display:block;width:100%;min-height:64px;resize:none;border:0;outline:0;background:transparent;font-size:15px;line-height:1.55;padding:12px 14px 4px}
+.ask textarea::placeholder{color:var(--dim)}
+.ask-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 14px}
+.ask-bar .hint{font-size:12px;color:var(--dim)}
+.ask-bar .hint b{color:var(--sub);font-weight:600;cursor:pointer;border-bottom:1px dashed var(--dim)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
+.sec-h h2{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sec-h a{font-size:12px;color:var(--sub);cursor:pointer}
+.tpls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tpl{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;text-align:left;border-radius:12px;transition:border-color .15s}
+.tpl:hover,.tpl.hl{border-color:var(--line-h)}
+.tpl .cmd{font-family:var(--mono);font-size:13px;font-weight:500}
+.tpl .d{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl .grow{min-width:0}
+
+/* ------------------------------------------------------------- building */
+.build{max-width:480px;margin:0 auto;padding:90px 28px}
+.build .k{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.build h2{font-size:22px;font-weight:800;letter-spacing:-.03em;margin:6px 0 18px}
+.bstep{display:flex;align-items:center;gap:12px;padding:10px 16px;font-size:13.5px;color:var(--dim)}
+.bstep .ck{width:18px;height:18px;border-radius:50%;border:1.5px solid #2a2d38;display:grid;place-items:center;flex-shrink:0}
+.bstep .ck svg{width:10px;height:10px;opacity:0}
+.bstep.run{color:var(--text)}
+.bstep.run .ck{border-color:var(--blue);border-top-color:transparent;animation:spin .8s linear infinite}
+.bstep.done{color:var(--sub)}
+.bstep.done .ck{background:var(--green);border-color:var(--green)}
+.bstep.done .ck svg{opacity:1}
+
+/* ------------------------------------------------------------- explore + details */
+.page{padding:24px 28px 40px;max-width:1400px;margin:0 auto}
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-h h1{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.page-h p{color:var(--sub);font-size:13.5px;margin-top:2px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:12px;color:var(--sub);cursor:pointer}
+.chip.on{background:#fff;color:#0a0a0a;border-color:#fff;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.acard{padding:14px;cursor:pointer;transition:border-color .15s;display:flex;flex-direction:column;gap:10px}
+.acard:hover{border-color:var(--line-h)}
+.acard .top{display:flex;align-items:center;gap:10px}
+.acard .t{font-size:14px;font-weight:700}
+.acard .a{font-size:11.5px;color:var(--dim)}
+.acard p{font-size:12.5px;color:var(--sub);flex:1}
+.acard .stats{display:flex;gap:12px;font-size:11.5px;color:var(--dim);align-items:center}
+.acard .stats .tag{margin-left:auto}
+.acard .stats>span{display:inline-flex;align-items:center;gap:4px}
+.acard .stats svg{width:12px;height:12px}
+
+.dbar{display:flex;align-items:center;gap:12px;padding:12px 28px;border-bottom:1px solid var(--edge);background:rgba(5,6,12,.7);position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.dbar .path{font-size:15px;display:flex;align-items:center;gap:8px;min-width:0}
+.dbar .path .o{color:var(--sub)}
+.dbar .path b{font-weight:700}
+.dbar .acts{margin-left:auto;display:flex;gap:6px}
+.cnt{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:12.5px;font-weight:600}
+.cnt button{border:0;background:rgba(255,255,255,.04);padding:7px 11px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.cnt button svg{width:14px;height:14px}
+.cnt button:hover{background:rgba(255,255,255,.08)}
+.cnt span{padding:7px 10px;border-left:1px solid var(--line);color:var(--sub)}
+.cnt.on button{color:#fca5a5}
+.hero{margin:18px 28px 0;border-radius:16px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.hero .bg{padding:22px 24px;display:flex;align-items:center;gap:16px}
+.hero h1{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.hero .tl{color:rgba(255,255,255,.72);font-size:13.5px;margin-top:2px}
+.hero .kpis{background:rgba(8,9,14,.72);border-top:1px solid var(--line)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:18px 28px 40px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tab{border:0;background:transparent;padding:9px 12px;font-size:13px;font-weight:600;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tab .c{font-size:10.5px;background:var(--faint);padding:0 6px;border-radius:9px;color:var(--sub)}
+.tab.on{color:var(--text);border-bottom-color:#fff}
+.readme{padding:18px 2px;font-size:13.5px;color:var(--sub);line-height:1.7}
+.readme h3{color:var(--text);font-size:15px;margin:18px 0 6px}
+.readme h3:first-child{margin-top:0}
+.readme ol,.readme ul{padding-left:18px;display:grid;gap:4px}
+.readme b{color:var(--text)}
+.side h4{font-size:12px;font-weight:700;margin:0 0 8px}
+.side .blk{padding:14px 0;border-bottom:1px solid var(--line)}
+.side .blk:first-child{padding-top:4px}
+.side p{font-size:12.5px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ichip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--faint);color:var(--sub)}
+.cmdtbl td:first-child{font-family:var(--mono);color:var(--text)}
+.cmdtbl td.ex{font-family:var(--mono);color:var(--dim);font-size:11.5px}
+.cmdtbl td{white-space:normal}
+
+/* ------------------------------------------------------------- app */
+.abar{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--edge);background:rgba(5,6,12,.72);position:sticky;top:0;z-index:6;backdrop-filter:blur(12px)}
+.abar .nm{font-size:14px;font-weight:700;white-space:nowrap}
+.cmdk{position:relative;flex:1;max-width:560px;margin:0 auto}
+.cmdk form{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.cmdk form:focus-within{border-color:var(--line-h)}
+.cmdk svg{width:14px;height:14px;color:var(--dim);flex-shrink:0}
+.cmdk input{flex:1;border:0;outline:0;background:transparent;font-size:13px;font-family:var(--mono);min-width:0}
+.cmdk input::placeholder{font-family:var(--font);color:var(--dim)}
+.cmdk kbd{font-family:var(--mono);font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.cmd-menu{position:absolute;left:0;right:0;top:42px;padding:6px;z-index:20;max-height:320px;overflow:auto}
+.cmi{display:flex;gap:12px;align-items:baseline;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12.5px}
+.cmi.on,.cmi:hover{background:var(--faint)}
+.cmi .c{font-family:var(--mono);min-width:150px}
+.cmi .c i{font-style:normal;color:var(--dim)}
+.cmi .d{color:var(--sub)}
+.abar .r{display:flex;gap:6px;align-items:center}
+.abody{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;padding:14px 20px 90px}
+.acol{display:grid;gap:12px;align-content:start;min-width:0}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.search{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.search input{flex:1;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:9px;padding:8px 12px;outline:0}
+.search input:focus{border-color:var(--line-h)}
+
+/* uploads */
+.drop{margin:12px 14px 4px;border:1.5px dashed rgba(255,255,255,.14);border-radius:11px;padding:14px;text-align:center;font-size:12px;color:var(--dim);transition:border-color .15s,background .15s;cursor:pointer}
+.drop b{color:var(--text);font-weight:600}
+.drop.over{border-color:var(--blue);background:rgba(91,138,255,.06)}
+.utype{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.045);font-size:12.5px}
+.utype:first-child{border-top:0}
+.utype .grow{flex:1;min-width:0}
+.utype .x{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.urow{padding:8px 0;border-top:1px solid rgba(255,255,255,.045);font-size:12px}
+.urow .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+.urow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.urow .st{color:var(--dim);white-space:nowrap}
+.urow .st.ok{color:#74e2a0}
+
+/* outputs */
+.orow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.045);cursor:pointer;font-size:12.5px}
+.orow:first-child{border-top:0}
+.orow:hover .t{color:#fff;text-decoration:underline;text-decoration-color:var(--dim)}
+.orow .grow{flex:1;min-width:0}
+.orow .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.orow .m{font-size:11px;color:var(--dim)}
+.oic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;background:var(--faint);flex-shrink:0}
+.orow.new{animation:flash 1.4s ease}
+@keyframes flash{0%{background:rgba(91,138,255,.16)}100%{background:transparent}}
+
+/* drawer */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(2,3,8,.55);animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:41;display:flex;flex-direction:column;border-radius:0;border-width:0 0 0 1px;animation:slide .2s ease}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dh h3{font-size:16px;font-weight:750;letter-spacing:-.02em}
+.dh .m{font-size:12px;color:var(--dim);margin-top:2px}
+.dbody{flex:1;overflow:auto;padding:18px 20px;font-size:13.5px;line-height:1.7;color:var(--sub)}
+.dbody b{color:var(--text)}
+.dbody h4{color:var(--text);font-size:14px;margin:14px 0 4px}
+.dbody h4:first-child{margin-top:0}
+.dbody ol,.dbody ul{padding-left:18px;display:grid;gap:6px}
+.dbody .tbl td,.dbody .tbl th{padding:7px 8px}
+.dbody .tbl{margin:8px 0 12px;color:var(--text)}
+.dbody .opt{display:block;color:var(--dim);font-size:12.5px}
+.dbody code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.07);padding:0 4px;border-radius:4px;color:var(--text)}
+.dbody .file{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:10px;color:var(--text)}
+.df{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
+
+/* settings */
+.set{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;padding:16px 20px 90px}
+.snav{position:sticky;top:70px;align-self:start;display:grid;gap:2px}
+.snav button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--sub);cursor:pointer}
+.snav button.on,.snav button:hover{background:var(--faint);color:var(--text)}
+.set h2{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
+.set .lead{color:var(--sub);font-size:13px;margin-bottom:14px}
+.agent{margin-bottom:10px}
+.agent .ah{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.agent .ah .grow{flex:1;min-width:0}
+.agent .ah .t{font-weight:700;font-size:13.5px}
+.agent .ah .m{font-size:12px;color:var(--dim)}
+.agent .ab{display:none;border-top:1px solid var(--line);padding:14px;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.agent.open .ab{display:grid}
+.fld label{display:block;font-size:11px;color:var(--dim);margin-bottom:5px;font-weight:600}
+.fld select,.fld input,.fld textarea{width:100%;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:0;font-size:12.5px}
+.fld textarea{min-height:84px;resize:vertical;line-height:1.55;font-family:var(--mono);font-size:12px}
+.fld select option{background:#15161c}
+.fld.full{grid-column:1/-1}
+.steps{display:grid;gap:4px}
+.stp{display:flex;gap:10px;align-items:center;font-size:12.5px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.03)}
+.stp .n{font-family:var(--mono);font-size:11px;color:var(--dim);width:16px}
+.runs{display:flex;gap:3px;align-items:flex-end;height:26px}
+.runs i{width:6px;border-radius:2px;background:var(--green);opacity:.8}
+.runs i.f{background:var(--red)}
+.srow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid rgba(255,255,255,.05);font-size:13px}
+.srow:first-child{border-top:0}
+.srow .grow{flex:1;min-width:0}
+.srow .m{font-size:11.5px;color:var(--dim)}
+
+/* indy */
+.indy-fab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line-h);background:rgba(18,19,26,.92);backdrop-filter:blur(12px);cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:12.5px;font-weight:600;transition:transform .15s}
+.indy-fab:hover{transform:translateY(-2px)}
+.indy-fab svg{width:30px;height:30px}
+.indy{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);z-index:35;display:flex;flex-direction:column;border-radius:0;border-width:0 0 0 1px;animation:slide .2s ease}
+.ih{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ih svg{width:32px;height:32px}
+.ih .t{font-weight:700}
+.ih .m{font-size:11.5px;color:var(--dim)}
+.imsgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;font-size:13px;line-height:1.55;padding:9px 12px;border-radius:12px}
+.msg.me{align-self:flex-end;background:#fff;color:#0a0a0a;border-bottom-right-radius:4px}
+.msg.in{align-self:flex-start;background:rgba(255,255,255,.06);border-bottom-left-radius:4px;color:var(--text)}
+.msg.in code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.08);padding:0 4px;border-radius:4px}
+.msg.think{color:var(--dim);display:flex;gap:8px;align-items:center}
+.iq{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.iq button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 10px;font-size:11.5px;color:var(--sub);cursor:pointer}
+.iq button:hover{border-color:var(--line-h);color:var(--text)}
+.iform{display:flex;gap:6px;padding:10px 12px 14px;border-top:1px solid var(--line)}
+.iform input{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:9px 12px;outline:0}
+
+/* Anything that floats over content gets a solid fill. The glass gradient is
+   ~92% opaque, which reads fine on the page but lets text bleed through here. */
+.cmd-menu,.drawer,.indy,.modal,.toast,.dropdown{background:#111218}
+
+/* modal + toast */
+.modal-w{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,3,8,.7);backdrop-filter:blur(6px)}
+.modal{width:100%;max-width:420px;padding:22px}
+.modal h3{font-size:17px;font-weight:750}
+.modal p{color:var(--sub);font-size:13px;margin-top:4px}
+.modal .fld{margin-top:14px}
+.vis{display:flex;gap:8px}
+.vis button{flex:1;border:1px solid var(--line);background:transparent;border-radius:9px;padding:9px;font-size:12px;color:var(--sub);cursor:pointer;text-align:left}
+.vis button.on{border-color:#fff;color:var(--text)}
+.vis button b{display:block;color:var(--text);font-size:12.5px}
+.modal .acts{display:flex;justify-content:flex-end;gap:6px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;z-index:90;padding:9px 16px;font-size:12.5px;display:flex;gap:9px;align-items:center;transition:all .22s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast .d{width:7px;height:7px;border-radius:50%;background:var(--green)}
+
+@media(max-width:1320px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1180px){.cards,.tpls{grid-template-columns:1fr 1fr}.abody{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
+@media(max-width:820px){.rail{display:none}.g2,.cards,.tpls{grid-template-columns:1fr}.kan{grid-template-columns:1fr 1fr}.set{grid-template-columns:1fr}.snav{display:none}.agent .ab{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="rail">
+    <!-- Same shape as the old app sidebar: who you are at the top (with a menu),
+         the main pages, then Build / Publish / Settings split off at the bottom. -->
+    <div class="user-area">
+      <button class="user-btn" id="user-btn" type="button"><div class="av">V</div><div style="min-width:0"><div class="n">Vish</div><div class="s">Free plan</div></div>
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-left:auto;color:var(--dim)"><path d="M2 4l4 4 4-4"/></svg></button>
+      <div class="card dropdown" id="user-dd" hidden>
+        <button class="dd-item" data-profile="published">Profile</button>
+        <button class="dd-item" data-profile="settings">Settings</button>
+        <button class="dd-item danger" data-act="signout">Sign out</button>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn" data-go="home" data-nav="home"><span data-i="home"></span>Home</button>
+      <button class="nav-btn" data-go="explore" data-nav="explore"><span data-i="search"></span>Explore</button>
+      <button class="nav-btn" data-go="myapps" data-nav="myapps"><span data-i="apps"></span>My Apps</button>
+      <button class="nav-btn" data-profile="billing" data-nav="billing"><span data-i="card"></span>Billing</button>
+    </nav>
+    <div class="rail-h">Recent</div>
+    <div id="my-apps"></div>
+    <div class="nav-sep">
+      <button class="nav-btn" data-act="buildnew" style="position:relative"><span data-i="spark"></span>Build App<span class="ai">AI</span></button>
+      <button class="nav-btn" data-profile="published" data-nav="published"><span data-i="upload"></span>Publish</button>
+      <button class="nav-btn" data-profile="settings" data-nav="settings"><span data-i="cog"></span>Settings</button>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<button class="indy-fab" id="indy-fab" type="button"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ig1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#DCE4FF"/><stop offset="100%" stop-color="#A9BCFF"/></linearGradient></defs><path d="M50 6 L86 42 Q94 50 86 58 L50 94 L14 58 Q6 50 14 42 Z" fill="url(#ig1)"/><g stroke="#12121c" stroke-width="8" stroke-linecap="round" fill="none"><path d="M27 52 q7 -7 14 0"/><path d="M59 52 q7 -7 14 0"/></g></svg>Ask Indy</button>
+<div id="overlay"></div>
+<input type="file" id="file-in" multiple hidden/>
+<div class="toast card" id="toast"><span class="d"></span><span id="toast-t"></span></div>
+
+<script>
+/* ======================================================================
+   Helpers
+   ====================================================================== */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICON={
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/></svg>',
+  slash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4 9 20"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+};
+/* White line icons, one path string each (24×24, stroked). Every icon in
+   the prototype comes from here, so nothing depends on emoji rendering. */
+const IC={
+  cap:'M22 10 12 5 2 10l10 5 10-5Z M6 12v5c3 2 9 2 12 0v-5',
+  news:'M4 5h13v14H6a2 2 0 0 1-2-2V5Z M17 9h3v8a2 2 0 0 1-2 2 M8 9h5 M8 13h5 M8 17h3',
+  bank:'M3 10 12 4l9 6 M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 20h18',
+  book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z M4 19a2 2 0 0 1 2-2h13',
+  rocket:'M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2 M9 15l-3-3c1-4 5-9 12-9 0 7-5 11-9 12Z M14.5 9.5h.01',
+  brief:'M3 8h18v11H3z M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M3 13h18',
+  code:'M8 7l-5 5 5 5 M16 7l5 5-5 5 M13.5 5l-3 14',
+  inbox:'M3 13l3-8h12l3 8v6H3v-6Z M3 13h5l1 3h6l1-3h5',
+  quiz:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14 M12 17h.01',
+  file:'M14 3H6v18h12V7l-4-4Z M14 3v4h4 M9 13h6 M9 17h6',
+  cal:'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
+  bulb:'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3Z',
+  clip:'M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M9 12h6 M9 16h4',
+  scale:'M12 3v18 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0L5 7Z M19 7l-3 7a3 3 0 0 0 6 0l-3-7Z M8 21h8',
+  chart:'M3 20h18 M6 17v-6 M11 17V6 M16 17v-9',
+  grid:'M4 4h16v16H4z M4 10h16 M4 15h16 M10 4v16',
+  search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z M20 20l-4-4',
+  pen:'M4 20h4L19 9l-4-4L4 16v4Z M13 7l4 4',
+  list:'M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01',
+  alert:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 8v5 M12 16h.01',
+  mail:'M3 6h18v12H3z M3 7l9 6 9-6',
+  trend:'M3 17l6-6 4 4 8-8 M15 7h6v6',
+  target:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+  reply:'M9 7 4 12l5 5 M4 12h11a5 5 0 0 1 5 5v1',
+  pr:'M6 3v12 M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M18 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M18 17V9a3 3 0 0 0-3-3h-4 M13 3l-2 3 2 3',
+  pkg:'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9',
+  check:'M4 12l5 5L20 6',
+  checksq:'M4 4h16v16H4z M8 12l3 3 5-6',
+  bot:'M5 8h14v11H5z M12 4v4 M9 13h.01 M15 13h.01 M9 16h6',
+  folder:'M3 6h6l2 2h10v11H3z',
+  link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z',
+  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3 2',
+  plus:'M12 5v14 M5 12h14',
+  heart:'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  play:'M7 5l12 7-12 7V5Z',
+  home:'M3 11l9-7 9 7 M5 10v10h5v-6h4v6h5V10',
+  apps:'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  card:'M3 6h18v12H3z M3 10h18 M7 15h3',
+  spark:'M12 3v4 M12 17v4 M3 12h4 M17 12h4 M6 6l2.5 2.5 M15.5 15.5 18 18 M6 18l2.5-2.5 M15.5 8.5 18 6',
+  upload:'M12 16V4 M7 9l5-5 5 5 M4 20h16',
+  cog:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
+  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4 21c0-4 3.6-7 8-7s8 3 8 7',
+  out:'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10',
+  filter:'M4 5h16l-6 8v6l-4-2v-4L4 5Z',
+  tag:'M3 12V3h9l9 9-9 9-9-9Z M8 8h.01'
+};
+const I=(n,style='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="${style}"><path d="${IC[n]||IC.file}"/></svg>`;
+const MODELS=['Claude Sonnet 5','Claude Opus 5.5','Claude Haiku 4.5'];
+const OUT_IC={Quiz:'quiz',Summary:'file','Study plan':'cal',Explanation:'bulb','Practice exam':'clip',Briefing:'news',Comparison:'scale','Earnings note':'chart',Memo:'file','DCF model':'grid',Comps:'grid',Research:'search','Review draft':'pen',Bibliography:'book',Claims:'list',Gaps:'alert','Investor update':'mail','Weekly plan':'cal','Pipeline review':'trend',Metrics:'chart',Draft:'mail','Tailored resume':'file','Cover letter':'mail','Interview prep':'target','Follow-up':'reply','PR review':'pr','Dependency report':'pkg',Changelog:'list','Test plan':'checksq',Note:'file',Triage:'filter',Digest:'news',Rule:'tag'};
+
+/* ======================================================================
+   The catalogue. Each app carries everything its pages need: a readme for
+   the details page, its own upload types, its command set, the agents that
+   Settings exposes, starting outputs, and which layout draws its UI.
+   ====================================================================== */
+const APPS={
+study:{name:'Study System',by:'noctus',icon:'cap',tint:'#3b5bdb',cat:'Study',layout:'study',adds:'22.4k',likes:'3.1k',runs:'410k',
+  tagline:'Your personal university operating system.',
+  integrations:['Google Drive','Google Calendar','Gmail','Canvas'],
+  readme:`<h3>What it does</h3><p>Study System turns a semester of scattered PDFs, recordings and deadlines into one workspace that knows your courses. Upload your syllabi and it builds each course, pulls every deadline into your calendar and tracks what&rsquo;s coming. Drop in a lecture recording and it writes notes, flags key concepts and adds practice questions to that course.</p>
+  <h3>How it works</h3><ol><li><b>Syllabi become courses.</b> Each syllabus creates a course with its schedule, grading weights and due dates.</li><li><b>Everything you upload is indexed</b> by course, so every answer comes from your own material, with the lecture or page it came from.</li><li><b>Automations keep it current.</b> New lectures are processed as they arrive, a weekly review lands on Sunday, and study blocks go into your calendar before each due date.</li></ol>
+  <h3>Built for</h3><p>University and college students who want one place for every course, and an AI that has read their notes before answering.</p>`,
+  uploads:[{t:'Lecture recordings',x:'MP3 · M4A · MP4',a:'.mp3,.m4a,.mp4,.wav',to:'Lectures'},{t:'Syllabi',x:'PDF · DOCX',a:'.pdf,.docx',to:'Courses & deadlines'},{t:'Slides & readings',x:'PDF · PPTX',a:'.pdf,.pptx',to:'Knowledge'},{t:'Graded work',x:'PDF · JPG',a:'.pdf,.jpg,.png',to:'Weak topics'}],
+  commands:[{c:'/explain',a:'<topic>',d:'Explain a concept using your own notes',ex:'/explain NPV',o:'explain'},{c:'/quiz',a:'<course>',d:'Five practice questions from recent lectures',ex:'/quiz FIN 312',o:'quiz'},{c:'/summarize',a:'<lecture>',d:'The last lecture in five lines',ex:'/summarize FIN 312',o:'summ'},{c:'/exam',a:'<course>',d:'A timed practice exam, weighted to your weak topics',ex:'/exam BUS 303',o:'exam'},{c:'/plan',a:'[days]',d:'A study plan around every deadline',ex:'/plan 7',o:'plan'},{c:'/add-course',a:'<code>',d:'Add a course and import its syllabus',ex:'/add-course ECON 201',o:'addcourse'}],
+  agents:[{n:'Lecture Processor',r:'Turns recordings into notes and quiz questions',m:'Claude Sonnet 5',tr:'New file in Lectures',tools:['Transcribe','Knowledge','Quiz deck'],steps:['Transcribe the recording','Split it into topics','Write notes to Knowledge','Add 5 quiz questions to the course'],on:true,ins:'Write notes a student can revise from in 10 minutes. Keep formulas exact. Tag each note with the course code and lecture number.'},
+    {n:'Tutor',r:'Answers questions from your own material',m:'Claude Opus 5.5',tr:'/explain, /quiz, /summarize',tools:['Knowledge','Web search'],steps:['Search your notes and readings first','Answer in plain words','Cite the lecture or page'],on:true,ins:'Prefer the student’s own notes over the web. If the notes disagree with the textbook, say so.'},
+    {n:'Exam Builder',r:'Builds practice exams from weak topics',m:'Claude Sonnet 5',tr:'/exam',tools:['Knowledge','Quiz results'],steps:['Find weak topics from quiz results','Match the real exam format','Write questions and an answer key'],on:true,ins:'Match the weighting in the syllabus. Hold the answer key until the student submits.'},
+    {n:'Planner',r:'Schedules study time around deadlines',m:'Claude Haiku 4.5',tr:'/plan, /add-course, weekdays 8:00 am',tools:['Google Calendar','Courses'],steps:['Read every deadline','Check Google Calendar for conflicts','Block study time before each due date'],on:false,ins:'Never schedule after 11 pm. Leave Saturdays free.'}],
+  data:{courses:[['FIN 312','Corporate Finance','A-',72],['BTM 418','Business Technology Strategy','B+',58],['BUS 303','Business Law','A',64],['PSYCH 241','Social Psychology','B',49]],
+    due:[['Tue','PSYCH 241','Chapter 7 reading','nt'],['Thu','FIN 312','Problem Set 4','am'],['Mon','BTM 418','Case write-up','nt'],['Oct 14','BUS 303','Midterm','rd']],
+    files:[['FIN 312 · Lecture 12.m4a','Lectures','Today'],['BUS 303 · Contracts.pdf','Knowledge','Yesterday'],['PSYCH 241 · Syllabus.pdf','Courses','Sep 2']]},
+  outputs:[['Study plan','Your next 7 days','Today 8:00 am','plan',''],['Quiz','FIN 312 · NPV practice','Yesterday','quiz','FIN 312'],['Summary','FIN 312 · Lecture 12','Yesterday','summ','FIN 312']]},
+
+brief:{name:'Monday Market Brief',by:'theo',icon:'news',tint:'#15803d',cat:'Finance',layout:'brief',adds:'5.1k',likes:'760',runs:'48k',
+  tagline:'Earnings, valuation moves and news for your watchlist, every Monday.',
+  integrations:['SEC EDGAR','Market data','Gmail','Google Docs'],
+  readme:`<h3>What it does</h3><p>Every Monday at 7:00 am, Market Brief researches the companies on your watchlist. It covers earnings releases, filings, analyst notes and the week&rsquo;s news, and compares each result with consensus. It also tracks how each valuation has moved, then emails you a five-minute read with every number cited.</p>
+  <h3>How it works</h3><ol><li><b>Import your watchlist</b> from a CSV or brokerage export, or add tickers one by one.</li><li><b>Research runs Sunday night</b> across EDGAR, earnings releases and the web.</li><li><b>Analysts compare</b> revenue and EPS with estimates, and forward multiples with last week and the 5-year average.</li><li><b>The briefing lands Monday</b> in your inbox, with a Google Doc copy.</li></ol>
+  <h3>Built for</h3><p>Investors who follow 5 to 50 companies and want the signal without reading every filing.</p>`,
+  uploads:[{t:'Watchlist',x:'CSV · XLSX',a:'.csv,.xlsx',to:'Watchlist'},{t:'Brokerage export',x:'CSV',a:'.csv',to:'Holdings'},{t:'Your research notes',x:'PDF · DOCX',a:'.pdf,.docx',to:'Context'}],
+  commands:[{c:'/brief',a:'now',d:'Run this week’s briefing now',ex:'/brief now',o:'brief'},{c:'/add',a:'<ticker>',d:'Add a company to the watchlist',ex:'/add TSLA',o:'addticker'},{c:'/earnings',a:'<ticker>',d:'Latest quarter against estimates',ex:'/earnings SHOP',o:'earn'},{c:'/compare',a:'<a> <b>',d:'Side-by-side valuation',ex:'/compare NVDA AMD',o:'compare'},{c:'/schedule',a:'<day time>',d:'Change when the briefing runs',ex:'/schedule Sun 8pm',o:'sched'}],
+  agents:[{n:'Researcher',r:'Collects filings, releases and news for each company',m:'Claude Sonnet 5',tr:'Sundays 10:00 pm, /add',tools:['SEC EDGAR','Web search','Market data'],steps:['Pull filings from the last 7 days','Fetch earnings releases','Collect analyst notes and news'],on:true,ins:'Only use primary sources for numbers. News is context, never a figure.'},
+    {n:'Earnings Analyst',r:'Compares results with consensus',m:'Claude Opus 5.5',tr:'After Researcher, /earnings',tools:['Market data'],steps:['Revenue and EPS vs. estimates','Guidance changes','Flag surprises over 3%'],on:true,ins:'Report surprises as % vs. consensus. Note one-offs separately.'},
+    {n:'Valuation Tracker',r:'Tracks forward multiples week over week',m:'Claude Haiku 4.5',tr:'After Researcher, /compare',tools:['Market data'],steps:['Forward P/E and EV/Sales','Change vs. last week','Change vs. 5-year average'],on:true,ins:'Round multiples to one decimal.'},
+    {n:'Writer',r:'Writes and sends the briefing',m:'Claude Sonnet 5',tr:'Mondays 7:00 am, /brief, /schedule',tools:['Gmail','Google Docs'],steps:['Write a one-page briefing','Cite every number','Email it and save a Doc copy'],on:true,ins:'Lead with what changed. Five minutes to read, maximum.'}],
+  data:{watch:[['NVDA','NVIDIA',182.40,1.2,34.2,1.6,'Nov 19'],['SHOP','Shopify',148.10,-0.8,71.5,-3.4,'Nov 4'],['COST','Costco',912.55,0.3,48.9,0.2,'Dec 11'],['UBER','Uber',94.20,2.4,29.8,0.9,'Nov 5'],['SNOW','Snowflake',221.70,-1.1,166.0,-4.2,'Nov 26']]},
+  outputs:[['Briefing','Monday brief · Sep 22','Mon 7:00 am','brief',''],['Earnings note','SHOP · Q3','Sep 18','earn','SHOP'],['Briefing','Monday brief · Sep 15','Sep 15','brief','']]},
+
+ib:{name:'IB Researcher v4',by:'marcus.k',icon:'bank',tint:'#1e40af',cat:'Finance',layout:'ib',adds:'9.2k',likes:'1.3k',runs:'96k',
+  tagline:'Equity research from SEC filings to an investment memo, every number cited.',
+  integrations:['SEC EDGAR','Excel','Web search','Google Docs'],
+  readme:`<h3>What it does</h3><p>IB Researcher does the first 80% of a sell-side initiation. Name a company and it reads the 10-K, 10-Qs and earnings calls, rebuilds the three statements, and runs a DCF alongside a comparable-company set. It then writes an investment memo in which every figure links back to the filing page it came from. Everything lands in a company database that grows as you cover more names.</p>
+  <h3>How it works</h3><ol><li><b>Filings Reader</b> pulls and parses EDGAR filings, or your uploaded annual reports for non-US names.</li><li><b>Modeler</b> builds a DCF and comps in Excel. You can upload your own model to use as the template.</li><li><b>Web Researcher</b> adds industry context, competitors and recent news.</li><li><b>Memo Writer</b> drafts the memo, and <b>Citation Checker</b> verifies every number against its source before you see it.</li></ol>
+  <h3>Built for</h3><p>Analysts, students preparing for banking and buy-side interviews, and investors who want an analyst&rsquo;s process without the 40 hours.</p>`,
+  uploads:[{t:'Annual reports & 10-Ks',x:'PDF',a:'.pdf',to:'Filings'},{t:'Your model template',x:'XLSX',a:'.xlsx,.xlsm',to:'Models'},{t:'Expert call notes',x:'DOCX · TXT',a:'.docx,.txt',to:'Research'},{t:'Comparable set',x:'CSV',a:'.csv',to:'Comps'}],
+  commands:[{c:'/research',a:'<ticker>',d:'Start coverage on a company',ex:'/research LULU',o:'research'},{c:'/model',a:'<ticker> dcf|comps',d:'Build or refresh a model in Excel',ex:'/model COST dcf',o:'dcf'},{c:'/memo',a:'<ticker>',d:'Write the investment memo',ex:'/memo SHOP',o:'memo'},{c:'/comps',a:'<ticker>',d:'Comparable-company table',ex:'/comps LULU',o:'comps'},{c:'/cite',a:'<claim>',d:'Find the source for a number',ex:'/cite SHOP FCF margin',o:'cite'}],
+  agents:[{n:'Filings Reader',r:'Parses 10-K, 10-Q and earnings calls',m:'Claude Sonnet 5',tr:'/research',tools:['SEC EDGAR','Uploads'],steps:['Fetch the last 3 years of filings','Extract the three statements','Index every page for citations'],on:true,ins:'Keep page references for every extracted figure.'},
+    {n:'Modeler',r:'Builds DCF and comps in Excel',m:'Claude Opus 5.5',tr:'/model, /comps',tools:['Excel','Market data'],steps:['Project five years from guidance','WACC from the comps set','Sensitivity table on growth and WACC'],on:true,ins:'Use the uploaded template if one exists. Blue for inputs, black for formulas.'},
+    {n:'Web Researcher',r:'Industry context and competitors',m:'Claude Sonnet 5',tr:'After Filings Reader',tools:['Web search'],steps:['Industry size and growth','Top competitors','Last 90 days of news'],on:true,ins:'Two sources minimum for any market-size figure.'},
+    {n:'Memo Writer',r:'Drafts the investment memo',m:'Claude Opus 5.5',tr:'/memo',tools:['Google Docs'],steps:['Thesis in three bullets','Valuation and risks','Recommendation'],on:true,ins:'Two pages. Lead with the recommendation.'},
+    {n:'Citation Checker',r:'Verifies every number against its source',m:'Claude Haiku 4.5',tr:'/cite, before any output',tools:['Filings index'],steps:['Match each figure to a page','Flag anything unsourced','Block output until resolved'],on:true,ins:'An unsourced number is an error, not a warning.'}],
+  data:{cos:[['Shopify','SHOP','Software','$192B','88.0×','Memo ready','gr'],['Costco','COST','Retail','$405B','33.1×','Model ready','gr'],['Lululemon','LULU','Apparel','$21B','11.4×','Researching','am'],['Brookfield','BN','Financials','$98B','14.2×','Queued','nt']]},
+  outputs:[['Memo','Shopify (SHOP) · initiation','Today','memo','SHOP'],['DCF model','Costco (COST) · DCF.xlsx','Yesterday','dcf','COST'],['Comps','Lululemon (LULU) · comps','Sep 19','comps','LULU']]},
+
+lit:{name:'Lit Review Engine',by:'hkim',icon:'book',tint:'#0f766e',cat:'Research',layout:'lit',adds:'6.8k',likes:'922',runs:'61k',
+  tagline:'Finds papers, extracts claims, and writes a sourced literature review.',
+  integrations:['Google Scholar','arXiv','Zotero','Google Docs'],
+  readme:`<h3>What it does</h3><p>Give it a research question. It finds the relevant papers, reads them, pulls out each claim with the evidence behind it, and groups the claims by finding, marking which studies support or contradict each one. From that map it drafts a literature review where every sentence is cited, then points out where the evidence is thin.</p>
+  <h3>How it works</h3><ol><li><b>Seed it</b> with a question, a few papers you trust, or your Zotero library.</li><li><b>Paper Finder</b> expands the set through citations and search.</li><li><b>Claim Extractor</b> reads each paper and records claims, methods and sample sizes.</li><li><b>Synthesizer</b> groups the claims into findings and drafts the review section by section.</li></ol>
+  <h3>Built for</h3><p>Grad students, researchers and analysts writing anything that needs a related-work section.</p>`,
+  uploads:[{t:'Papers',x:'PDF',a:'.pdf',to:'Sources'},{t:'Reference library',x:'BibTeX · RIS',a:'.bib,.ris',to:'Sources'},{t:'Your notes',x:'DOCX · MD',a:'.docx,.md,.txt',to:'Notes'}],
+  commands:[{c:'/find',a:'<topic>',d:'Find and add papers on a topic',ex:'/find hybrid work output',o:'find'},{c:'/claims',a:'<paper>',d:'Extract claims from one paper',ex:'/claims Chen 2024',o:'claims'},{c:'/review',a:'<section>',d:'Draft a section of the review',ex:'/review productivity',o:'review'},{c:'/bib',a:'<style>',d:'Export the bibliography',ex:'/bib APA',o:'bib'},{c:'/gaps',a:'',d:'Where the evidence is thin',ex:'/gaps',o:'gaps'}],
+  agents:[{n:'Paper Finder',r:'Expands your sources through citations and search',m:'Claude Sonnet 5',tr:'Daily 7:00 am, /find',tools:['Google Scholar','arXiv'],steps:['Search on your question','Follow citations both ways','Rank by relevance and quality'],on:true,ins:'Prefer peer-reviewed work. Flag preprints.'},
+    {n:'Claim Extractor',r:'Pulls claims, methods and samples',m:'Claude Opus 5.5',tr:'New paper in Sources, /claims',tools:['Sources'],steps:['Read the full text','Record each claim with its evidence','Note the method and sample size'],on:true,ins:'Quote exact wording for every claim.'},
+    {n:'Synthesizer',r:'Groups findings and drafts the review',m:'Claude Opus 5.5',tr:'/review, /gaps, /bib',tools:['Google Docs'],steps:['Cluster claims into findings','Weigh support vs. contradiction','Draft with inline citations'],on:true,ins:'Never state a finding supported by only one study as settled.'}],
+  data:{src:[['Remote work and productivity: a meta-analysis','Chen, Ortiz',2024,12],['Hybrid schedules and team output','Patel et al.',2023,9],['Anchor days and collaboration networks','Yang, Liu',2022,7],['Self-reports vs. measured output at home','Bloom et al.',2023,6],['Office return and attrition','Garcia',2024,4]],
+    finds:[['Hybrid beats fully remote on measured output',9,2],['Collaboration drops without shared anchor days',7,1],['Self-reported productivity overstates the gains',5,3]]},
+  outputs:[['Review draft','§2 Productivity effects','Today','review','productivity'],['Bibliography','42 sources · APA','Yesterday','bib','APA'],['Gaps','Where evidence is thin','Sep 18','gaps','']]},
+
+founder:{name:'Founder OS',by:'sam.builds',icon:'rocket',tint:'#b45309',cat:'Startup',layout:'founder',adds:'11k',likes:'1.5k',runs:'130k',
+  tagline:'Metrics, pipeline, investor updates and your week, in one workspace.',
+  integrations:['Stripe','Gmail','HubSpot','Google Calendar'],
+  readme:`<h3>What it does</h3><p>Founder OS connects to Stripe, your inbox and your CRM, and keeps a live picture of the company: revenue, burn, runway and every deal in flight. It drafts the monthly investor update from real numbers, chases stalled deals and plans your week around what moves revenue.</p>
+  <h3>How it works</h3><ol><li><b>Metrics Tracker</b> reads Stripe daily and flags anything unusual.</li><li><b>Pipeline Manager</b> keeps deal stages current from your email threads.</li><li><b>Investor Update Writer</b> drafts on the first Monday of each month and waits for your approval.</li><li><b>Chief of Staff</b> plans your week and preps every call.</li></ol>
+  <h3>Built for</h3><p>Seed and pre-seed founders who are still doing sales, finance and ops themselves.</p>`,
+  uploads:[{t:'Stripe export',x:'CSV',a:'.csv',to:'Metrics'},{t:'Lead list',x:'CSV · XLSX',a:'.csv,.xlsx',to:'Pipeline'},{t:'Pitch deck',x:'PDF · PPTX',a:'.pdf,.pptx',to:'Company'},{t:'Board notes',x:'DOCX',a:'.docx',to:'Company'}],
+  commands:[{c:'/update',a:'investors',d:'Draft this month’s investor update',ex:'/update investors',o:'inv'},{c:'/pipeline',a:'',d:'Review deals and what’s stalled',ex:'/pipeline',o:'pipe'},{c:'/metrics',a:'<period>',d:'Revenue, burn and runway',ex:'/metrics Q3',o:'metrics'},{c:'/plan',a:'week',d:'Plan the week around revenue',ex:'/plan week',o:'week'},{c:'/draft',a:'<email to>',d:'Draft an email',ex:'/draft Harbor Realty follow-up',o:'draft'}],
+  agents:[{n:'Metrics Tracker',r:'Reads Stripe and flags anomalies',m:'Claude Haiku 4.5',tr:'Daily 6:00 am, /metrics',tools:['Stripe'],steps:['Pull MRR, churn and new revenue','Compare with the last 30 days','Flag anything over 2σ'],on:true,ins:'Report MRR to the nearest $100.'},
+    {n:'Pipeline Manager',r:'Keeps deals current from your inbox',m:'Claude Sonnet 5',tr:'Every 2 hours, /pipeline, /draft',tools:['Gmail','HubSpot'],steps:['Read new threads with leads','Move deals between stages','Flag deals quiet for 7+ days'],on:true,ins:'Never email a lead without approval.'},
+    {n:'Investor Update Writer',r:'Monthly update from real numbers',m:'Claude Opus 5.5',tr:'1st Monday 9:00 am, /update',tools:['Stripe','Gmail'],steps:['Collect metrics and wins','Draft the update','Wait for your approval'],on:true,ins:'Lowlights section is mandatory.'},
+    {n:'Chief of Staff',r:'Plans the week and preps calls',m:'Claude Sonnet 5',tr:'Sundays 6:00 pm, /plan',tools:['Google Calendar','HubSpot'],steps:['Rank the week by revenue impact','Block focus time','Brief for each call'],on:false,ins:'Protect mornings for building.'}],
+  data:{kpi:[['MRR','$18.4k','+12% MoM','up'],['Customers','146','+9 this month','up'],['Burn','$22k/mo','−4% MoM','up'],['Runway','14 mo','at current burn','']],
+    board:[['Lead',[['Acme Dental','Inbound · $400/mo'],['Northwind Legal','Referral · $900/mo']]],['Call',[['Bluebird Clinics','Thu 2:00 pm']]],['Proposal',[['Harbor Realty','Quiet 8 days'],['Keystone HVAC','Sent Mon']]],['Won',[['Summit Physio','$1.2k/mo · Sep 19']]]]},
+  outputs:[['Investor update','October update · draft','Today','inv',''],['Weekly plan','Week of Sep 22','Sun 6:00 pm','week',''],['Pipeline review','5 deals · 1 stalled','Sep 19','pipe','']]},
+
+jobs:{name:'Job Hunt HQ',by:'lina',icon:'brief',tint:'#6d28d9',cat:'Career',layout:'jobs',adds:'14k',likes:'2.2k',runs:'88k',
+  tagline:'Tracks applications, tailors every resume and preps you for interviews.',
+  integrations:['Gmail','Google Calendar','LinkedIn','Google Docs'],
+  readme:`<h3>What it does</h3><p>Job Hunt HQ runs your search like a pipeline. Save a posting and it tailors your resume and cover letter to it, tracks the application from your inbox, preps you before each interview with likely questions and company research, and follows up when a recruiter goes quiet.</p>
+  <h3>How it works</h3><ol><li><b>Upload your resume</b> once. Every tailored version is built from it and never invents experience.</li><li><b>Save postings</b> by link or PDF, and Job Scout adds matching roles each morning.</li><li><b>Your inbox moves the board.</b> Applications, interviews and offers update themselves.</li></ol>
+  <h3>Built for</h3><p>Students and early-career job seekers applying to more than a handful of roles.</p>`,
+  uploads:[{t:'Resume',x:'PDF · DOCX',a:'.pdf,.docx',to:'Profile'},{t:'Job postings',x:'PDF · TXT',a:'.pdf,.txt',to:'Saved'},{t:'Transcript',x:'PDF',a:'.pdf',to:'Profile'}],
+  commands:[{c:'/tailor',a:'<job>',d:'Tailor your resume to a posting',ex:'/tailor Stripe',o:'tailor'},{c:'/cover',a:'<job>',d:'Write a cover letter',ex:'/cover Notion',o:'cover'},{c:'/prep',a:'<company>',d:'Interview prep pack',ex:'/prep Shopify',o:'prep'},{c:'/follow-up',a:'<job>',d:'Draft a follow-up email',ex:'/follow-up Stripe',o:'fu'},{c:'/track',a:'<url>',d:'Save a posting to the board',ex:'/track figma.com/careers',o:'track'}],
+  agents:[{n:'Job Scout',r:'Finds matching roles every morning',m:'Claude Haiku 4.5',tr:'Daily 8:00 am, /track',tools:['LinkedIn','Web search'],steps:['Search your target roles','Score fit against your resume','Add the top 3 to Saved'],on:true,ins:'Skip roles needing 5+ years.'},
+    {n:'Resume Tailor',r:'Tailors resumes and cover letters',m:'Claude Opus 5.5',tr:'/tailor, /cover, /follow-up',tools:['Google Docs','Gmail'],steps:['Match the posting’s keywords','Reorder and rewrite bullets','Never add experience you don’t have'],on:true,ins:'One page. Quantify wherever the original does.'},
+    {n:'Interview Coach',r:'Preps you before each interview',m:'Claude Sonnet 5',tr:'24h before an interview, /prep',tools:['Google Calendar','Web search'],steps:['Research the company and team','Likely questions with STAR answers','Questions to ask them'],on:true,ins:'Use stories from the resume only.'}],
+  data:{board:[['Saved',[['Figma','Product Analyst'],['Ramp','BizOps Associate']]],['Applied',[['Stripe','Strategy Associate · 6d'],['Notion','Operations · 2d']]],['Interview',[['Shopify','Product Ops · Thu 2 pm']]],['Offer',[]]]},
+  outputs:[['Interview prep','Shopify · Product Ops','Today','prep','Shopify'],['Tailored resume','Stripe · Strategy Associate','Sep 17','tailor','Stripe'],['Cover letter','Notion · Operations','Sep 21','cover','Notion']]},
+
+code:{name:'Code Lab',by:'noctus',icon:'code',tint:'#4338ca',cat:'Code',layout:'code',adds:'7.7k',likes:'980',runs:'150k',
+  tagline:'Reviews PRs, watches dependencies and keeps your docs current.',
+  integrations:['GitHub','Slack','Linear'],
+  readme:`<h3>What it does</h3><p>Code Lab connects to your GitHub repos and acts as a careful teammate. It reviews every pull request against your conventions, opens fixes when a dependency gets a security advisory, and turns merged work into a changelog your users can read.</p>
+  <h3>How it works</h3><ol><li><b>Connect repos</b> and upload architecture docs so reviews follow your conventions.</li><li><b>PR Reviewer</b> comments on each new PR within minutes.</li><li><b>Dependency Watcher</b> checks advisories every Monday and opens one PR per fix.</li></ol>
+  <h3>Built for</h3><p>Small teams and solo developers without a dedicated reviewer.</p>`,
+  uploads:[{t:'Architecture docs',x:'MD · PDF',a:'.md,.pdf',to:'Conventions'},{t:'Error logs',x:'TXT · JSON',a:'.txt,.json,.log',to:'Debugging'},{t:'Design specs',x:'PDF',a:'.pdf',to:'Specs'}],
+  commands:[{c:'/review',a:'<pr>',d:'Review a pull request',ex:'/review 412',o:'pr'},{c:'/explain',a:'<file>',d:'Explain a file or function',ex:'/explain server.js',o:'cexplain'},{c:'/deps',a:'',d:'Dependency and advisory report',ex:'/deps',o:'deps'},{c:'/test-plan',a:'<feature>',d:'Write a test plan',ex:'/test-plan waitlist',o:'tp'},{c:'/changelog',a:'',d:'Changelog since the last release',ex:'/changelog',o:'cl'}],
+  agents:[{n:'PR Reviewer',r:'Reviews every new pull request',m:'Claude Opus 5.5',tr:'PR opened, /review, /explain, /test-plan',tools:['GitHub','Conventions'],steps:['Read the diff and linked issue','Check against conventions','Comment inline, most severe first'],on:true,ins:'Correctness over style. Max 10 comments.'},
+    {n:'Dependency Watcher',r:'Security advisories and upgrades',m:'Claude Haiku 4.5',tr:'Mondays 9:00 am, /deps',tools:['GitHub'],steps:['Scan lockfiles','Check advisories','Open one PR per fix'],on:true,ins:'Patch and minor only without asking.'},
+    {n:'Docs Writer',r:'Changelogs and docs from merged work',m:'Claude Sonnet 5',tr:'Release tag, /changelog',tools:['GitHub','Slack'],steps:['Collect merged PRs','Group by user impact','Post to #releases'],on:false,ins:'Write for users, not engineers.'}],
+  data:{repos:[['noctus-web','main','✓ passing','gr',2],['grove','main','✓ passing','gr',0],['api-gateway','main','✗ 1 failing','rd',1]],
+    prs:[['#412','Tag waitlist signups by source','noctus-web','+48 −6','Ready','gr'],['#409','Bump express to 4.21.2','noctus-web','+2 −2','Security','rd'],['#77','Retry on 429 from upstream','api-gateway','+31 −4','Changes requested','am']]},
+  outputs:[['PR review','#412 · Tag waitlist signups','Today','pr','412'],['Dependency report','3 advisories · 1 high','Mon 9:00 am','deps',''],['Changelog','September release','Sep 15','cl','']]},
+
+inbox:{name:'Inbox Assistant',by:'maya.ops',icon:'inbox',tint:'#0e7490',cat:'Productivity',layout:'inbox',adds:'18k',likes:'2.6k',runs:'1.2M',
+  tagline:'Triages your inbox, drafts replies in your voice and digests the newsletters.',
+  integrations:['Gmail','Google Calendar','Slack'],
+  readme:`<h3>What it does</h3><p>Inbox Assistant reads new mail as it arrives and sorts it into what needs you, what can wait and what can go. It drafts replies in your voice for anything routine, turns scheduling threads into calendar holds, and folds a week of newsletters into one short digest. Nothing is sent until you approve it.</p>
+  <h3>How it works</h3><ol><li><b>Upload a few sent emails</b> so drafts sound like you, not a template.</li><li><b>Triage runs on every new message</b> and labels it in Gmail, so it works on your phone too.</li><li><b>Rules in plain words</b>, like &ldquo;anything from my manager is urgent&rdquo;, sit alongside what it learns from how you act.</li></ol>
+  <h3>Built for</h3><p>Anyone who gets 100+ emails a day and answers most of them the same way.</p>`,
+  uploads:[{t:'Sent emails (for your voice)',x:'TXT · EML',a:'.txt,.eml',to:'Voice'},{t:'Contacts',x:'CSV · VCF',a:'.csv,.vcf',to:'People'},{t:'Signature & templates',x:'DOCX · TXT',a:'.docx,.txt',to:'Templates'}],
+  commands:[{c:'/triage',a:'',d:'Sort everything new into need-you, later and archive',ex:'/triage',o:'triage'},{c:'/reply',a:'<sender>',d:'Draft a reply in your voice',ex:'/reply Priya',o:'ireply'},{c:'/digest',a:'',d:'This week\u2019s newsletters in one read',ex:'/digest',o:'digest'},{c:'/rule',a:'<plain words>',d:'Add a triage rule',ex:'/rule anything from Dana is urgent',o:'rule'},{c:'/unsubscribe',a:'<sender>',d:'Unsubscribe and archive the backlog',ex:'/unsubscribe Medium',o:'unsub'}],
+  agents:[{n:'Triage',r:'Sorts and labels every new message',m:'Claude Haiku 4.5',tr:'New mail, /triage, /rule',tools:['Gmail'],steps:['Read sender, subject and first lines','Apply your rules first','Label need-you, later or archive'],on:true,ins:'When unsure, it needs you. Never archive mail from a person you have replied to.'},
+    {n:'Reply Drafter',r:'Drafts replies in your voice',m:'Claude Sonnet 5',tr:'/reply, need-you mail',tools:['Gmail','Google Calendar'],steps:['Read the whole thread','Match your tone from Voice','Leave the draft in Gmail for approval'],on:true,ins:'Short. No exclamation marks. Offer two times for anything scheduling-related.'},
+    {n:'Newsletter Digest',r:'Folds newsletters into one read',m:'Claude Haiku 4.5',tr:'Fridays 5:00 pm, /digest, /unsubscribe',tools:['Gmail'],steps:['Collect the week\u2019s newsletters','Pull the three best items from each','Send one digest'],on:true,ins:'Skip anything promotional.'}],
+  data:{mail:[['Priya Shah','Deck feedback before Thursday?','Need you','rd','/reply Priya'],['Dana Wu','Re: Harbor proposal','Need you','rd','/reply Dana'],['Stripe','Your September invoice','Later','nt',''],['Linear','Weekly changelog','Digest','pu',''],['Jordan Lee','Can we move our 1:1?','Scheduling','am','/reply Jordan'],['Medium','Daily Digest','Archive','nt','/unsubscribe Medium']],
+    cats:[['Need you',12,'rd'],['Later',38,'nt'],['Scheduling',4,'am'],['Newsletters',61,'pu'],['Archived',99,'nt']]},
+  outputs:[['Triage','Morning triage · 214 sorted','Today 8:02 am','triage',''],['Draft','Reply to Priya · deck feedback','Today','ireply','Priya'],['Digest','Newsletters · week of Sep 15','Fri 5:00 pm','digest','']]}
+};
+const TEMPLATE_CMDS={'/study':'study','/research':'lit','/finance':'ib','/startup':'founder','/jobs':'jobs','/code':'code'};
+const TEMPLATE_DESC={'/study':'Your personal university operating system','/research':'Deep research + sources + notes','/finance':'Financial analysis workspace','/startup':'Company operating system','/jobs':'Your job search, run like a pipeline','/code':'AI development environment'};
+
+/* ======================================================================
+   Canned outputs. Each takes the command's argument and returns
+   [type, title, body-html]. Kept terse — the point is the shape.
+   ====================================================================== */
+const OUT={
+  explain:a=>['Explanation',`Explain: ${a||'NPV'}`,`<h4>${esc(a||'Net present value')}, in plain terms</h4><p>Money today is worth more than the same money later, because you could invest it in the meantime. NPV adds up every future cash flow after shrinking each one by the return you could have earned elsewhere. If the total is above zero, the project beats that alternative.</p><h4>From your notes</h4><p>FIN 312 Lecture 7 uses a 9% discount rate on the warehouse example, so the $120k in year 3 counts as about $92.7k today.</p>`],
+  quiz:a=>['Quiz',`${a||'FIN 312'} · practice quiz`,`<ol><li><b>A project costs $50k and returns $20k a year for 3 years. At 10%, is NPV positive?</b><span class="opt">A) Yes, about +$4.2k · B) No, about −$0.3k · C) Exactly zero</span></li><li><b>What happens to NPV when the discount rate rises?</b><span class="opt">It falls, because future cash flows shrink more.</span></li><li><b>IRR is the discount rate at which NPV equals…</b><span class="opt">Zero.</span></li><li><b>Why can IRR mislead when comparing projects of different sizes?</b><span class="opt">It ignores scale. NPV doesn&rsquo;t.</span></li><li><b>Payback period ignores…</b><span class="opt">The time value of money, and cash flows after payback.</span></li></ol>`],
+  summ:a=>['Summary',`${a||'FIN 312'} · last lecture`,`<h4>Lecture 12: Capital structure</h4><ul><li>Capital structure is the mix of debt and equity a firm uses.</li><li>Modigliani–Miller: in a perfect market, the mix doesn&rsquo;t change firm value.</li><li>Real markets have taxes, so debt&rsquo;s tax shield adds value…</li><li>…until the risk of financial distress outweighs it.</li><li><b>Exam angle:</b> be ready to value the tax shield.</li></ul>`],
+  exam:a=>['Practice exam',`${a||'BUS 303'} · practice exam`,`<p><b>12 questions · 75 minutes</b>, weighted toward your weak topics.</p><h4>Section A: Multiple choice (6)</h4><p>Offer and acceptance, consideration, capacity.</p><h4>Section B: Short answer (4)</h4><p>Misrepresentation, remedies.</p><h4>Section C: Case (2)</h4><p>A contract dispute from start to finish.</p><div class="file">${I('file','width:18px;height:18px')}<span>${esc(a||'BUS 303')} practice exam.pdf</span><span style="margin-left:auto" class="tag nt">Answer key after submit</span></div>`],
+  plan:a=>['Study plan',`Your next ${esc(a)||7} days`,`<table class="tbl"><tr><th>Day</th><th>Plan</th><th>Time</th></tr><tr><td>Mon</td><td>FIN 312 Problem Set 4. Review WACC first.</td><td>2h</td></tr><tr><td>Tue</td><td>PSYCH 241 ch. 7 reading, then a 10-question quiz</td><td>1.5h</td></tr><tr><td>Wed</td><td>BUS 303 midterm prep: contracts</td><td>1.5h</td></tr><tr><td>Thu</td><td>Submit PS4 before 11:59 pm</td><td>30m</td></tr><tr><td>Fri</td><td>BTM 418 case outline</td><td>1h</td></tr><tr><td>Sun</td><td>Weekly review (automatic)</td><td>—</td></tr></table><p>Added as 6 blocks in Google Calendar.</p>`],
+  addcourse:a=>['Note',`Added ${a||'ECON 201'}`,`<p><b>${esc(a||'ECON 201')}</b> was added. Upload its syllabus and I&rsquo;ll pull the schedule, grading weights and deadlines into your calendar.</p>`],
+  brief:()=>['Briefing','Monday brief · this week',`<p>Two of your five companies reported, and both beat on revenue. Valuations moved most on SHOP and SNOW.</p><table class="tbl"><tr><th>Ticker</th><th>Rev vs est.</th><th>EPS vs est.</th><th>Fwd P/E</th><th>Δ wk</th></tr><tr><td>NVDA</td><td class="up">+3.1%</td><td class="up">+4.8%</td><td>34.2×</td><td class="up">+1.6×</td></tr><tr><td>SHOP</td><td class="up">+1.2%</td><td class="dn">−2.0%</td><td>71.5×</td><td class="dn">−3.4×</td></tr><tr><td>SNOW</td><td>—</td><td>—</td><td>166.0×</td><td class="dn">−4.2×</td></tr></table><h4>Worth your attention</h4><p>SHOP missed EPS on higher marketing spend but guided Q4 revenue above the street [4]. The multiple compressed anyway, the biggest valuation move on your list.</p>`],
+  addticker:a=>['Note',`Added ${esc((a||'TSLA').toUpperCase())}`,`<p><b>${esc((a||'TSLA').toUpperCase())}</b> is on your watchlist and will appear in Monday&rsquo;s briefing.</p>`],
+  earn:a=>['Earnings note',`${esc((a||'SHOP').toUpperCase())} · latest quarter`,`<table class="tbl"><tr><th></th><th>Actual</th><th>Est.</th><th>Surprise</th></tr><tr><td>Revenue</td><td>$2.84B</td><td>$2.81B</td><td class="up">+1.2%</td></tr><tr><td>EPS</td><td>$0.49</td><td>$0.50</td><td class="dn">−2.0%</td></tr><tr><td>Q4 guide</td><td>$3.30B</td><td>$3.22B</td><td class="up">+2.5%</td></tr></table><p>The EPS miss was marketing spend. Management called it a deliberate push ahead of the holidays [2].</p>`],
+  compare:a=>{const [x,y]=(a||'NVDA AMD').toUpperCase().split(/\s+/);return ['Comparison',`${esc(x)} vs ${esc(y||'AMD')}`,`<table class="tbl"><tr><th></th><th>${esc(x)}</th><th>${esc(y||'AMD')}</th></tr><tr><td>Fwd P/E</td><td>34.2×</td><td>28.9×</td></tr><tr><td>EV/Sales</td><td>18.1×</td><td>7.4×</td></tr><tr><td>Rev growth</td><td>+62%</td><td>+18%</td></tr><tr><td>FCF margin</td><td>47%</td><td>21%</td></tr></table>`]},
+  sched:a=>['Note','Schedule updated',`<p>The briefing will now run <b>${esc(a||'Sunday 8:00 pm')}</b>.</p>`],
+  research:a=>['Research',`${esc((a||'LULU').toUpperCase())} · coverage started`,`<p>Pulled 3 years of filings and 12 earnings calls. <b>${esc((a||'LULU').toUpperCase())}</b> is now in your company database with status <span class="tag am">Researching</span>.</p><h4>First read</h4><ul><li>Revenue +9% YoY, slowing from +19%</li><li>International +33%, now 27% of revenue</li><li>Gross margin 58.7%, steady</li></ul>`],
+  dcf:a=>{const t=esc((a||'COST').split(' ')[0].toUpperCase());return ['DCF model',`${t} · DCF.xlsx`,`<p>Five-year DCF with WACC of 7.9% and a 2.5% terminal growth rate.</p><table class="tbl"><tr><th>WACC ↓ / g →</th><th>2.0%</th><th>2.5%</th><th>3.0%</th></tr><tr><td>7.4%</td><td>$884</td><td>$951</td><td>$1,032</td></tr><tr><td>7.9%</td><td>$812</td><td><b>$866</b></td><td>$930</td></tr><tr><td>8.4%</td><td>$751</td><td>$795</td><td>$847</td></tr></table><div class="file">${I('grid','width:18px;height:18px')}<span>${t}_DCF.xlsx</span><span style="margin-left:auto" class="tag gr">6 sheets</span></div>`]},
+  memo:a=>['Memo',`${esc((a||'SHOP').toUpperCase())} · investment memo`,`<h4>Recommendation: Hold</h4><p>Revenue grew 26% YoY to $2.84B, ahead of consensus [1]. FCF margin held at 19% [2]. At 11.8× forward EV/Sales, the stock trades above its 3-year median of 10.4× [3]. The premium assumes 20%+ growth continues.</p><h4>Thesis</h4><ul><li>Merchant solutions compounding faster than subscriptions</li><li>International and B2B are still early</li><li>Operating leverage is visible in opex</li></ul><h4>Risks</h4><ul><li>Consumer spending slowdown</li><li>Take-rate pressure from payments competition</li></ul>`],
+  comps:a=>['Comps',`${esc((a||'LULU').toUpperCase())} · comparable companies`,`<table class="tbl"><tr><th>Company</th><th>EV/EBITDA</th><th>P/E</th><th>Growth</th></tr><tr><td><b>${esc((a||'LULU').toUpperCase())}</b></td><td>11.4×</td><td>17.2×</td><td>9%</td></tr><tr><td>Nike</td><td>19.8×</td><td>28.1×</td><td>−2%</td></tr><tr><td>On Holding</td><td>31.5×</td><td>52.4×</td><td>29%</td></tr><tr><td>Deckers</td><td>18.9×</td><td>27.0×</td><td>15%</td></tr></table>`],
+  cite:a=>['Note',`Source: ${esc(a||'SHOP FCF margin')}`,`<p><b>19.0%</b>, from the Q3 10-Q, page 34, “Non-GAAP reconciliation”: free cash flow of $540M on revenue of $2.84B.</p>`],
+  find:a=>['Research',`Found papers: ${esc(a||'hybrid work output')}`,`<p>Added <b>6 papers</b> to Sources, 4 of them peer-reviewed.</p><ul><li>Hybrid work and firm performance (2024)</li><li>Anchor days: a field experiment (2023)</li><li>Remote onboarding outcomes (2024, preprint)</li></ul>`],
+  claims:a=>['Claims',`Claims from ${esc(a||'Chen 2024')}`,`<ol><li>“Hybrid arrangements increased measured output by 4.4%.” <span class="opt">n = 1,612 · RCT</span></li><li>“Attrition fell by a third among hybrid workers.” <span class="opt">n = 1,612 · RCT</span></li><li>“No effect on promotion rates over 2 years.” <span class="opt">n = 1,612 · follow-up</span></li></ol>`],
+  review:a=>['Review draft',`§ ${esc(a||'productivity')} effects`,`<p>Evidence on productivity is mixed but converging. Randomised studies find modest gains from hybrid arrangements (Chen &amp; Ortiz, 2024; Patel et al., 2023), while fully remote work shows neutral-to-negative effects on measured output (Bloom et al., 2023). Self-reported productivity consistently overstates these gains relative to objective measures (Bloom et al., 2023; Garcia, 2024)…</p>`],
+  bib:a=>['Bibliography',`42 sources · ${esc(a||'APA')}`,`<p>Bloom, N., Han, R., &amp; Liang, J. (2023). Self-reports vs. measured output at home. <i>Journal of Labor Economics</i>.</p><p>Chen, L., &amp; Ortiz, M. (2024). Remote work and productivity: a meta-analysis. <i>Management Science</i>.</p><div class="file">${I('book','width:18px;height:18px')}<span>references_${esc(a||'APA')}.bib</span></div>`],
+  gaps:()=>['Gaps','Where the evidence is thin',`<ul><li><b>Long-run career effects.</b> Only one study follows workers past 2 years.</li><li><b>Non-knowledge work.</b> Every RCT is in tech or finance.</li><li><b>Manager outcomes.</b> Measured in 1 of 42 papers.</li></ul>`],
+  inv:()=>['Investor update','October update · draft',`<p><b>Hi all,</b> a strong month.</p><h4>Numbers</h4><ul><li>MRR $18.4k (+12% MoM)</li><li>146 customers (+9)</li><li>Burn $22k/mo · runway 14 months</li></ul><h4>Highlights</h4><ul><li>Closed Summit Physio, our largest account</li><li>Shipped self-serve onboarding</li></ul><h4>Lowlights</h4><ul><li>Harbor Realty has gone quiet after the proposal</li></ul><h4>Asks</h4><p>Intros to multi-location clinic operators.</p>`],
+  pipe:()=>['Pipeline review','5 deals · 1 stalled',`<table class="tbl"><tr><th>Deal</th><th>Stage</th><th>Value</th><th>Next</th></tr><tr><td>Harbor Realty</td><td>Proposal</td><td>$1.5k/mo</td><td class="dn">Quiet 8 days: follow up</td></tr><tr><td>Keystone HVAC</td><td>Proposal</td><td>$700/mo</td><td>Decision Fri</td></tr><tr><td>Bluebird Clinics</td><td>Call</td><td>$2.1k/mo</td><td>Thu 2:00 pm</td></tr></table>`],
+  metrics:a=>['Metrics',`Metrics · ${esc(a||'this month')}`,`<table class="tbl"><tr><th></th><th>Now</th><th>Last</th></tr><tr><td>MRR</td><td>$18.4k</td><td>$16.4k</td></tr><tr><td>Net revenue retention</td><td>108%</td><td>104%</td></tr><tr><td>Burn</td><td>$22k</td><td>$23k</td></tr></table>`],
+  week:()=>['Weekly plan','Week of Sep 22',`<ul><li><b>Mon:</b> Follow up with Harbor Realty (stalled)</li><li><b>Tue:</b> Focus: ship invoices v2</li><li><b>Thu 2 pm:</b> Bluebird Clinics call. The brief is ready.</li><li><b>Fri:</b> Keystone decision, then send the investor update</li></ul>`],
+  draft:a=>['Draft',`Email: ${esc(a||'follow-up')}`,`<p><b>Subject:</b> Quick check-in</p><p>Hi Dana, I wanted to follow up on the proposal from last week. Happy to walk through pricing or adjust scope if that helps. Would Thursday work for 15 minutes?</p>`],
+  tailor:a=>['Tailored resume',`${esc(a||'Stripe')} · tailored resume`,`<p>Reordered to lead with analytics work and matched 11 of 14 keywords from the posting.</p><ul><li><b>Before:</b> “Helped with reporting for the sales team”</li><li><b>After:</b> “Built weekly revenue reporting in SQL used by a 12-person sales team, cutting prep time by 5 hours a week”</li></ul><div class="file">${I('file','width:18px;height:18px')}<span>Resume_${esc(a||'Stripe')}.pdf</span></div>`],
+  cover:a=>['Cover letter',`${esc(a||'Notion')} · cover letter`,`<p>Dear ${esc(a||'Notion')} hiring team,</p><p>I&rsquo;ve used ${esc(a||'Notion')} to run everything from a 40-person club to my own job search, so the chance to help operations scale it is exciting…</p>`],
+  prep:a=>['Interview prep',`${esc(a||'Shopify')} · interview prep`,`<h4>Likely questions</h4><ol><li>Tell me about a process you improved. <span class="opt">Use: the reporting automation (resume, bullet 2)</span></li><li>How would you prioritise three urgent requests?</li><li>Why ${esc(a||'Shopify')}?</li></ol><h4>Ask them</h4><ul><li>What does success look like at 90 days?</li><li>How does the team work with engineering?</li></ul>`],
+  fu:a=>['Follow-up',`${esc(a||'Stripe')} · follow-up`,`<p>Hi Jordan, I applied for the Strategy Associate role six days ago and wanted to reiterate my interest…</p>`],
+  track:a=>['Note','Posting saved',`<p>Saved <b>${esc(a||'the posting')}</b> to your board.</p>`],
+  pr:a=>['PR review',`#${esc(a||'412')} · review`,`<p><b>2 issues, 1 suggestion.</b></p><ol><li><b>Correctness:</b> <code>source</code> isn&rsquo;t validated on the client, so a long value fails server validation silently. <span class="opt">waitlist.js:27</span></li><li><b>Correctness:</b> the new column has no default, so older rows read <code>null</code>. <span class="opt">migration 014</span></li><li><b>Suggestion:</b> extract the email regex shared by both pages.</li></ol>`],
+  cexplain:a=>['Explanation',`Explain ${esc(a||'server.js')}`,`<p><b>${esc(a||'server.js')}</b> boots Express, mounts the API routes and serves the static landing pages. In production it also serves the built React app and falls back to <code>index.html</code> for client routes.</p>`],
+  deps:()=>['Dependency report','3 advisories · 1 high',`<table class="tbl"><tr><th>Package</th><th>Severity</th><th>Fix</th></tr><tr><td>express</td><td class="dn">High</td><td>4.21.2 · PR #409</td></tr><tr><td>semver</td><td>Moderate</td><td>7.5.4</td></tr><tr><td>postcss</td><td>Low</td><td>8.4.31</td></tr></table>`],
+  tp:a=>['Test plan',`Test plan: ${esc(a||'waitlist')}`,`<ol><li>Valid email saves once with the right source</li><li>Invalid email shakes and doesn&rsquo;t submit</li><li>Duplicate email is accepted but not duplicated</li><li>Server down: the confirmation still shows and the failure is logged</li></ol>`],
+  triage:()=>['Triage','Triage · just now',`<p>Sorted <b>214</b> new messages.</p><table class="tbl"><tr><th>Label</th><th>Count</th><th>Examples</th></tr><tr><td>Need you</td><td>12</td><td>Priya (deck), Dana (proposal), Jordan (1:1)</td></tr><tr><td>Later</td><td>38</td><td>Invoices, receipts, FYIs</td></tr><tr><td>Newsletters</td><td>61</td><td>Held for Friday&rsquo;s digest</td></tr><tr><td>Archived</td><td>103</td><td>Promotions, notifications</td></tr></table>`],
+  ireply:a=>['Draft',`Reply to ${esc(a||'Priya')}`,`<p><b>To:</b> ${esc(a||'Priya')} · <b>Re:</b> Deck feedback before Thursday?</p><p>Hi ${esc(a||'Priya')}, thanks for sending it over. Slides 1–5 are strong. On 6 I&rsquo;d lead with the retention number rather than the chart. I can go through the rest on Wednesday at 10 or 3. Which works?</p><p style="color:var(--dim)">Saved as a draft in Gmail. Nothing is sent until you approve it.</p>`],
+  digest:()=>['Digest','Newsletters · this week',`<h4>Stratechery</h4><ul><li>Why bundling is back in AI subscriptions</li></ul><h4>Lenny&rsquo;s Newsletter</h4><ul><li>How the best PMs run weekly reviews</li><li>Pricing pages that convert</li></ul><h4>Morning Brew</h4><ul><li>Rates hold. Markets shrug.</li></ul><p style="color:var(--dim)">From 61 newsletters. Three unsubscribe suggestions are in Rules.</p>`],
+  rule:a=>['Rule','Rule added',`<p>New rule: <b>${esc(a||'anything from Dana is urgent')}</b>. It will apply to new mail and to the last 7 days.</p>`],
+  unsub:a=>['Note',`Unsubscribed from ${esc(a||'Medium')}`,`<p>Unsubscribed from <b>${esc(a||'Medium')}</b> and archived 212 older messages.</p>`],
+  cl:()=>['Changelog','September release',`<h4>New</h4><ul><li>Grove page and waitlist</li><li>Rules panel for agents</li></ul><h4>Fixed</h4><ul><li>An invisible passcode overlay was blocking clicks on the landing page</li></ul>`]
+};
+
+/* ======================================================================
+   State
+   ====================================================================== */
+const S={view:'home',ptab:'published',inst:[],cur:null,detail:null,dtab:'about',filter:'All',mode:'ui',sec:'agents',liked:{},indy:false,indyLog:[]};
+let seq=0;
+const inst=()=>S.inst.find(x=>x.uid===S.cur);
+const owned=id=>S.inst.find(x=>x.app===id);
+function addInstance(id,over={}){
+  const a=APPS[id];
+  const i={uid:'i'+(++seq),app:id,name:a.name,pub:false,agents:JSON.parse(JSON.stringify(a.agents)),data:JSON.parse(JSON.stringify(a.data)),
+    outputs:a.outputs.map(o=>({type:o[0],title:o[1],when:o[2],k:o[3],arg:o[4]})),files:[],...over};
+  S.inst.unshift(i);return i;
+}
+function go(view,extra={}){Object.assign(S,{view},extra);closeOverlay();render();$('#main').scrollTop=0}
+function toast(t){$('#toast-t').textContent=t;$('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),2400)}
+const appIcon=(a,cls='')=>`<span class="ic ${cls}" style="background:${a.tint}">${I(a.icon)}</span>`;
+// The agent that owns a command: the first whose trigger list names it.
+const agentFor=(i,c)=>i.agents.find(g=>g.tr.split(/,\s*/).some(t=>t===c))||i.agents[0];
+
+function render(){
+  const navOn={home:S.view==='home',explore:['explore','detail'].includes(S.view),myapps:S.view==='myapps',
+    billing:S.view==='profile'&&S.ptab==='billing',published:S.view==='profile'&&S.ptab==='published',settings:S.view==='profile'&&S.ptab==='settings'};
+  $$('.nav-btn[data-nav]').forEach(b=>b.classList.toggle('on',!!navOn[b.dataset.nav]));
+  $('#my-apps').innerHTML=S.inst.length?S.inst.slice(0,6).map(i=>`<button class="app-link ${S.cur===i.uid&&S.view==='app'?'on':''}" data-open="${i.uid}">${appIcon(APPS[i.app])}<span class="nm">${esc(i.name)}</span></button>`).join(''):'<div class="rail-empty">Apps you build or add show up here.</div>';
+  $('#user-dd').hidden=true;
+  const V={home:vHome,building:vBuilding,app:vApp,explore:vExplore,detail:vDetail,myapps:vMyApps,profile:vProfile}[S.view];
+  $('#main').innerHTML=`<div class="view">${V()}</div>`;
+  (AFTER[S.view]||(()=>{}))();
+  renderIndy();
+}
+const AFTER={};
+
+/* ======================================================================
+   Launcher
+   ====================================================================== */
+const EXAMPLE='Every Monday, research the companies I follow, analyze their earnings, compare valuation changes, and send me a briefing.';
+function vHome(){
+  const mine=S.inst.slice(0,3);
+  return `<div class="launch">
+    <h1>What are you trying to accomplish?</h1>
+    <p class="lede">Describe it and Noctus builds an AI app that remembers your work, uses your tools and keeps running after you close the tab.</p>
+    <div class="card ask"><textarea id="ask-in" placeholder="Describe your app, or type / for templates…" rows="2"></textarea>
+      <div class="ask-bar"><span class="hint">Try <b id="ex">the Monday earnings briefing</b></span><button class="btn w" id="build-btn" disabled>Build App →</button></div></div>
+    ${mine.length?`<div class="sec-h"><h2>Continue</h2></div><div class="tpls">${mine.map(i=>{const a=APPS[i.app];return `<button class="card tpl" data-open="${i.uid}">${appIcon(a,'md')}<span class="grow"><div style="font-weight:650">${esc(i.name)}</div><div class="d">${i.outputs.length} outputs · ${i.agents.filter(x=>x.on).length} agents on</div></span></button>`}).join('')}</div>`:''}
+    <div class="sec-h"><h2>Start from a template</h2></div>
+    <div class="tpls" id="tpls">${Object.entries(TEMPLATE_CMDS).map(([c,id])=>`<button class="card tpl" data-tpl="${id}" data-cmd="${c}">${appIcon(APPS[id],'md')}<span class="grow"><div class="cmd">${c}</div><div class="d">${TEMPLATE_DESC[c]}</div></span></button>`).join('')}</div>
+    <div class="sec-h"><h2>Popular on Explore</h2><a data-go="explore">See all →</a></div>
+    <div class="cards" style="margin-top:0">${['ib','brief','jobs','inbox'].map(appCard).join('')}</div>
+  </div>`;
+}
+AFTER.home=()=>{
+  const inp=$('#ask-in'),btn=$('#build-btn'),tpls=$$('#tpls .tpl');
+  const sync=()=>{const v=inp.value.trim();btn.disabled=!v;const q=v.startsWith('/')?v.toLowerCase():'';tpls.forEach(t=>{const m=!q||t.dataset.cmd.startsWith(q);t.hidden=!m;t.classList.toggle('hl',!!q&&m)})};
+  inp.addEventListener('input',sync);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitAsk()}});
+  btn.addEventListener('click',submitAsk);
+  $('#ex').addEventListener('click',()=>typeInto(inp,EXAMPLE,sync));
+};
+function typeInto(el,text,done){let i=0;el.value='';el.focus();(function t(){el.value=text.slice(0,++i);el.dispatchEvent(new Event('input'));if(i<text.length)setTimeout(t,12);else done&&done()})()}
+function submitAsk(){
+  const v=$('#ask-in').value.trim();if(!v)return;
+  const id=TEMPLATE_CMDS[v.split(/\s/)[0].toLowerCase()];
+  if(id)return build(id);
+  // Descriptions route to the closest app. Only the earnings one gets renamed.
+  const id2=/earning|valuation|stock|compan|brief|market/i.test(v)?'brief':/stud|course|exam|class/i.test(v)?'study':/job|resume|interview/i.test(v)?'jobs':/paper|research|review/i.test(v)?'lit':'founder';
+  build(id2,id2==='brief'?{name:'Monday Earnings Briefing',prompt:v}:{prompt:v});
+}
+
+/* ======================================================================
+   Building
+   ====================================================================== */
+function build(id,over={}){
+  const a=APPS[id];
+  S.pending={id,over};
+  go('building',{steps:[`Reading ${over.prompt?'your description':a.name}`,...a.agents.map(g=>`Setting up ${g.n}`),`Connecting ${a.integrations.slice(0,2).join(' and ')}`]});
+}
+function vBuilding(){const a=APPS[S.pending.id];return `<div class="build"><div class="k">${S.pending.over.prompt?'Build App':'+ Add'}</div><h2>Building ${esc(S.pending.over.name||a.name)}</h2><div class="card" style="padding:6px 0">${S.steps.map((s,i)=>`<div class="bstep" id="bs${i}"><span class="ck">${CK}</span>${esc(s)}</div>`).join('')}</div></div>`}
+AFTER.building=()=>{
+  let i=0;const n=S.steps.length;
+  (function step(){
+    if(S.view!=='building')return;
+    if(i>0)$('#bs'+(i-1)).className='bstep done';
+    if(i===n){setTimeout(()=>{const x=addInstance(S.pending.id,S.pending.over);go('app',{cur:x.uid,mode:'ui'});toast(`${x.name} is ready`)},300);return}
+    $('#bs'+i).className='bstep run';i++;setTimeout(step,330+Math.random()*250);
+  })();
+};
+
+/* ======================================================================
+   Explore + details
+   ====================================================================== */
+function appCard(id){const a=APPS[id];return `<div class="card acard" data-detail="${id}"><div class="top">${appIcon(a,'md')}<div style="min-width:0"><div class="t">${esc(a.name)}</div><div class="a">@${a.by}</div></div></div><p>${esc(a.tagline)}</p><div class="stats"><span>${I('plus')}${a.adds}</span><span>${I('heart')}${a.likes}</span><span class="tag nt">${a.cat}</span></div></div>`}
+function vExplore(){
+  const ids=Object.keys(APPS),cats=['All',...new Set(ids.map(i=>APPS[i].cat))];
+  return `<div class="page"><div class="page-h"><div><h1>Explore</h1><p>AI apps people built for themselves and published. Add one and it&rsquo;s yours to change.</p></div>
+    <div class="filters">${cats.map(c=>`<button class="chip ${S.filter===c?'on':''}" data-filter="${c}">${c}</button>`).join('')}</div></div>
+    <div class="cards">${ids.filter(i=>S.filter==='All'||APPS[i].cat===S.filter).map(appCard).join('')}</div></div>`;
+}
+function vDetail(){
+  const id=S.detail,a=APPS[id],mine=owned(id),liked=S.liked[id];
+  const tabs=[['about','About'],['commands','Commands',a.commands.length],['agents','Agents',a.agents.length]];
+  return `<div class="dbar">
+      <button class="btn g icon" data-go="explore" title="Back">${ICON.back}</button>
+      <div class="path">${appIcon(a)}<span class="o">@${a.by}</span><span class="o">/</span><b>${esc(a.name)}</b><span class="pill">Public</span></div>
+      <div class="acts">
+        <div class="cnt ${liked?'on':''}"><button data-like="${id}">${ICON.heart}${liked?'Liked':'Like'}</button><span>${a.likes}</span></div>
+        <button class="btn g" data-act="share">${ICON.share}Share</button>
+        ${mine?`<button class="btn w" data-open="${mine.uid}">Open</button>`:`<button class="btn w" data-add="${id}">${ICON.plus}Add</button>`}
+      </div></div>
+    <div class="hero"><div class="bg" style="background:linear-gradient(120deg,${a.tint}cc,${a.tint}33 70%,transparent)">${appIcon(a,'lg')}<div><h1>${esc(a.name)}</h1><div class="tl">${esc(a.tagline)}</div></div></div>
+      <div class="kpis"><div class="kpi"><div class="l">Adds</div><div class="v">${a.adds}</div></div><div class="kpi"><div class="l">Likes</div><div class="v">${a.likes}</div></div><div class="kpi"><div class="l">Runs</div><div class="v">${a.runs}</div></div><div class="kpi"><div class="l">Agents</div><div class="v">${a.agents.length}</div></div></div></div>
+    <div class="dgrid"><div>
+      <div class="tabs">${tabs.map(([k,l,c])=>`<button class="tab ${S.dtab===k?'on':''}" data-dtab="${k}">${l}${c?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>
+      ${S.dtab==='about'?`<div class="readme">${a.readme}</div>`
+       :S.dtab==='commands'?`<div class="card" style="margin-top:14px;overflow:hidden"><table class="tbl cmdtbl"><tr><th>Command</th><th>What it does</th><th>Example</th></tr>${a.commands.map(c=>`<tr><td>${c.c} <span style="color:var(--dim)">${esc(c.a)}</span></td><td>${c.d}</td><td class="ex">${esc(c.ex)}</td></tr>`).join('')}</table></div><p style="font-size:12px;color:var(--dim);margin-top:8px">Type <span class="mono">/</span> in the app&rsquo;s command bar, or ask Indy in plain words.</p>`
+       :`<div style="margin-top:14px">${a.agents.map(g=>`<div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700">${g.n}</div><div style="font-size:12.5px;color:var(--sub)">${g.r}</div></div><div style="text-align:right;font-size:11.5px;color:var(--dim)"><div>${g.m}</div><div>${esc(g.tr)}</div></div></div>`).join('')}<p style="font-size:12px;color:var(--dim);margin-top:4px">After adding, open Settings to change models, triggers and instructions.</p></div>`}
+    </div>
+    <aside class="side">
+      <div class="blk"><h4>About</h4><p>${esc(a.tagline)}</p></div>
+      <div class="blk"><h4>Connects to</h4><div class="chips">${a.integrations.map(x=>`<span class="ichip">${x}</span>`).join('')}</div></div>
+      <div class="blk"><h4>You can upload</h4>${a.uploads.map(u=>`<div class="li"><span class="grow t">${u.t}</span><span class="r mono">${u.x}</span></div>`).join('')}</div>
+      <div class="blk"><h4>Commands</h4><div class="chips">${a.commands.map(c=>`<span class="ichip mono">${c.c}</span>`).join('')}</div></div>
+      <div class="blk" style="border:0"><p style="font-size:11.5px;color:var(--dim)">Category: ${a.cat} · Updated 3 days ago</p></div>
+    </aside></div>`;
+}
+
+/* ======================================================================
+   The app itself — shared frame, per-app layout
+   ====================================================================== */
+function vApp(){
+  const i=inst(),a=APPS[i.app],set=S.mode==='settings';
+  return `<div class="abar">
+      ${appIcon(a,'md')}<div><div class="nm">${esc(i.name)}</div><div style="font-size:11px;color:var(--dim)">${i.pub?'Published':'Private'} · ${i.agents.filter(x=>x.on).length} agents on</div></div>
+      <div class="cmdk"><form id="cmdk" autocomplete="off">${ICON.slash}<input id="cmdk-in" placeholder="Run a command. Type / to see them all"/><kbd>/</kbd></form><div class="card cmd-menu" id="cmd-menu" hidden></div></div>
+      <div class="r">
+        <button class="btn g" data-act="upload">${ICON.up}Upload</button>
+        <button class="btn ${set?'w':'g'} icon" data-act="settings" title="Settings">${ICON.gear}</button>
+        <button class="btn w" data-act="publish">${i.pub?'Published':'Publish'}</button>
+      </div></div>
+    ${set?vSettings(i,a):`<div class="abody"><div class="acol">${LAYOUT[a.layout](i,a)}</div><div class="acol">${uploadsPanel(i,a)}${outputsPanel(i)}</div></div>`}`;
+}
+function panel(title,right,inner,style=''){return `<div class="card panel" style="${style}"><div class="ph"><h3>${title}</h3>${right||''}</div>${inner}</div>`}
+function kpis(arr,cols=4){return `<div class="card"><div class="kpis" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${arr.map(([l,v,s,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s ${c||''}" style="${c?'':'color:var(--dim)'}">${s}</div>`:''}</div>`).join('')}</div></div>`}
+function kanban(cols){return `<div class="kan">${cols.map(([h,cards])=>`<div class="kcol"><h4>${h}<span>${cards.length}</span></h4>${cards.length?cards.map(([t,m])=>`<div class="kc"><div>${esc(t)}</div><div class="m">${esc(m)}</div></div>`).join(''):'<div class="kc empty">None yet</div>'}</div>`).join('')}</div>`}
+const cmdBtn=(cmd,label,ic)=>`<button class="btn g sm" data-cmd-run="${esc(cmd)}">${ic?I(ic):''}${label}</button>`;
+
+const LAYOUT={
+  study:(i)=>{const d=i.data;return kpis([['Courses',d.courses.length],['Due this week','3','next: Thu'],['Study streak','6 days','best: 11'],['Quiz average','84%','+6% this month','up']])+
+    `<div class="g2">${panel('Courses',`<small>${d.courses.length} this term</small>`,`<div class="pb">${d.courses.map(([c,n,g,p])=>`<div class="li"><div class="grow"><div class="t"><b>${esc(c)}</b> · ${esc(n)}</div><div class="bar" style="margin-top:6px"><i style="width:${p}%"></i></div></div><span class="tag ${g==='New'?'am':'nt'}">${g}</span>${cmdBtn('/quiz '+c,'Quiz')}</div>`).join('')}</div>`)}
+    ${panel('Coming up','<small>next 3 weeks</small>',`<div class="pb">${d.due.map(([w,c,t,k])=>`<div class="li"><span class="tag ${k}" style="min-width:52px;text-align:center">${w}</span><div class="grow"><div class="t">${esc(t)}</div><div class="m">${c}</div></div></div>`).join('')}</div>`)}</div>`+
+    panel('Study tools','<small>run on everything you&rsquo;ve uploaded</small>',`<div class="pb" style="display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px">${cmdBtn('/explain NPV','Explain a concept','bulb')}${cmdBtn('/quiz FIN 312','Quiz me','quiz')}${cmdBtn('/summarize FIN 312','Summarize last lecture','file')}${cmdBtn('/exam BUS 303','Practice exam','clip')}${cmdBtn('/plan 7','Plan my week','cal')}</div>`)+
+    panel('Knowledge',`<small>recently added</small>`,`<div class="pb">${[...i.files.map(f=>[f.name,f.to,'Just now']),...d.files].slice(0,5).map(([n,t,w])=>`<div class="li"><span class="oic">${I('file')}</span><div class="grow"><div class="t">${esc(n)}</div><div class="m">${esc(t)}</div></div><span class="r">${w}</span></div>`).join('')}</div>`)},
+
+  brief:(i)=>{const d=i.data;return kpis([['Companies',d.watch.length],['Next briefing','Mon 7:00','in 4 days'],['Reported this week','2','both beat revenue','up'],['Biggest move','SNOW','−4.2× P/E','dn']])+
+    panel('Watchlist',`<form id="add-t" style="display:flex;gap:6px"><input placeholder="Add ticker" style="width:110px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:7px;padding:4px 9px;outline:0;font-family:var(--mono);font-size:12px;text-transform:uppercase"/><button class="btn g sm">Add</button></form>`,
+    `<table class="tbl"><tr><th>Ticker</th><th>Company</th><th>Price</th><th>Day</th><th>Fwd P/E</th><th>Δ week</th><th>Next earnings</th><th></th></tr>${d.watch.map(([t,n,p,c,pe,dp,e])=>`<tr class="clk" data-cmd-run="/earnings ${esc(t)}"><td class="b mono">${esc(t)}</td><td>${esc(n)}</td><td>$${p.toFixed(2)}</td><td class="${c>=0?'up':'dn'}">${c>=0?'+':''}${c}%</td><td>${pe.toFixed(1)}×</td><td class="${dp>=0?'up':'dn'}">${dp>=0?'+':''}${dp}×</td><td>${e}</td><td style="color:var(--dim)">Earnings →</td></tr>`).join('')}</table>`)+
+    `<div class="g2">${panel('This week&rsquo;s run','<small>Sunday 10 pm → Monday 7 am</small>',`<div class="pb">${i.agents.map(g=>`<div class="li"><span class="tag ${g.on?'gr':'nt'}">${g.on?'On':'Off'}</span><div class="grow"><div class="t">${g.n}</div><div class="m">${esc(g.tr.split(',')[0])}</div></div></div>`).join('')}</div>`)}
+    ${panel('Quick actions','',`<div class="pb" style="display:grid;gap:6px;padding-top:12px">${cmdBtn('/brief now','Run this week&rsquo;s briefing now','play')}${cmdBtn('/compare NVDA AMD','Compare NVDA vs AMD','scale')}${cmdBtn('/schedule Sun 8pm','Move to Sunday 8 pm','clock')}</div>`)}</div>`},
+
+  ib:(i)=>{const d=i.data;return `<div class="card panel"><div class="search"><input id="ib-q" placeholder="Search a company or ticker to start coverage, e.g. LULU, Adidas, 7203.T"/><button class="btn w" id="ib-go">Research</button></div>
+    <table class="tbl"><tr><th>Company</th><th>Ticker</th><th>Sector</th><th>Mkt cap</th><th>EV/EBITDA</th><th>Status</th><th>Actions</th></tr>${d.cos.map(([n,t,s,m,e,st,k])=>`<tr><td class="b">${esc(n)}</td><td class="mono">${esc(t)}</td><td>${s}</td><td>${m}</td><td>${e}</td><td><span class="tag ${k}">${st}</span></td><td><div style="display:flex;gap:4px">${cmdBtn('/memo '+t,'Memo')}${cmdBtn('/model '+t+' dcf','DCF')}${cmdBtn('/comps '+t,'Comps')}</div></td></tr>`).join('')}</table></div>`+
+    kpis([['Companies covered',d.cos.length],['Memos written','7','2 this week'],['Models','5','all cited'],['Citations checked','1,284','0 unsourced','up']])+
+    panel('Pipeline','<small>what each agent is doing</small>',`<div class="pb">${i.agents.map((g,k)=>`<div class="li"><span class="oic">${I(['file','grid','globe','pen','checksq'][k])}</span><div class="grow"><div class="t">${g.n}</div><div class="m">${g.r}</div></div><span class="r">${!g.on?'Off':k===0?'LULU · 10-K p.41 of 118':k===2?'LULU · competitors':'Idle'}</span></div>`).join('')}</div>`)},
+
+  lit:(i)=>{const d=i.data;return kpis([['Sources','42'],['Claims extracted','318'],['Findings','3','1 contested','am'],['Draft','2 of 5','sections done']])+
+    panel('Findings','<small>claims grouped by what they show</small>',`<div class="pb">${d.finds.map(([f,s,c])=>`<div class="li"><div class="grow"><div class="t"><b>${esc(f)}</b></div><div style="display:flex;gap:3px;margin-top:6px;height:6px"><i style="flex:${s};background:var(--green);border-radius:3px;opacity:.8"></i><i style="flex:${c};background:var(--red);border-radius:3px;opacity:.8"></i></div></div><span class="r"><span class="up">${s} support</span> · <span class="dn">${c} contradict</span></span>${cmdBtn('/review '+f.split(' ')[0].toLowerCase(),'Draft')}</div>`).join('')}</div>`)+
+    panel('Sources',`<button class="btn g sm" data-cmd-run="/find hybrid work output">Find more</button>`,`<table class="tbl"><tr><th>Title</th><th>Authors</th><th>Year</th><th>Claims</th><th></th></tr>${d.src.map(([t,a,y,c])=>`<tr><td class="b" style="white-space:normal">${esc(t)}</td><td>${a}</td><td>${y}</td><td>${c}</td><td>${cmdBtn('/claims '+a.split(/[ ,]/)[0]+' '+y,'Claims')}</td></tr>`).join('')}</table>`)},
+
+  founder:(i)=>{const d=i.data;return kpis(d.kpi)+panel('Pipeline',`<small>updated from your inbox 12 min ago</small>`,kanban(d.board))+
+    `<div class="g2">${panel('Needs you','',`<div class="pb"><div class="li"><span class="tag rd">Stalled</span><div class="grow"><div class="t">Harbor Realty: quiet 8 days</div></div>${cmdBtn('/draft Harbor Realty follow-up','Draft')}</div><div class="li"><span class="tag am">Approve</span><div class="grow"><div class="t">October investor update</div></div>${cmdBtn('/update investors','Review')}</div><div class="li"><span class="tag nt">Prep</span><div class="grow"><div class="t">Bluebird Clinics · Thu 2 pm</div></div>${cmdBtn('/pipeline','Brief')}</div></div>`)}
+    ${panel('Revenue','<small>MRR, last 8 months</small>',`<div style="display:flex;align-items:flex-end;gap:8px;height:124px;padding:14px">${[6.1,7.4,8.8,10.2,12.1,14.0,16.4,18.4].map((v,k)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px" title="$${v}k"><div style="width:100%;height:${v/18.4*80}px;border-radius:4px;background:${k===7?'#fff':'rgba(255,255,255,.18)'}"></div><span style="font-size:10px;color:var(--dim)">${'FMAMJJAS'[k]}</span></div>`).join('')}</div>`)}</div>`},
+
+  jobs:(i)=>{const d=i.data;return kpis([['Applications','14','4 this week'],['Response rate','29%','+8% since tailoring','up'],['Interviews','1','Shopify · Thu'],['Resume versions','9']])+
+    panel('Board','<small>moves itself from your inbox</small>',`<div class="kan">${d.board.map(([h,cards])=>`<div class="kcol"><h4>${h}<span>${cards.length}</span></h4>${cards.length?cards.map(([c,r])=>`<div class="kc"><div><b>${esc(c)}</b></div><div class="m">${esc(r)}</div><div style="display:flex;gap:4px;margin-top:8px">${h==='Interview'?cmdBtn('/prep '+c,'Prep'):h==='Applied'?cmdBtn('/follow-up '+c,'Follow up'):cmdBtn('/tailor '+c,'Tailor')+cmdBtn('/cover '+c,'Cover')}</div></div>`).join(''):'<div class="kc empty">None yet</div>'}</div>`).join('')}</div>`)+
+    `<div class="g2">${panel('Today','',`<div class="pb"><div class="li"><span class="tag am">Thu 2 pm</span><div class="grow"><div class="t">Shopify interview. Prep pack is ready.</div></div>${cmdBtn('/prep Shopify','Open')}</div><div class="li"><span class="tag rd">6 days</span><div class="grow"><div class="t">No reply from Stripe</div></div>${cmdBtn('/follow-up Stripe','Follow up')}</div></div>`)}
+    ${panel('New matches','<small>from Job Scout this morning</small>',`<div class="pb"><div class="li"><div class="grow"><div class="t"><b>Wealthsimple</b> · Ops Analyst</div><div class="m">92% fit · Toronto</div></div>${cmdBtn('/track wealthsimple.com/careers','Save')}</div><div class="li"><div class="grow"><div class="t"><b>Linear</b> · BizOps</div><div class="m">88% fit · Remote</div></div>${cmdBtn('/track linear.app/careers','Save')}</div></div>`)}</div>`},
+
+  inbox:(i)=>{const d=i.data;return kpis([['Need you','12','of 214 new','dn'],['Drafts waiting','5','approve to send'],['Auto-archived','99','this week'],['Time saved','3.4 h','this week','up']])+
+    panel('Inbox',`<div style="display:flex;gap:6px">${cmdBtn('/triage','Triage now','filter')}${cmdBtn('/digest','Digest','news')}</div>`,`<table class="tbl"><tr><th>From</th><th>Subject</th><th>Sorted as</th><th></th></tr>${d.mail.map(([f,s,c,k,cmd])=>`<tr><td class="b">${esc(f)}</td><td>${esc(s)}</td><td><span class="tag ${k}">${c}</span></td><td>${cmd?cmdBtn(cmd,cmd.startsWith('/reply')?'Draft reply':'Unsubscribe',cmd.startsWith('/reply')?'reply':'out'):''}</td></tr>`).join('')}</table>`)+
+    `<div class="g2">${panel('Labels','<small>this week</small>',`<div class="pb">${d.cats.map(([n,c,k])=>`<div class="li"><span class="tag ${k}" style="min-width:34px;text-align:center">${c}</span><div class="grow t">${n}</div></div>`).join('')}</div>`)}
+    ${panel('Rules',`${cmdBtn('/rule anything from Dana is urgent','Add rule','plus')}`,`<div class="pb">${['Anything from my manager is urgent','Receipts go to Later','Calendar invites from clients: suggest two times'].map(r=>`<div class="li">${I('tag','width:14px;height:14px;color:var(--dim)')}<div class="grow t">${r}</div></div>`).join('')}</div>`)}</div>`},
+
+  code:(i)=>{const d=i.data;return `<div class="g2">${panel('Repositories','',`<div class="pb">${d.repos.map(([n,b,s,k,p])=>`<div class="li"><span class="oic">${I('folder')}</span><div class="grow"><div class="t mono">${n}</div><div class="m">${b} · ${p} open PRs</div></div><span class="tag ${k}">${s}</span></div>`).join('')}</div>`)}
+    ${kpis([['PRs reviewed','38','this month'],['Advisories','3','1 high','dn'],['Avg review time','4 min'],['Merged this week','11']],2)}</div>`+
+    panel('Pull requests','<small>reviewed within minutes of opening</small>',`<table class="tbl"><tr><th>PR</th><th>Title</th><th>Repo</th><th>Diff</th><th>Status</th><th></th></tr>${d.prs.map(([n,t,r,df,s,k])=>`<tr><td class="mono">${n}</td><td class="b">${esc(t)}</td><td class="mono">${r}</td><td class="mono">${df}</td><td><span class="tag ${k}">${s}</span></td><td>${cmdBtn('/review '+n.slice(1),'Review')}</td></tr>`).join('')}</table>`)+
+    panel('Tools','',`<div class="pb" style="display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px">${cmdBtn('/deps','Dependency report','pkg')}${cmdBtn('/changelog','Changelog','list')}${cmdBtn('/test-plan waitlist','Test plan','checksq')}${cmdBtn('/explain server.js','Explain a file','bulb')}</div>`)}
+};
+
+function uploadsPanel(i,a){
+  return panel('Upload',`<small>${a.uploads.length} kinds</small>`,`<div class="drop" id="drop"><b>Drop files here</b> or click to browse.<br>Noctus sorts them for you.</div><div class="pb">${a.uploads.map((u,k)=>`<div class="utype"><div class="grow"><div>${u.t}</div><div class="x">${u.x} → ${u.to}</div></div><button class="btn g sm" data-upl="${k}" title="Upload ${esc(u.t)}">${ICON.up}</button></div>`).join('')}
+    ${i.files.slice(0,4).map(f=>`<div class="urow" data-f="${f.id}"><div class="top"><span class="nm">${esc(f.name)}</span><span class="st ${f.done?'ok':''}">${f.done?'✓ '+esc(f.to):'Processing…'}</span></div><div class="bar"><i style="width:${f.p}%"></i></div></div>`).join('')}</div>`);
+}
+function outputsPanel(i){
+  return panel('Outputs',`<small>${i.outputs.filter(o=>!o.pending).length}</small>`,`<div class="pb" id="outs">${i.outputs.map((o,k)=>o.pending?`<div class="orow"><span class="spin"></span><div class="grow"><div class="t">Running <span class="mono">${esc(o.cmd)}</span>…</div><div class="m">${esc(o.agent)}</div></div></div>`
+    :`<div class="orow ${o.fresh?'new':''}" data-out="${k}"><span class="oic">${I(OUT_IC[o.type])}</span><div class="grow"><div class="t">${esc(o.title)}</div><div class="m">${o.type} · ${o.when}</div></div></div>`).join('')}</div>`);
+}
+
+AFTER.app=()=>{
+  const i=inst();if(!i)return;const a=APPS[i.app];
+  // Command bar with a slash menu.
+  const inp=$('#cmdk-in'),menu=$('#cmd-menu');let sel=0,list=[];
+  const draw=()=>{
+    const v=inp.value.trim().toLowerCase();
+    list=a.commands.filter(c=>!v||c.c.startsWith(v.split(' ')[0])||c.d.toLowerCase().includes(v.replace('/','')));
+    if(!list.length||v.includes(' ')){menu.hidden=true;return}
+    sel=Math.min(sel,list.length-1);
+    menu.innerHTML=list.map((c,k)=>`<div class="cmi ${k===sel?'on':''}" data-k="${k}"><span class="c">${c.c} <i>${esc(c.a)}</i></span><span class="d">${c.d}</span></div>`).join('');menu.hidden=false;
+  };
+  inp.addEventListener('focus',draw);inp.addEventListener('input',()=>{sel=0;draw()});
+  inp.addEventListener('blur',()=>setTimeout(()=>menu.hidden=true,150));
+  inp.addEventListener('keydown',e=>{
+    if(menu.hidden)return;
+    if(e.key==='ArrowDown'){sel=(sel+1)%list.length;draw();e.preventDefault()}
+    if(e.key==='ArrowUp'){sel=(sel-1+list.length)%list.length;draw();e.preventDefault()}
+    // Tab or Enter on a partial command completes it rather than running it.
+    if((e.key==='Tab'||e.key==='Enter')&&list[sel]&&inp.value.trim()!==list[sel].c){e.preventDefault();inp.value=list[sel].c+' ';menu.hidden=true}
+  });
+  menu.addEventListener('mousedown',e=>{const r=e.target.closest('.cmi');if(!r)return;e.preventDefault();inp.value=list[+r.dataset.k].c+' ';menu.hidden=true;inp.focus()});
+  $('#cmdk').addEventListener('submit',e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value='';menu.hidden=true;runCommand(v)});
+  // Uploads: drag-drop on the zone, or click to browse.
+  const drop=$('#drop');
+  if(drop){
+    drop.addEventListener('click',()=>pickFiles(-1));
+    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+    drop.addEventListener('drop',e=>takeFiles([...e.dataTransfer.files],-1));
+  }
+  const at=$('#add-t');if(at)at.addEventListener('submit',e=>{e.preventDefault();const v=at.querySelector('input').value.trim();if(v)runCommand('/add '+v)});
+  const q=$('#ib-q');if(q){const f=()=>{const v=q.value.trim();if(v)runCommand('/research '+v)};$('#ib-go').addEventListener('click',f);q.addEventListener('keydown',e=>{if(e.key==='Enter')f()})}
+  // Settings: expanding agents and model picks.
+  $$('.agent .ah').forEach(h=>h.addEventListener('click',e=>{if(e.target.closest('.toggle'))return;h.parentElement.classList.toggle('open')}));
+  $$('[data-model]').forEach(s=>s.addEventListener('change',()=>{const g=i.agents[+s.dataset.model];g.m=s.value;s.closest('.agent').querySelector('.ah .tag').textContent=s.value;toast(`${g.n} now uses ${s.value}`)}));
+};
+
+/* commands → outputs */
+function runCommand(text){
+  const i=inst();if(!i)return false;const a=APPS[i.app];
+  const [c,...rest]=text.trim().split(/\s+/);const arg=rest.join(' ');
+  const def=a.commands.find(x=>x.c===c.toLowerCase());
+  if(!def){toast(`Unknown command. Type / to see ${a.name}’s commands`);return false}
+  const agent=agentFor(i,def.c);
+  if(!agent.on){toast(`${agent.n} is off. Turn it on in Settings to run ${def.c}`);return false}
+  S.mode='ui';
+  i.outputs.unshift({pending:true,cmd:text,agent:agent.n});render();
+  const uid=i.uid;
+  setTimeout(()=>{
+    const [type,title]=OUT[def.o](arg);
+    const k=i.outputs.findIndex(o=>o.pending&&o.cmd===text);
+    i.outputs[k]={type,title,when:'Just now',k:def.o,arg,fresh:true};
+    // A few commands also change the app's own data, so the UI reflects them.
+    if(def.o==='addcourse'&&arg)i.data.courses.push([arg.toUpperCase(),'Syllabus pending','New',0]);
+    if(def.o==='addticker'&&arg&&!i.data.watch.some(r=>r[0]===arg.toUpperCase()))i.data.watch.push([arg.toUpperCase(),arg.toUpperCase(),120+Math.random()*200,0,30.0,0,'TBD']);
+    if(def.o==='research'&&arg&&!i.data.cos.some(r=>r[1]===arg.toUpperCase()))i.data.cos.push([arg.toUpperCase(),arg.toUpperCase(),'—','—','—','Researching','am']);
+    if(def.o==='track'&&arg)i.data.board[0][1].push([arg.split(/[./]/)[0].replace(/^\w/,m=>m.toUpperCase()),'Saved just now']);
+    if(S.view==='app'&&S.cur===uid){render();openOutput(k)}
+    else toast(`${title} is ready in ${i.name}`);
+    setTimeout(()=>{if(i.outputs[k])i.outputs[k].fresh=false},1500);
+  },1100);
+  return true;
+}
+function openOutput(k){
+  const i=inst(),o=i.outputs[k];if(!o||o.pending)return;
+  const [type,title,body]=OUT[o.k](o.arg);
+  $('#overlay').innerHTML=`<div class="scrim" data-close></div><div class="card drawer">
+    <div class="dh"><span class="oic" style="width:36px;height:36px">${I(OUT_IC[type])}</span><div style="flex:1;min-width:0"><h3>${esc(o.title||title)}</h3><div class="m">${type} · ${o.when} · ${esc(i.name)}</div></div><button class="btn g icon" data-close>${ICON.x}</button></div>
+    <div class="dbody">${body}</div>
+    <div class="df"><button class="btn g sm" data-act="copy">Copy</button><button class="btn g sm" data-act="dl">Download</button><button class="btn g sm" data-act="send">Send to Gmail</button><button class="btn g sm" data-act="doc">Save to Google Docs</button><button class="btn w sm" style="margin-left:auto" data-regen="${k}">Regenerate</button></div></div>`;
+}
+function closeOverlay(){$('#overlay').innerHTML=''}
+
+/* uploads */
+let pickTarget=-1;
+function pickFiles(k){const i=inst();if(!i)return;const a=APPS[i.app];pickTarget=k;const f=$('#file-in');f.accept=k>=0?a.uploads[k].a:a.uploads.map(u=>u.a).join(',');f.value='';f.click()}
+$('#file-in').addEventListener('change',e=>takeFiles([...e.target.files],pickTarget));
+function takeFiles(files,k){
+  const i=inst();if(!i||!files.length)return;const a=APPS[i.app];
+  if(S.mode!=='ui')S.mode='ui';
+  files.forEach(file=>{
+    // Route by extension when dropped loose; by the row clicked otherwise.
+    const ext='.'+file.name.split('.').pop().toLowerCase();
+    const u=k>=0?a.uploads[k]:(a.uploads.find(x=>x.a.split(',').includes(ext))||a.uploads[0]);
+    const f={id:'f'+(++seq),name:file.name,to:u.to,p:4,done:false};i.files.unshift(f);
+    const tick=()=>{f.p=Math.min(100,f.p+18+Math.random()*22);if(f.p>=100)f.done=true;
+      const row=document.querySelector(`[data-f="${f.id}"]`);
+      if(row){row.querySelector('.bar i').style.width=f.p+'%';const st=row.querySelector('.st');if(f.done){st.textContent='✓ '+f.to;st.classList.add('ok')}}
+      if(!f.done)setTimeout(tick,260);else toast(`${file.name} → ${f.to}`)};
+    setTimeout(tick,200);
+  });
+  render();
+}
+
+/* ======================================================================
+   Settings — the advanced view of the agents behind an app
+   ====================================================================== */
+function vSettings(i,a){
+  const secs=[['agents','Agents'],['integrations','Integrations'],['files','Files & memory'],['commands','Commands'],['sharing','Sharing']];
+  // Fixed-per-agent run history, so it doesn't reshuffle on every render.
+  const runs=k=>Array.from({length:14},(_,n)=>{const h=8+((k*7+n*13)%18),f=(k+n*5)%17===3;return `<i class="${f?'f':''}" style="height:${h}px"></i>`}).join('');
+  const body={
+    agents:`<h2>Agents</h2><p class="lead">The agents that run ${esc(i.name)}. Open one to change its model, trigger, tools or instructions.</p>
+      ${i.agents.map((g,k)=>`<div class="card agent ${k===0?'open':''}"><div class="ah"><span class="oic">${I('bot')}</span><div class="grow"><div class="t">${g.n}</div><div class="m">${g.r}</div></div><span class="tag nt">${g.m}</span><button class="toggle ${g.on?'on':''}" data-agent-toggle="${k}" aria-label="On or off"></button></div>
+        <div class="ab">
+          <div class="fld"><label>Model</label><select data-model="${k}">${MODELS.map(m=>`<option ${m===g.m?'selected':''}>${m}</option>`).join('')}</select></div>
+          <div class="fld"><label>Runs when</label><input value="${esc(g.tr)}"/></div>
+          <div class="fld full"><label>Instructions</label><textarea>${esc(g.ins)}</textarea></div>
+          <div class="fld"><label>Steps</label><div class="steps">${g.steps.map((s,n)=>`<div class="stp"><span class="n">${n+1}</span>${esc(s)}</div>`).join('')}</div></div>
+          <div class="fld"><label>Tools</label><div class="chips">${g.tools.map(t=>`<span class="ichip">${t}</span>`).join('')}<span class="ichip" style="cursor:pointer">${I('plus','width:11px;height:11px')}Add tool</span></div>
+            <label style="margin-top:14px">Last 14 runs</label><div class="runs">${runs(k)}</div>
+            <label style="margin-top:14px">Permissions</label><div style="font-size:12px;color:var(--sub)">${/Gmail|Slack/.test(g.tools.join())?'Asks before sending anything':'Read-only outside this app'}</div></div>
+        </div></div>`).join('')}`,
+    integrations:`<h2>Integrations</h2><p class="lead">Accounts this app can use. They&rsquo;re yours and aren&rsquo;t shared if you publish.</p><div class="card">${a.integrations.map((x,k)=>`<div class="srow"><span class="oic">${I('link')}</span><div class="grow">${x}<div class="m">${k<2?'Connected':'Not connected'}</div></div><button class="btn ${k<2?'g':'w'} sm" data-act="${k<2?'share':'connect'}">${k<2?'Manage':'Connect'}</button></div>`).join('')}</div>`,
+    files:`<h2>Files &amp; memory</h2><p class="lead">What ${esc(i.name)} remembers between runs.</p><div class="card"><div class="srow"><div class="grow">Storage<div class="bar" style="margin-top:8px"><i style="width:23%"></i></div><div class="m" style="margin-top:4px">1.2 GB of 5 GB</div></div></div>${a.uploads.map((u,k)=>`<div class="srow"><div class="grow">${u.to}<div class="m">${u.x}</div></div><span style="color:var(--dim);font-size:12px">${[31,12,8,4][k]+i.files.filter(f=>f.to===u.to).length} files</span></div>`).join('')}<div class="srow"><div class="grow">Keep outputs for<div class="m">Older outputs are archived, not deleted</div></div><select style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;padding:5px 8px"><option>Forever</option><option>1 year</option><option>90 days</option></select></div></div>`,
+    commands:`<h2>Commands</h2><p class="lead">Type these in the command bar, or ask Indy in plain words.</p><div class="card" style="overflow:hidden"><table class="tbl cmdtbl"><tr><th>Command</th><th>What it does</th><th>Run by</th></tr>${a.commands.map(c=>`<tr><td>${c.c} <span style="color:var(--dim)">${esc(c.a)}</span></td><td>${c.d}</td><td>${agentFor(i,c.c).n}</td></tr>`).join('')}</table></div>`,
+    sharing:`<h2>Sharing</h2><p class="lead">Publishing shares the app&rsquo;s structure, agents and commands. Your files, outputs and accounts stay private.</p><div class="card"><div class="srow"><div class="grow">Visibility<div class="m">${i.pub?(i.vis==='Public'?'Public on Explore':'Anyone with the link'):'Only you'}</div></div><button class="btn w sm" data-act="publish">${i.pub?'Update':'Publish'}</button></div><div class="srow"><div class="grow">Name<div class="m">${esc(i.name)}</div></div></div>${i.prompt?`<div class="srow"><div class="grow">Built from<div class="m">${esc(i.prompt)}</div></div></div>`:''}</div>`
+  };
+  return `<div class="set"><nav class="snav">${secs.map(([k,l])=>`<button class="${S.sec===k?'on':''}" data-sec="${k}">${l}</button>`).join('')}<button data-act="settings" style="margin-top:10px;color:var(--dim)">← Back to app</button></nav><div>${body[S.sec]}</div></div>`;
+}
+
+/* ======================================================================
+   Published + publish modal
+   ====================================================================== */
+function vMyApps(){
+  return `<div class="page"><div class="page-h"><div><h1>My Apps</h1><p>Everything you&rsquo;ve built or added. Each one keeps its own files, outputs and agents.</p></div><button class="btn w" data-act="buildnew">${I('plus')}Build App</button></div>
+    <div class="cards">${S.inst.map(i=>{const a=APPS[i.app];return `<div class="card acard" data-open="${i.uid}"><div class="top">${appIcon(a,'md')}<div style="min-width:0"><div class="t">${esc(i.name)}</div><div class="a">${i.pub?'Published':'Private'}</div></div></div><p>${esc(a.tagline)}</p><div class="stats"><span>${I('file')}${i.outputs.filter(o=>!o.pending).length} outputs</span><span>${I('bot')}${i.agents.filter(g=>g.on).length} on</span></div></div>`}).join('')}
+      <button class="card acard" data-act="buildnew" style="align-items:center;justify-content:center;border-style:dashed;min-height:150px;color:var(--sub);font-weight:600">${I('plus','width:20px;height:20px')}Build a new app</button></div></div>`;
+}
+function vProfile(){
+  const mine=S.inst.filter(i=>i.pub),tabs=[['published','Published',mine.length],['billing','Billing'],['settings','Settings']];
+  const body={
+    published:(mine.length?`<div class="cards">${mine.map(i=>{const a=APPS[i.app];return `<div class="card acard" data-open="${i.uid}"><div class="top">${appIcon(a,'md')}<div><div class="t">${esc(i.name)}</div><div class="a">@vish · ${i.vis}</div></div></div><p>${esc(a.tagline)}</p><div class="stats"><span>${I('plus')}0</span><span>${I('heart')}0</span><span class="pill" style="margin-left:auto"><span class="d"></span>Live</span></div></div>`}).join('')}</div>`
+      :`<div class="card" style="padding:24px;display:flex;align-items:center;gap:16px;margin-top:16px"><span class="oic" style="width:40px;height:40px">${I('upload')}</span><div style="flex:1"><div style="font-weight:700">Nothing published yet</div><div style="color:var(--sub);font-size:13px">Open one of your apps and hit Publish. Your files and accounts stay private.</div></div>${S.inst[0]?`<button class="btn w" data-open="${S.inst[0].uid}">Open ${esc(S.inst[0].name)}</button>`:`<button class="btn w" data-act="buildnew">Build an app</button>`}</div>`)
+      +(S.inst.some(i=>!i.pub)?`<div class="card panel" style="margin-top:12px"><div class="ph"><h3>Ready to publish <small>private apps you could share</small></h3></div><div class="pb">${S.inst.filter(i=>!i.pub).map(i=>`<div class="li">${appIcon(APPS[i.app])}<div class="grow"><div class="t">${esc(i.name)}</div><div class="m">${i.outputs.filter(o=>!o.pending).length} outputs · ${i.agents.length} agents · ${APPS[i.app].commands.length} commands</div></div><button class="btn g sm" data-open="${i.uid}">Open</button><button class="btn w sm" data-pub="${i.uid}">${I('upload')}Publish</button></div>`).join('')}</div></div>`:''),
+    billing:`<div class="g2" style="margin-top:16px"><div class="card" style="padding:18px"><div style="font-size:12px;color:var(--dim)">Current plan</div><div style="font-size:22px;font-weight:800;margin:2px 0 10px">Free</div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub)"><span>Runs this month</span><span>142 / 500</span></div><div class="bar" style="margin:6px 0 14px"><i style="width:28%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub)"><span>Storage</span><span>1.2 / 5 GB</span></div><div class="bar" style="margin:6px 0 16px"><i style="width:24%"></i></div>
+        <button class="btn w" data-act="upgrade">Upgrade to Pro</button></div>
+      <div class="card" style="padding:18px"><div style="font-size:12px;color:var(--dim)">Pro · $20/month</div><div style="font-size:22px;font-weight:800;margin:2px 0 10px">Everything, more of it</div>
+        ${['5,000 runs a month','50 GB of files and memory','Claude Opus 5.5 on every agent','Unlimited published apps'].map(x=>`<div class="li">${I('check','width:14px;height:14px;color:#74e2a0')}<span>${x}</span></div>`).join('')}</div></div>
+      <div class="card panel" style="margin-top:12px"><div class="ph"><h3>Invoices</h3></div><div class="pb" style="padding:14px;color:var(--dim)">No invoices on the free plan.</div></div>`,
+    settings:`<div class="card" style="margin-top:16px">
+        <div class="srow"><div class="grow">Name<div class="m">Vish</div></div><button class="btn g sm" data-act="share">Edit</button></div>
+        <div class="srow"><div class="grow">Username<div class="m">@vish</div></div><button class="btn g sm" data-act="share">Edit</button></div>
+        <div class="srow"><div class="grow">Default model for new agents<div class="m">Used when an app doesn&rsquo;t pick one</div></div><select style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;padding:5px 8px">${MODELS.map(m=>`<option>${m}</option>`).join('')}</select></div>
+        <div class="srow"><div class="grow">Email me when an output is ready<div class="m">Scheduled runs only</div></div><button class="toggle on" data-flip></button></div>
+        <div class="srow"><div class="grow">Let Indy run commands for me<div class="m">Indy always asks before sending anything</div></div><button class="toggle on" data-flip></button></div>
+        <div class="srow"><div class="grow">Connected accounts<div class="m">Google Workspace, GitHub</div></div><button class="btn g sm" data-act="connect">Manage</button></div>
+        <div class="srow"><div class="grow" style="color:#f87171">Sign out</div><button class="btn g sm" data-act="signout">Sign out</button></div></div>`
+  };
+  return `<div class="page">
+    <div class="card" style="padding:18px;display:flex;align-items:center;gap:16px"><div class="av" style="width:52px;height:52px;font-size:20px">V</div><div style="flex:1"><div style="font-size:20px;font-weight:800;letter-spacing:-.02em">Vish</div><div style="color:var(--dim);font-size:13px">@vish · Free plan · joined Sep 2026</div></div>
+      <div class="kpis" style="grid-template-columns:repeat(3,auto)"><div class="kpi"><div class="l">Apps</div><div class="v">${S.inst.length}</div></div><div class="kpi"><div class="l">Published</div><div class="v">${mine.length}</div></div><div class="kpi"><div class="l">Likes</div><div class="v">0</div></div></div></div>
+    <div class="tabs" style="margin-top:14px">${tabs.map(([k,l,c])=>`<button class="tab ${S.ptab===k?'on':''}" data-profile="${k}">${l}${c!==undefined?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>
+    ${body[S.ptab]}</div>`;
+}
+function openPublish(){
+  const i=inst();if(!i)return;let vis='Public';
+  const w=document.createElement('div');w.className='modal-w';
+  w.innerHTML=`<div class="card modal"><h3>Publish ${esc(i.name)}</h3><p>The structure, agents and commands are shared. Your files, outputs and connected accounts are not.</p>
+    <div class="fld"><label>Name</label><input id="pub-n" value="${esc(i.name)}"/></div>
+    <div class="fld"><label>Who can see it</label><div class="vis"><button class="on" data-v="Public"><b>Public</b>Anyone on Explore</button><button data-v="Link only"><b>Link only</b>People with the link</button></div></div>
+    <div class="acts"><button class="btn g" data-x>Cancel</button><button class="btn w" data-ok>Publish</button></div></div>`;
+  document.body.appendChild(w);
+  w.addEventListener('click',e=>{
+    const v=e.target.closest('[data-v]');if(v){vis=v.dataset.v;w.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b===v))}
+    if(e.target===w||e.target.closest('[data-x]'))w.remove();
+    if(e.target.closest('[data-ok]')){i.name=$('#pub-n').value.trim()||i.name;i.pub=true;i.vis=vis;w.remove();render();toast(`${i.name} is live${vis==='Public'?' on Explore':''}. It\u2019s on your profile.`)}
+  });
+}
+
+/* ======================================================================
+   Indy — floating assistant, aware of the app you're in. It answers from
+   a few canned intents and can run the current app's commands for you.
+   ====================================================================== */
+const INDY_SVG=$('#indy-fab svg').outerHTML.replace('id="ig1"','id="ig2"').replace('url(#ig1)','url(#ig2)');
+function indyContext(){const i=S.view==='app'?inst():null;return i?{i,a:APPS[i.app]}:null}
+function renderIndy(){
+  $('#indy-fab').hidden=S.indy;
+  const old=$('#indy');if(old)old.remove();
+  if(!S.indy)return;
+  const ctx=indyContext();
+  const quick=ctx?ctx.a.commands.slice(0,3).map(c=>c.d):['What can I build?','Show me popular apps','Build me a study system'];
+  const p=document.createElement('div');p.className='card indy';p.id='indy';
+  p.innerHTML=`<div class="ih">${INDY_SVG}<div style="flex:1"><div class="t">Indy</div><div class="m">${ctx?'Working in '+esc(ctx.i.name):'Your guide to Noctus'}</div></div><button class="btn g icon" id="indy-x">${ICON.x}</button></div>
+    <div class="imsgs" id="imsgs">${S.indyLog.length?S.indyLog.map(m=>`<div class="msg ${m.me?'me':'in'}">${m.html}</div>`).join(''):`<div class="msg in">${ctx?`I know ${esc(ctx.i.name)} inside out. Ask me anything, or tell me what to do and I&rsquo;ll run the right command.`:'Hi, I&rsquo;m Indy. Tell me what you&rsquo;re trying to get done and I&rsquo;ll build it or find an app for it.'}</div>`}</div>
+    <div class="iq">${quick.map(q=>`<button data-iq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form class="iform" id="iform"><input id="iin" placeholder="Ask Indy…" autocomplete="off"/><button class="btn w sm">Send</button></form>`;
+  document.body.appendChild(p);
+  const box=$('#imsgs');box.scrollTop=box.scrollHeight;
+  $('#indy-x').addEventListener('click',()=>{S.indy=false;renderIndy()});
+  $('#iform').addEventListener('submit',e=>{e.preventDefault();const v=$('#iin').value.trim();if(v)indyAsk(v)});
+  p.querySelectorAll('[data-iq]').forEach(b=>b.addEventListener('click',()=>indyAsk(b.dataset.iq)));
+}
+function indyAsk(q){
+  S.indyLog.push({me:true,html:esc(q)});renderIndy();
+  const box=$('#imsgs');box.insertAdjacentHTML('beforeend','<div class="msg in think"><span class="spin"></span>Thinking…</div>');box.scrollTop=box.scrollHeight;
+  setTimeout(()=>{
+    const ctx=indyContext(),low=q.toLowerCase();let reply;
+    if(ctx){
+      const {a}=ctx;
+      // Match plain words to a command, by its name or the longer words in its description.
+      const hit=a.commands.find(c=>low.includes(c.c.slice(1))||c.d.toLowerCase().split(/\W+/).filter(w=>w.length>5).some(w=>low.includes(w)));
+      if(hit){S.indyLog.push({html:`On it. Running <code>${esc(hit.ex)}</code>. The result will open when it&rsquo;s ready.`});renderIndy();setTimeout(()=>runCommand(hit.ex),400);return}
+      if(/agent|model|setting/.test(low)){reply=`${esc(a.name)} runs ${a.agents.length} agents. I&rsquo;ve opened Settings so you can look at each one.`;S.mode='settings';S.sec='agents';S.indyLog.push({html:reply});render();return}
+      if(/upload|file/.test(low))reply=`You can upload ${a.uploads.map(u=>u.t.toLowerCase()).join(', ')}. Drop them on the Upload panel and I&rsquo;ll sort them.`;
+      else reply=`I can help with that. The quickest way is a command: ${a.commands.slice(0,3).map(c=>`<code>${c.c}</code>`).join(', ')}. Or tell me more and I&rsquo;ll set it up as an automation.`;
+    }else{
+      if(/popular|explore|find/.test(low)){S.indyLog.push({html:'Opening Explore. The most added this week are Study System, Job Hunt HQ and Founder OS.'});go('explore');return}
+      const id=/stud/.test(low)?'study':/job/.test(low)?'jobs':/invest|stock|earn/.test(low)?'brief':null;
+      if(id){S.indyLog.push({html:`Building ${APPS[id].name} for you now.`});build(id);return}
+      reply='Describe the outcome you want, like “track my job applications” or “brief me on my stocks every Monday”, and I&rsquo;ll build the app.';
+    }
+    S.indyLog.push({html:reply});renderIndy();
+  },650);
+}
+$('#user-btn').addEventListener('click',()=>{$('#user-dd').hidden=!$('#user-dd').hidden});
+// Sidebar icons come from the same set as everything else.
+$$('[data-i]').forEach(s=>{s.outerHTML=I(s.dataset.i)});
+$('#indy-fab').addEventListener('click',()=>{S.indy=true;renderIndy();$('#iin').focus()});
+
+/* ======================================================================
+   One delegated click handler
+   ====================================================================== */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-profile],[data-flip],[data-go],[data-tpl],[data-open],[data-detail],[data-add],[data-like],[data-dtab],[data-filter],[data-act],[data-cmd-run],[data-out],[data-close],[data-upl],[data-sec],[data-agent-toggle],[data-regen]');
+  if(!e.target.closest('#user-btn,#user-dd'))$('#user-dd').hidden=true;
+  if(!t)return;const d=t.dataset;
+  if(d.profile)return go('profile',{ptab:d.profile});
+  if(d.pub){S.cur=d.pub;return openPublish()}
+  if(d.flip!==undefined){t.classList.toggle('on');return toast('Saved')}
+  if(d.go)return go(d.go);
+  if(d.tpl)return build(d.tpl);
+  if(d.open)return go('app',{cur:d.open,mode:'ui'});
+  if(d.detail)return go('detail',{detail:d.detail,dtab:'about'});
+  if(d.add)return build(d.add);
+  if(d.like){S.liked[d.like]=!S.liked[d.like];return render()}
+  if(d.dtab){S.dtab=d.dtab;return render()}
+  if(d.filter){S.filter=d.filter;return render()}
+  if(d.cmdRun)return runCommand(d.cmdRun);
+  if(d.out!==undefined)return openOutput(+d.out);
+  if(d.close!==undefined)return closeOverlay();
+  if(d.upl!==undefined)return pickFiles(+d.upl);
+  if(d.sec){S.sec=d.sec;return render()}
+  if(d.regen!==undefined){const i=inst(),o=i.outputs[+d.regen];const c=APPS[i.app].commands.find(x=>x.o===o.k);closeOverlay();return runCommand(c.c+' '+(o.arg||''))}
+  if(d.agentToggle!==undefined){const g=inst().agents[+d.agentToggle];g.on=!g.on;render();return toast(`${g.n} ${g.on?'is on':'is paused'}`)}
+  const act=d.act;
+  if(act==='buildnew'){go('home');return setTimeout(()=>$('#ask-in')&&$('#ask-in').focus(),50)}
+  if(act==='signout')return toast('Signed out (prototype)');
+  if(act==='upgrade')return toast('Opening checkout…');
+  if(act==='settings'){S.mode=S.mode==='settings'?'ui':'settings';return render()}
+  if(act==='upload')return pickFiles(-1);
+  if(act==='publish')return openPublish();
+  if(act==='share')return toast('Link copied');
+  if(act==='connect')return toast('Opening sign-in…');
+  if(act==='copy')return toast('Copied to clipboard');
+  if(act==='dl')return toast('Downloading…');
+  if(act==='send')return toast('Draft created in Gmail');
+  if(act==='doc')return toast('Saved to Google Docs');
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeOverlay();if(S.indy){S.indy=false;renderIndy()}}
+  // "/" focuses the command bar inside an app, the way GitHub's search does.
+  if(e.key==='/'&&S.view==='app'&&S.mode==='ui'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){const c=$('#cmdk-in');if(c){e.preventDefault();c.focus();c.value='/';c.dispatchEvent(new Event('input'))}}
+});
+
+render();
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ import { getAllCredentials } from '../data/credentials.js';
 import { runAgentWorkflow } from '../engine/executor.js';
 import { completeChat, parseActions } from '../lib/llm.js';
 import { safeErrorMessage } from '../lib/errors.js';
+import { listRules, createRule, formatRulesForPrompt, appliesTo } from '../data/rules.js';
 
 export const workerRoutes = Router();
 
@@ -368,7 +369,7 @@ function usedCount(worker, instanceId) {
     .reduce((n, forKind) => n + (forKind[instanceId] || 0), 0);
 }
 
-function buildWorkerPrompt(worker, company, workflows, catalog) {
+function buildWorkerPrompt(worker, company, workflows, catalog, rules = []) {
   // Most-proven first, so if the list ever has to be truncated for prompt
   // budget it is the untested ones that fall off the end.
   workflows = [...workflows].sort((a, b) => usedCount(worker, b.instanceId) - usedCount(worker, a.instanceId));
@@ -402,6 +403,11 @@ function buildWorkerPrompt(worker, company, workflows, catalog) {
     lines.push('');
   }
 
+  // Rules sit above the tool list deliberately: they constrain what the
+  // agent may do with the tools, so the model must read them first.
+  const ruleBlock = formatRulesForPrompt(rules);
+  if (ruleBlock) lines.push(ruleBlock, '');
+
   if (workflows.length) {
     lines.push('TOOLS YOU CAN RUN (these are your hands):');
     for (const w of workflows) {
@@ -429,6 +435,10 @@ function buildWorkerPrompt(worker, company, workflows, catalog) {
   lines.push('[{"type":"request_install","agentId":"<exact id from TOOLS YOU DO NOT HAVE>","reason":"<one sentence: why you need it>"}]');
   lines.push('[{"type":"remember","fact":"<one durable fact about this business worth keeping>"}]');
   lines.push('Only remember something that will still be true next week — a preference, a constraint, a name, a number. Never remember small talk or what you just said.');
+  lines.push('[{"type":"rule","text":"<the instruction, stated as a standing rule in one sentence>"}]');
+  lines.push('When the owner tells you how the business must or must not operate — a policy, a limit, a threshold, a never/always — emit a rule block. A rule is what you are permanently held to; a memory is only a fact you know.');
+  lines.push('Do NOT claim you will remember or apply an instruction unless you attach the rule block in that same reply. Saying "I will keep that front and centre" without the block is a promise the system cannot keep, and the owner will be shown that nothing was saved.');
+  lines.push('If the owner repeats a rule you already hold, say plainly that it is already in force and when it was set, rather than accepting it again as if it were new.');
   lines.push('Never invent an id. Only add the block when you actually intend to act now.');
   lines.push('If your reply says you are going to run or request something, the block MUST be in that same reply — saying you will do it and not attaching the block leaves the user with nothing to click.');
   lines.push('Installing costs the user money and adds to their account, so always ask rather than assume — the block is a request they approve or decline, never something that just happens.');
@@ -447,9 +457,10 @@ workerRoutes.post('/:workerId/chat', verifyToken, async (req, res) => {
     }
     if (text.length > 4000) return res.status(400).json({ error: 'Message too long (max 4000 characters)' });
 
-    const [company, installed] = await Promise.all([
+    const [company, installed, rules] = await Promise.all([
       getCompany(req.user.uid).catch(() => null),
       getUserAgents(req.user.uid).catch(() => []).then(withCategory),
+      listRules(req.user.uid).catch(() => []),
     ]);
 
     // Every installed tool is reachable. `authorized` still exists and still
@@ -471,7 +482,7 @@ workerRoutes.post('/:workerId/chat', verifyToken, async (req, res) => {
     const forModel = history.slice(-12).map(m => ({ role: m.role, content: m.content }));
 
     const raw = await completeChat({
-      system: buildWorkerPrompt(worker, company, installed, catalog),
+      system: buildWorkerPrompt(worker, company, installed, catalog, rules),
       messages: forModel,
       maxTokens: 700,
     });
@@ -489,6 +500,33 @@ workerRoutes.post('/:workerId/chat', verifyToken, async (req, res) => {
       await remember(worker.workerId, { text: a.fact, source: 'chat' });
     }
 
+    // A stated rule becomes a real row before the reply is returned, and the
+    // receipt rides back with it. This is the whole fix for "the agent said it
+    // would remember and nothing happened": the client renders `rulesSaved`
+    // under the message, naming the skills the rule now governs and the moment
+    // it took effect. If the write fails, the user is told — silence here
+    // would be the original bug wearing a new coat.
+    const rulesSaved = [];
+    for (const a of actions.filter(a => a.type === 'rule' && typeof a.text === 'string' && a.text.trim())) {
+      try {
+        const { rule, deduped } = await createRule(req.user.uid, {
+          text: a.text,
+          source: 'chat',
+          sourceRef: { workerId: worker.workerId, at: Date.now() },
+        });
+        rulesSaved.push({
+          ruleId: rule.ruleId,
+          text: rule.text,
+          deduped,
+          activeSince: rule.activeSince,
+          appliesTo: appliesTo(rule, installed).map(w => w.title || 'Untitled skill'),
+        });
+      } catch (e) {
+        console.error('[workers] rule save:', e.message);
+        rulesSaved.push({ text: a.text, error: safeErrorMessage(e) });
+      }
+    }
+
     actions = actions.filter(a =>
       (a.type === 'run_tool' && ownIds.has(a.instanceId)) ||
       (a.type === 'request_install' && catalogIds.has(a.agentId))
@@ -497,11 +535,13 @@ workerRoutes.post('/:workerId/chat', verifyToken, async (req, res) => {
     // Re-read: `remember` above may have written to this same record, and
     // patching from the stale copy would drop the fact it just learned.
     const fresh = await getWorker(worker.workerId);
+    // The receipt is stored on the message, not just returned, so reopening
+    // the thread still shows what was committed rather than a bare promise.
     const updated = await updateWorker(worker.workerId, {
-      messages: [...history, { role: 'assistant', content: reply, actions, ts: Date.now() }],
+      messages: [...history, { role: 'assistant', content: reply, actions, rulesSaved, ts: Date.now() }],
     });
 
-    res.json({ reply, actions, messages: updated.messages, memory: fresh?.memory || [] });
+    res.json({ reply, actions, rulesSaved, messages: updated.messages, memory: fresh?.memory || [] });
   } catch (err) {
     console.error('[workers] chat:', err.message);
     res.status(500).json({ error: safeErrorMessage(err) });

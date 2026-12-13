@@ -1,9 +1,14 @@
 /**
- * Tools — the installed workflows an Agent can call.
+ * Skills — the specific things the agents know how to do.
  *
- * This is the old My Team page: the workflow cards, their spark groupings and
- * the run/pause controls, unchanged. My Agents now holds the workers alone, so
- * the two lists stopped competing for one page.
+ * One of the two nouns the product is allowed to use. What used to be called
+ * tools, workflows and sparks on three different screens are all the same
+ * object and are all called a Skill here; a "spark" is now just a group of
+ * skills that were installed together and is labelled by its own name rather
+ * than by a word the user has to learn.
+ *
+ * Cards lead with the last outcome, not a run count. "0 runs" printed four
+ * times is an admission of failure; "Never run — needs Gmail" is a next step.
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +18,7 @@ import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
 import { useStore } from '../lib/store.js';
 import AgentCard, { formatRelative } from '../components/AgentCard.jsx';
 import { titleFromSparkId } from '../lib/sparkDisplay.js';
+import { skillStatus, lastOutcome, OUTCOME_TONE } from '../lib/skillStatus.js';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 function getSparkDisplayInfo(sId, members, sparkMap) {
@@ -25,7 +31,7 @@ function getSparkDisplayInfo(sId, members, sparkMap) {
   return { title: titleFromSparkId(sId), category: 'Custom' };
 }
 
-export default function ToolsPage() {
+export default function SkillsPage() {
   const [agents,        setAgents]        = useState([]);
   const [sparks,        setSparks]        = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -82,19 +88,19 @@ export default function ToolsPage() {
 
   async function handleRemove(e, agent) {
     e.stopPropagation();
-    if (!window.confirm(`Uninstall "${agent.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Remove "${agent.title}"? This cannot be undone.`)) return;
     setRemoving(agent.instanceId);
     try {
       await api.delete(`/agents/my/${agent.instanceId}`);
       setAgents(prev => prev.filter(a => a.instanceId !== agent.instanceId));
-      toast.success('Agent removed');
+      toast.success('Skill removed');
     } catch { toast.error('Remove failed'); }
     finally { setRemoving(null); }
   }
 
   async function handleRun(e, agent) {
     e.stopPropagation();
-    if (agent.status !== 'active') return toast.error('Activate the agent first');
+    if (agent.status !== 'active') return toast.error('This skill is a draft — finish setup before running it');
     const th = CAT_THEME[agent.category] || DEFAULT_THEME;
     markRunning(agent.instanceId, { title: agent.title, category: agent.category, gradient: th.g });
     try {
@@ -118,7 +124,7 @@ export default function ToolsPage() {
     try {
       await Promise.all(members.map(a => api.delete(`/agents/my/${a.instanceId}`)));
       setAgents(prev => prev.filter(a => a.bindings?._sparkId !== sId));
-      toast.success('Spark removed');
+      toast.success('Skills removed');
     } catch { toast.error('Remove failed'); }
     finally { setDeletingSpark(null); }
   }
@@ -137,17 +143,24 @@ export default function ToolsPage() {
   }
 
   const sparkMap = Object.fromEntries(sparks.map(s => [s.id, s]));
-  const active   = agents.filter(a => a.status === 'active').length;
   const groupIds = Object.keys(sparkGroups);
+
+  // Two states, and the draft count names what is owed rather than leaving the
+  // user to open each card to find out.
+  const live    = agents.filter(a => skillStatus(a).live).length;
+  const blocked = agents.filter(a => skillStatus(a).tone === 'blocked').length;
+  const summaryLine = agents.length === 0
+    ? 'Nothing installed yet'
+    : `${live} live · ${agents.length - live} draft` + (blocked ? ` · ${blocked} waiting on a connection` : '');
 
   return (
     <div className="page-in" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', background: BG_GRADIENT }}>
       <NightSky />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid #1a1a1a', flexShrink: 0, position: 'relative', zIndex: 1 }}>
         <div>
-          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>Tools</h1>
+          <h1 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: GT.text }}>Skills</h1>
           <div style={{ fontSize: 11, color: GT.sub, marginTop: 2 }}>
-            {loading ? '—' : `${active} active · ${agents.length} workflow${agents.length !== 1 ? 's' : ''}${groupIds.length > 0 ? ` · ${groupIds.length} spark${groupIds.length !== 1 ? 's' : ''}` : ''}`}
+            {loading ? '—' : summaryLine}
           </div>
         </div>
         <button onClick={() => navigate('/discover')}
@@ -171,12 +184,12 @@ export default function ToolsPage() {
               </svg>
             </div>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>No workflows installed</div>
-              <div style={{ fontSize: 12, color: GT.sub, marginTop: 4 }}>Install workflows from Discover so your agents have something to run</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>No skills yet</div>
+              <div style={{ fontSize: 12, color: GT.sub, marginTop: 4 }}>A skill is one thing an agent knows how to do. Add the first one and it can start work.</div>
             </div>
             <button onClick={() => navigate('/discover')}
               style={{ background: 'var(--n-cta-bg)', color: 'var(--n-card2)', border: 'none', borderRadius: 20, padding: '9px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Browse Marketplace
+              Find a skill
             </button>
           </div>
         ) : (
@@ -208,7 +221,7 @@ export default function ToolsPage() {
                     }, null);
                     return (
                       <div
-                        onClick={() => navigate(`/tools/spark/${sId}`, { state: { spark: virtualSpark } })}
+                        onClick={() => navigate(`/skills/spark/${sId}`, { state: { spark: virtualSpark } })}
                         style={{
                           padding: '12px 14px', borderRadius: '12px 12px 0 0',
                           background: `linear-gradient(${th.g})`,
@@ -280,7 +293,7 @@ export default function ToolsPage() {
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                                     <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                                   </svg>
-                                  Delete Spark
+                                  Remove these skills
                                 </button>
                               </div>
                             )}
@@ -291,7 +304,7 @@ export default function ToolsPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--n-lift-10)' }}>
                           <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-70)', display: 'flex', alignItems: 'center', gap: 4 }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                            {totalRuns.toLocaleString()} run{totalRuns !== 1 ? 's' : ''}
+                            {totalRuns > 0 ? `${totalRuns.toLocaleString()} action${totalRuns !== 1 ? 's' : ''} taken` : 'No actions yet'}
                           </span>
                           {lastRun ? (
                             <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -302,11 +315,11 @@ export default function ToolsPage() {
                             <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)' }}>No runs yet</span>
                           )}
                           <span style={{ fontSize: 9.5, color: activeN === members.length ? '#6ee7a0' : 'var(--n-on-brand-70)', background: 'var(--n-inset)', padding: '2px 7px', borderRadius: 4, fontWeight: 600 }}>
-                            {activeN}/{members.length} active
+                            {activeN}/{members.length} live
                           </span>
                           <span style={{ fontSize: 9.5, color: 'var(--n-on-brand-55)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            {members.length} worker{members.length !== 1 ? 's' : ''}
+                            {members.length} skill{members.length !== 1 ? 's' : ''}
                           </span>
                         </div>
                       </div>
@@ -331,7 +344,7 @@ export default function ToolsPage() {
                         onToggle={e => handleToggle(e, agent)}
                         onRemove={e => handleRemove(e, agent)}
                         onRun={e => handleRun(e, agent)}
-                        onClick={() => navigate(`/tools/${agent.instanceId}`)}
+                        onClick={() => navigate(`/skills/${agent.instanceId}`)}
                         style={{ borderRadius: 0, border: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', boxShadow: 'none' }}
                       />
                     ))}
@@ -345,7 +358,7 @@ export default function ToolsPage() {
               <div>
                 {groupIds.length > 0 && (
                   <div style={{ fontSize: 11, fontWeight: 600, color: GT.sub, marginBottom: 10, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                    Individual Workflows
+                    Individual skills
                   </div>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10 }}>
@@ -360,7 +373,7 @@ export default function ToolsPage() {
                       onToggle={e => handleToggle(e, agent)}
                       onRemove={e => handleRemove(e, agent)}
                       onRun={e => handleRun(e, agent)}
-                      onClick={() => navigate(`/tools/${agent.instanceId}`)}
+                      onClick={() => navigate(`/skills/${agent.instanceId}`)}
                       style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min((groupIds.length + idx) * 0.025, 0.5)}s forwards` }}
                     />
                   ))}

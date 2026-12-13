@@ -373,11 +373,11 @@ export default function MarketplaceAgentPage() {
       await api.post(`/agents/install/${agent.id}`);
       toast.success(`${agent.title} installed!`);
       setShowConfirm(false);
-      navigate('/tools');
+      navigate('/skills');
     } catch (err) {
       if (err.response?.status === 409) {
         toast('Already installed', { icon: '✓' });
-        navigate('/tools');
+        navigate('/skills');
       } else {
         toast.error('Install failed: ' + (err.response?.data?.error || err.message));
       }

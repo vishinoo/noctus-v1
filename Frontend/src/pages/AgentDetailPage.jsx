@@ -3,6 +3,9 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
 import NodeEditor from '../components/NodeEditor.jsx';
+import RulesPanel from '../components/RulesPanel.jsx';
+import RunLedger from '../components/RunLedger.jsx';
+import { skillStatus } from '../lib/skillStatus.js';
 import AgentInputForm from '../components/AgentInputForm.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { CAT_THEME, DEFAULT_THEME, AgentSvgIcon } from '../lib/agentIcons.jsx';
@@ -12,7 +15,7 @@ import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
 
 // Knowledge is a module inside Overview now — it's part of what the agent
 // has to work with, not a separate destination.
-const TABS = ['Overview', 'Node Editor'];
+const TABS = ['Overview', 'Rules', 'Activity', 'Node Editor'];
 
 const BINDING_META = {
   email:              { label: 'Gmail / Email',     color: '#4285F4' },
@@ -346,7 +349,7 @@ export default function AgentDetailPage() {
         api.get('/agents/builtin'),
       ]);
       const found = inst.agent;
-      if (!found) return navigate('/tools');
+      if (!found) return navigate('/skills');
       setAgent(found);
       const tmpl = bi.agents.find(a => a.id === found.agentId);
       setTemplate(tmpl);
@@ -439,7 +442,7 @@ export default function AgentDetailPage() {
     if (!confirm('Delete this agent? Cannot be undone.')) return;
     try {
       await api.delete(`/agents/my/${instanceId}`);
-      toast.success('Tool deleted'); navigate('/tools');
+      toast.success('Tool deleted'); navigate('/skills');
     } catch { toast.error('Delete failed'); }
   }
 
@@ -462,6 +465,9 @@ export default function AgentDetailPage() {
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const isActive  = agent.status === 'active';
+  // One vocabulary with the cards and the Skills list: Live, or Draft plus
+  // the single reason it is not live.
+  const sStatus   = skillStatus(agent);
   const cat       = agent.category || template?.category || '';
   const th        = CAT_THEME[cat] || DEFAULT_THEME;
   const reqB      = template?.requiredBindings || [];
@@ -511,11 +517,11 @@ export default function AgentDetailPage() {
 
       {/* ── Top bar ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${T.glassLine}`, flexShrink: 0, position: 'relative', zIndex: 1 }}>
-        <button onClick={() => requestLeave('/tools')}
+        <button onClick={() => requestLeave('/skills')}
           style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: T.sub, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', transition: 'color .15s' }}
           onMouseOver={e => e.currentTarget.style.color='#fff'} onMouseOut={e => e.currentTarget.style.color=T.sub}>
           <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 16l-6-6 6-6"/></svg>
-          My Agents
+          Skills
         </button>
         <div style={{ flex: 1 }} />
         <button onClick={handleRun} disabled={running || !isActive || missB.length > 0}
@@ -554,7 +560,7 @@ export default function AgentDetailPage() {
         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--n-on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{agent.title}</span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: isActive ? T.green : T.blue, flexShrink: 0 }} />
-          <span style={{ fontSize: 10, color: T.sub }}>{isActive ? 'Active' : agent.status === 'paused' ? 'Paused' : 'Setup needed'}</span>
+          <span style={{ fontSize: 10, color: T.sub }}>{sStatus.live ? 'Live' : `Draft — ${(sStatus.reason || 'not running').toLowerCase()}`}</span>
         </div>
       </div>
 
@@ -571,6 +577,26 @@ export default function AgentDetailPage() {
 
       {/* ── Content ── */}
       <div style={{ flex: 1, overflow: tab === 'Node Editor' ? 'hidden' : 'auto', position: 'relative', zIndex: 1 }}>
+
+        {/* ═══════════════════════════════════ RULES ══════════════════════════════ */}
+        {tab === 'Rules' && (
+          <div style={{ padding: 20, maxWidth: 780 }}>
+            <RulesPanel instanceId={agent.instanceId} skillTitle={agent.title} />
+          </div>
+        )}
+
+        {/* ══════════════════════════════════ ACTIVITY ════════════════════════════ */}
+        {tab === 'Activity' && (
+          <div style={{ padding: 20, maxWidth: 880 }}>
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--n-on-surface)' }}>Run history</div>
+              <div style={{ fontSize: 11, color: T.sub, marginTop: 3 }}>
+                Every run this skill has made, and every step inside it.
+              </div>
+            </div>
+            <RunLedger logs={logs} />
+          </div>
+        )}
 
         {/* ════════════════════════════════ OVERVIEW ══════════════════════════════ */}
         {tab === 'Overview' && (

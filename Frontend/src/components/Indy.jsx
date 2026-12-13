@@ -462,7 +462,7 @@ export default function Indy() {
       case 'run_agent':
         try {
           const { data } = await api.post(`/agents/my/${action.instanceId}/run`);
-          if (data.success) { receipt('agent_run', 'Triggered a run. Results land in the agent\'s activity log.', { to: `/tools/${action.instanceId}`, toLabel: 'View the run' }); toast.success('Agent triggered'); }
+          if (data.success) { receipt('agent_run', 'Triggered a run. Results land in the agent\'s activity log.', { to: `/skills/${action.instanceId}`, toLabel: 'View the run' }); toast.success('Agent triggered'); }
           else { receipt('failed', data.error || 'The run did not complete.'); toast.error(data.error || 'Run failed'); }
           if (data.requiresPayment) navigate('/settings');
         } catch { receipt('failed', "Couldn't start that run."); toast.error('Failed to run agent'); }
@@ -491,10 +491,10 @@ export default function Indy() {
           const { data } = await api.post('/agents/quick-create', { prompt: action.prompt });
           receipt('agent_created',
             `Built "${data.agentDef?.title || 'Custom Agent'}" from your description — ${data.agentDef?.workflow?.nodes?.length || 0} steps wired up and ready to edit.`,
-            { to: `/tools/${data.instance.instanceId}`, toLabel: 'Open it' });
+            { to: `/skills/${data.instance.instanceId}`, toLabel: 'Open it' });
           toast.success(`Tool "${data.agentDef?.title || 'Custom Tool'}" created!`);
           window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-          navigate(`/tools/${data.instance.instanceId}`); setOpen(false);
+          navigate(`/skills/${data.instance.instanceId}`); setOpen(false);
         } catch (err) {
           receipt('failed', err.response?.data?.error || "Couldn't build that tool.");
           toast.error(err.response?.data?.error || 'Failed to create tool');

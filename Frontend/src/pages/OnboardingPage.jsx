@@ -310,7 +310,7 @@ export default function OnboardingPage() {
     if (!oauthKey) { window.open('/connections', '_blank'); return; }
 
     try {
-      const { data } = await api.get(`/oauth/${oauthKey}/url?returnTo=${encodeURIComponent('/tools')}`);
+      const { data } = await api.get(`/oauth/${oauthKey}/url?returnTo=${encodeURIComponent('/skills')}`);
       window.location.href = data.url;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Could not start login flow');
@@ -345,7 +345,7 @@ export default function OnboardingPage() {
       }
 
       toast.success('Your team is deployed and working!');
-      navigate('/tools');
+      navigate('/skills');
     } catch (err) {
       toast.error('Setup failed: ' + err.message);
     } finally {

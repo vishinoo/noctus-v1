@@ -23,7 +23,7 @@ export default function SparkDetailPage() {
   const location     = useLocation();
   const { state }    = location;
   const navigate     = useNavigate();
-  const fromMyTeam   = location.pathname.startsWith('/tools');
+  const fromMyTeam   = location.pathname.startsWith('/skills');
 
   const [spark,        setSpark]        = useState(state?.spark || null);
   const [agents,       setAgents]       = useState([]);
@@ -116,7 +116,7 @@ export default function SparkDetailPage() {
       toast.success(newInstalls > 0 ? `${newInstalls} workers added` : 'Already in your team');
       if (data.planCapNote) toast(data.planCapNote, { duration: 6000 });
       window.dispatchEvent(new CustomEvent('noctus:agents-changed'));
-      navigate('/tools');
+      navigate('/skills');
     } catch {
       toast.dismiss('spark-install');
       toast.error('Installation failed'); setInstalling(false);
@@ -178,7 +178,7 @@ export default function SparkDetailPage() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', background: BG_GRADIENT, gap: 12 }}>
         <div style={{ fontSize: 14, color: GT.sub }}>Spark not found</div>
-        <button onClick={() => navigate(fromMyTeam ? '/tools' : '/discover')} style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>
+        <button onClick={() => navigate(fromMyTeam ? '/skills' : '/discover')} style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--n-cta-bg)', color: 'var(--n-cta-fg)', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 12 }}>
           Go Back
         </button>
       </div>
@@ -203,7 +203,7 @@ export default function SparkDetailPage() {
           </svg>
         </button>
         <span style={{ fontSize: 11, color: 'var(--n-on-surface-30)' }}>/</span>
-        <button onClick={() => navigate(fromMyTeam ? '/tools' : '/discover')}
+        <button onClick={() => navigate(fromMyTeam ? '/skills' : '/discover')}
           style={{ fontSize: 11, color: GT.sub, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', transition: 'color 0.15s' }}
           onMouseOver={e => e.currentTarget.style.color='var(--n-ink-3)'}
           onMouseOut={e => e.currentTarget.style.color=GT.sub}>

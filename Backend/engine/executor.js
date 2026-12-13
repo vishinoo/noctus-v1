@@ -15,6 +15,7 @@ import { saveContact } from '../data/contacts.js';
 import { logUsage } from '../data/usage.js';
 import { listMemory } from '../data/memory.js';
 import { getCompany } from '../data/company.js';
+import { rulesForInstance } from '../data/rules.js';
 import { findDisconnectedNodes } from '../lib/graphUtils.js';
 import {
   runAiNode,
@@ -89,7 +90,7 @@ function isApprovalNode(node) {
 /**
  * Strip engine internals before parking a context.
  *
- * `__uid`, `__instanceId`, `__memory`, `__company` and `__depth` are all
+ * `__uid`, `__instanceId`, `__memory`, `__company`, `__rules` and `__depth` are all
  * re-derived fresh at resume time — __memory and __company especially, since
  * they may have changed while the approval sat pending. Credentials are never
  * in the context to begin with and are re-fetched on resume, so nothing
@@ -201,6 +202,12 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     // Load company profile — injected as __company so AI nodes personalise responses
     const company = await getCompany(uid).catch(() => null);
 
+    // Standing rules that govern this skill. Re-read per run (and per resume)
+    // rather than snapshotted: a rule stated while a run was parked at an
+    // approval must bind the rest of that run, not the version of the world
+    // that existed when it started.
+    const rules = await rulesForInstance(uid, instanceId).catch(() => []);
+
     const { nodes = [], edges = [] } = workflow;
     if (!nodes.length) throw new Error('Workflow has no nodes.');
 
@@ -221,7 +228,8 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
     const context = {
       ...(resumeState?.context || {}),
       triggerPayload: resumeState?.context?.triggerPayload || triggerPayload,
-      __uid: uid, __instanceId: instanceId, __memory: memoryMap, __company: company, __depth: depth,
+      __uid: uid, __instanceId: instanceId, __memory: memoryMap, __company: company,
+      __rules: rules, __depth: depth,
     };
 
     // Track which branch we're on (for condition nodes). isNodeReachable()
