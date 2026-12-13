@@ -29,7 +29,10 @@ import { getUnbilledRows, markBilled } from './data/usage.js';
 import { attachChatServer } from './engine/chat.js';
 import { attachCallsServer } from './engine/calls.js';
 
-dotenv.config();
+// Resolved against this file, not the working directory: `npm start` runs
+// from the repo root, where there is no .env, so a bare dotenv.config() found
+// nothing and every required var looked missing at boot.
+dotenv.config({ path: join(dirname(fileURLToPath(import.meta.url)), '.env') });
 
 // ── Startup safety checks ──────────────────────────────────────────────────────
 // Any non-development environment (production, staging, or NODE_ENV simply

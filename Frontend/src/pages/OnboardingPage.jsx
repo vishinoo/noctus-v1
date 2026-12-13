@@ -99,14 +99,14 @@ function BuildingScreen() {
       <NightSky />
       <div style={{ textAlign: 'center', width: 400, padding: 32, position: 'relative', zIndex: 1 }}>
         {/* Logo mark in a glass circle */}
-        <div style={{ width: 72, height: 72, borderRadius: '50%', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: GT.glass,border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 28px' }}>
           <img src="/noctusg_logo2.png" alt="Noctus" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 8 }} />
         </div>
 
         <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: '#fff', margin: '0 0 8px' }}>Hiring your team</h2>
         <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: '0 0 32px' }}>Building your AI workers — they start immediately</p>
 
-        <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
+        <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: 20, marginBottom: 24 }}>
           {BRAIN_PHASES.map((p, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: i < BRAIN_PHASES.length - 1 ? '1px solid #111' : 'none' }}>
               <div style={{
@@ -148,7 +148,7 @@ function SparkStyleCard({ spark, selected, onClick }) {
     <div
       onClick={onClick}
       style={{
-        position: 'relative', background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', borderRadius: 14,
+        position: 'relative', background: GT.glass,borderRadius: 14,
         border: `1.5px solid ${selected ? '#fff' : GT.glassLine}`,
         overflow: 'hidden', cursor: 'pointer',
         boxShadow: selected ? '0 0 0 1px #fff' : 'none',
@@ -160,11 +160,11 @@ function SparkStyleCard({ spark, selected, onClick }) {
       {/* Gradient header */}
       <div style={{ position: 'relative', height: 92, background: `linear-gradient(${th.g})`, flexShrink: 0 }}>
         {/* Agent count pill */}
-        <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, left: 10, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff',}}>
           {agentCount} agents
         </div>
         {/* SPARK badge */}
-        <div style={{ position: 'absolute', top: 10, right: 10, fontSize: 9, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', letterSpacing: '0.06em', backdropFilter: 'blur(4px)' }}>
+        <div style={{ position: 'absolute', top: 10, right: 10, fontSize: 9, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: 'rgba(0,0,0,0.35)', color: '#fff', letterSpacing: '0.06em',}}>
           SPARK
         </div>
         {/* Center icon */}
@@ -474,7 +474,7 @@ export default function OnboardingPage() {
                       placeholder="Alex"
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)',border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
                     />
@@ -486,7 +486,7 @@ export default function OnboardingPage() {
                       placeholder="Owner, CEO, Manager…"
                       value={role}
                       onChange={e => setRole(e.target.value)}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '11px 13px', background: 'rgba(255,255,255,0.05)',border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, fontFamily: 'inherit', outline: 'none' }}
                       onFocus={e => e.target.style.borderColor='rgba(255,255,255,0.3)'}
                       onBlur={e => e.target.style.borderColor='rgba(255,255,255,0.08)'}
                     />
@@ -500,7 +500,7 @@ export default function OnboardingPage() {
                   placeholder="e.g. I want to start a plumbing company in Austin. Just me to start, doing drain clearing and water heater installs. I need my first 20 customers and a way to handle leads without missing calls."
                   style={{
                     width: '100%', boxSizing: 'border-box', minHeight: 140, marginBottom: 16,
-                    background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'rgba(255,255,255,0.05)',border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 14, padding: '16px', color: '#fff', fontSize: 13,
                     fontFamily: 'inherit', outline: 'none', resize: 'none', lineHeight: 1.7,
                     transition: 'border-color 0.2s',

@@ -89,7 +89,7 @@ function MessageBubble({ msg, onUpgrade }) {
         </div>
       )}
       <div style={{ maxWidth: '85%' }}>
-        <div style={{ padding: '9px 13px', borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: isUser ? 'rgba(91,138,255,0.15)' : isLimit ? 'rgba(251,191,36,0.06)' : 'rgba(255,255,255,0.05)', color: isUser ? '#c8d8ff' : isLimit ? '#fbbf24' : '#ddd', fontSize: 12.5, lineHeight: 1.55, border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : isLimit ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`, backdropFilter: 'blur(8px)' }}>
+        <div style={{ padding: '9px 13px', borderRadius: isUser ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: isUser ? 'rgba(91,138,255,0.15)' : isLimit ? 'rgba(251,191,36,0.06)' : 'rgba(255,255,255,0.05)', color: isUser ? '#c8d8ff' : isLimit ? '#fbbf24' : '#ddd', fontSize: 12.5, lineHeight: 1.55, border: `1px solid ${isUser ? 'rgba(91,138,255,0.25)' : isLimit ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`,}}>
           {msg.content}
         </div>
         {isLimit && (
@@ -279,7 +279,6 @@ function ActionChip({ action, onExecute }) {
       background: 'rgba(91,138,255,0.08)', border: '1px solid rgba(91,138,255,0.3)',
       color: 'rgba(91,138,255,0.9)', cursor: 'pointer', fontFamily: 'inherit',
       transition: 'background 0.15s, color 0.15s, border-color 0.15s',
-      backdropFilter: 'blur(8px)',
     }}
       onMouseOver={e => {
         e.currentTarget.style.background = 'rgba(91,138,255,0.2)';
@@ -488,8 +487,6 @@ export default function Indy() {
           // this panel floats over whatever's on screen behind it, so it
           // needs a touch more of its own tint to actually look like glass.
           background: 'linear-gradient(165deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035))',
-          backdropFilter: 'blur(24px) saturate(150%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(150%)',
           border: `1px solid ${GT.glassLine}`,
           borderRadius: 18,
           display: 'flex', flexDirection: 'column',
@@ -546,8 +543,7 @@ export default function Indy() {
                       padding: '8px 13px', borderRadius: 9, fontSize: 11.5,
                       background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
                       color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontFamily: 'inherit',
-                      textAlign: 'left', transition: 'all 0.15s', backdropFilter: 'blur(8px)',
-                    }}
+                      textAlign: 'left', transition: 'all 0.15s',                    }}
                       onMouseOver={e => {
                         e.currentTarget.style.borderColor = 'rgba(91,138,255,0.3)';
                         e.currentTarget.style.color = '#fff';
@@ -600,7 +596,6 @@ export default function Indy() {
                   borderRadius: 11, padding: '9px 11px', color: '#fff', fontSize: 12.5,
                   fontFamily: 'inherit', outline: 'none', resize: 'none',
                   lineHeight: 1.45, maxHeight: 80, overflowY: 'auto',
-                  backdropFilter: 'blur(8px)',
                   transition: 'border-color 0.15s',
                 }}
                 onFocus={e => e.target.style.borderColor = 'rgba(91,138,255,0.4)'}

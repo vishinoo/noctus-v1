@@ -233,7 +233,7 @@ function ConfirmModal({ agent, onClose, onConfirm, installing }) {
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 400 }} />
       <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 401, padding: 20, pointerEvents: 'none' }}>
-        <div style={{ width: '100%', maxWidth: 340, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', borderRadius: 22, border: `1px solid ${GT.glassLine}`, boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
+        <div style={{ width: '100%', maxWidth: 340, background: 'linear-gradient(165deg, #16171f, #0a0a0e)',borderRadius: 22, border: `1px solid ${GT.glassLine}`, boxShadow: '0 32px 80px rgba(0,0,0,0.85)', overflow: 'hidden', animation: 'modalIn 0.14s ease', pointerEvents: 'all' }}>
           {/* Title */}
           <div style={{ padding: '22px 24px 16px' }}>
             <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 4 }}>Confirm Transaction</div>
@@ -411,7 +411,7 @@ export default function MarketplaceAgentPage() {
         <span style={{ color: '#1a1a1a', fontSize: 13 }}>›</span>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>{agent.title}</span>
         <button onClick={handleShare}
-          style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, padding: '6px 14px', borderRadius: 8, background: GT.glass, backdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s, border-color 0.15s' }}
+          style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, padding: '6px 14px', borderRadius: 8, background: GT.glass,border: `1px solid ${GT.glassLine}`, color: GT.sub, cursor: 'pointer', fontFamily: 'inherit', transition: 'color 0.15s, border-color 0.15s' }}
           onMouseOver={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
           onMouseOut={e => { e.currentTarget.style.color = GT.sub; e.currentTarget.style.borderColor = GT.glassLine; }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -463,7 +463,7 @@ export default function MarketplaceAgentPage() {
         </div>
 
         {/* ── KPI strip ─────────────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass,}}>
           {[
             { v: (agent.installs || 0).toLocaleString(), l: 'Installs'    },
             { v: (agent.likes || 0).toLocaleString(),    l: 'Likes'       },
@@ -491,7 +491,7 @@ export default function MarketplaceAgentPage() {
 
           {agent.tags?.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 32 }}>
-              {agent.tags.map(t => <span key={t} style={{ fontSize: 11, padding: '4px 11px', borderRadius: 20, background: GT.glass, backdropFilter: 'blur(8px)', border: `1px solid ${GT.glassLine}`, color: GT.sub }}>#{t}</span>)}
+              {agent.tags.map(t => <span key={t} style={{ fontSize: 11, padding: '4px 11px', borderRadius: 20, background: GT.glass,border: `1px solid ${GT.glassLine}`, color: GT.sub }}>#{t}</span>)}
             </div>
           )}
 
@@ -516,7 +516,7 @@ export default function MarketplaceAgentPage() {
           )}
 
           {/* Billing info */}
-          <div style={{ padding: '20px 22px', borderRadius: 14, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, marginBottom: 40 }}>
+          <div style={{ padding: '20px 22px', borderRadius: 14, background: GT.glass,border: `1px solid ${GT.glassLine}`, marginBottom: 40 }}>
             <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 10px', color: '#aaa' }}>Pricing</h3>
             <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>
               {agent.price > 0 ? `$${agent.price.toFixed(2)}` : 'Free'}

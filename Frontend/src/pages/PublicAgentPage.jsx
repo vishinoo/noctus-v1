@@ -34,7 +34,7 @@ export default function PublicAgentPage() {
         <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: '#fff' }}>NOCTUS</span>
       </div>
       <button onClick={() => navigate('/auth')}
-        style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
+        style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass,border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
         onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
         onMouseOut={e => { e.currentTarget.style.background = GT.glass; e.currentTarget.style.borderColor = GT.glassLine; }}>
         Log in
@@ -126,7 +126,7 @@ export default function PublicAgentPage() {
         )}
 
         {/* Install CTA — the one action that actually needs an account */}
-        <div style={{ padding: '22px 24px', borderRadius: 16, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
+        <div style={{ padding: '22px 24px', borderRadius: 16, background: GT.glass,border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
           <div>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 3 }}>Want this running for your business?</div>
             <div style={{ fontSize: 12, color: GT.sub }}>Create a free account — installs in seconds, no card required.</div>

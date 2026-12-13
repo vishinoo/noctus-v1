@@ -28,7 +28,7 @@ const FIELD_GROUPS = [
 
 function Field({ field, value, onChange }) {
   const inputStyle = {
-    width: '100%', background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
+    width: '100%', background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 8,
     padding: '9px 12px', color: '#fff', fontSize: 13, fontFamily: 'inherit',
     outline: 'none', transition: 'border-color 0.15s', boxSizing: 'border-box',
   };
@@ -71,7 +71,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
         onChange={e => onChange(idx, 'name', e.target.value)}
         placeholder="Service name (e.g. Panel Upgrade)"
         style={{
-          flex: 2, background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
+          flex: 2, background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 8,
           padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
         }}
         onFocus={e => e.target.style.borderColor = '#333'}
@@ -85,7 +85,7 @@ function ServiceRow({ service, idx, onChange, onRemove }) {
           placeholder="Avg price"
           type="number"
           style={{
-            width: '100%', background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
+            width: '100%', background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 8,
             padding: '8px 10px', color: '#fff', fontSize: 12, fontFamily: 'inherit', outline: 'none',
           }}
           onFocus={e => e.target.style.borderColor = '#333'}

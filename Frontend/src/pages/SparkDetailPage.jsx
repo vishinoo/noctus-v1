@@ -229,7 +229,7 @@ export default function SparkDetailPage() {
 
           <div style={{ position: 'absolute', bottom: 20, left: 24, right: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
+              <div style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, background: 'rgba(0,0,0,0.3)',border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.9)' }}>
                 <AgentSvgIcon agentId={spark?.id} category={spark?.category} size={26} />
               </div>
               <div>
@@ -278,6 +278,14 @@ export default function SparkDetailPage() {
 
       <style>{`
         @keyframes spin   { to { transform: rotate(360deg) } }
+        /* cardIn is an ENTRANCE only — never pair it with a base opacity:0.
+           Doing that makes a card's resting visibility depend on the animation
+           still filling, so any time the compositor recycles that layer the card
+           repaints from its base style and vanishes: cards strobing in and out.
+           'backwards' holds the from-state during the stagger delay and then
+           hands back to the element's own (visible) style. Stagger is capped to
+           the first cards on purpose — animating a 150-card grid gave Discover
+           164 composited layers, which is what overran the GPU in the first place. */
         @keyframes cardIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
         @keyframes barShimmer { 0%{transform:translateX(-120%)} 100%{transform:translateX(220%)} }
         @keyframes runRipple  { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(2.8);opacity:0} }
@@ -311,7 +319,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
           { label: 'Last Activity', value: lastRun ? formatRelative(lastRun) : 'No runs yet',
             icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> },
         ].map(stat => (
-          <div key={stat.label} style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '12px 14px' }}>
+          <div key={stat.label} style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, color: GT.sub }}>
               {stat.icon}
               <span style={{ fontSize: 9, fontWeight: 600, color: GT.sub, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</span>
@@ -323,7 +331,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
 
       {/* KPI bar chart */}
       {agents.length > 0 && (
-        <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
+        <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: GT.sub, marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 6 }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
@@ -363,7 +371,7 @@ function MyTeamView({ spark, agents, loading, toggling, removing, runningAgents,
               onRemove={e => onRemove(e, agent)}
               onRun={e => onRun(e, agent)}
               onClick={() => onNavigate(agent.instanceId)}
-              style={{ opacity: 0, animation: `cardIn 0.2s ease ${Math.min(idx * 0.04, 0.4)}s forwards` }}
+              style={{ animation: idx < 12 ? `cardIn 0.2s ease ${idx * 0.04}s backwards` : undefined }}
             />
           ))}
         </div>
@@ -411,11 +419,10 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
       {showConfirm && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 200,
-          background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(0,0,0,0.7)',          display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <div style={{
-            background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(24px) saturate(150%)', WebkitBackdropFilter: 'blur(24px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 16,
+            background: 'linear-gradient(165deg, #16171f, #0a0a0e)',border: `1px solid ${GT.glassLine}`, borderRadius: 16,
             padding: '28px 28px 24px', width: 340, maxWidth: '90vw',
             boxShadow: '0 24px 64px rgba(0,0,0,0.8)',
           }}>
@@ -540,7 +547,7 @@ function MarketplaceView({ spark, agents, kpis, installing, showConfirm, stripeC
 function AgentFlowGraph({ agents }) {
   const visible = agents.slice(0, 6);
   return (
-    <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: '20px 24px', overflowX: 'auto' }}>
+    <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 12, padding: '20px 24px', overflowX: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, minWidth: 'max-content' }}>
         {visible.map((agent, i) => {
           const th = CAT_THEME[agent.category] || DEFAULT_THEME;
@@ -581,7 +588,7 @@ function CompactAgentCard({ agent, idx }) {
   const chips    = getChips(agent);
 
   return (
-    <div style={{ background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', opacity: 0, animation: `cardIn 0.2s ease ${Math.min(idx * 0.04, 0.4)}s forwards`, transition: 'border-color 0.15s, transform 0.15s' }}
+    <div style={{ background: GT.cardSolid, border: `1px solid ${GT.glassLine}`, borderRadius: 12, overflow: 'hidden', animation: idx < 12 ? `cardIn 0.2s ease ${idx * 0.04}s backwards` : undefined, transition: 'border-color 0.15s, transform 0.15s' }}
       onMouseOver={e => { e.currentTarget.style.borderColor=GT.glassLineHover; e.currentTarget.style.transform='translateY(-1px)'; }}
       onMouseOut={e => { e.currentTarget.style.borderColor=GT.glassLine; e.currentTarget.style.transform='none'; }}>
       <div style={{ height: 72, background: headerBg, position: 'relative', flexShrink: 0 }}>

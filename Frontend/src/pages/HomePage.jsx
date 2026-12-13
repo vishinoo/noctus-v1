@@ -327,7 +327,7 @@ export default function HomePage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '13px 20px', borderBottom: `1px solid ${T.border}`, flexShrink: 0,
         position: 'relative', zIndex: 1,
-        background: 'rgba(10,10,10,0.6)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
+        background: 'rgba(10,10,10,0.6)',}}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: T.text }}>
             {greeting}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}
@@ -412,8 +412,7 @@ export default function HomePage() {
             },
           ].map((k, i) => (
             <div key={i} style={{
-              background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-              border: `1px solid ${T.glassLine}`, borderRadius: 14,
+              background: T.glass,              border: `1px solid ${T.glassLine}`, borderRadius: 14,
               padding: '16px 16px 12px', position: 'relative', overflow: 'hidden',
               cursor: 'default', transition: 'border-color 0.2s', boxShadow: T.glint,
             }}
@@ -465,7 +464,6 @@ export default function HomePage() {
           {/* AI Insights card */}
           <div style={{
             background: `radial-gradient(ellipse at top left, rgba(91,138,255,0.16) 0%, transparent 65%), ${T.glass}`,
-            backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
             border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 14px',
             display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden',
             boxShadow: T.glint,
@@ -533,8 +531,7 @@ export default function HomePage() {
           </div>
 
           {/* Executions chart */}
-          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 12px',
+          <div style={{ background: T.glass,            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '18px 18px 12px',
             display: 'flex', flexDirection: 'column', boxShadow: T.glint, minHeight: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
               <div>
@@ -585,8 +582,7 @@ export default function HomePage() {
           />
 
           {/* Success rate gauge */}
-          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
+          <div style={{ background: T.glass,            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
             <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Success Rate</span>
@@ -606,8 +602,7 @@ export default function HomePage() {
           </div>
 
           {/* Activity feed */}
-          <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
+          <div style={{ background: T.glass,            border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
             display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10, flexShrink: 0 }}>Activity</div>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -731,8 +726,7 @@ function SparkWorkersPanel({ sparkGroups, ungroupedAgents, sparksCatalog, naviga
   const hasWorkers = sparkIds.length > 0 || ungroupedAgents.length > 0;
 
   return (
-    <div style={{ background: T.glass, backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-      border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
+    <div style={{ background: T.glass,      border: `1px solid ${T.glassLine}`, borderRadius: 14, padding: '16px 18px', boxShadow: T.glint,
       display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink: 0 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Your Workers</span>

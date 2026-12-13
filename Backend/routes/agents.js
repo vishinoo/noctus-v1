@@ -42,6 +42,8 @@ import { parseWorkflowFile } from '../lib/parseWorkflow.js';
 import { PLANS } from './billing.js';
 import { safeErrorMessage } from '../lib/errors.js';
 import { extractFileText, SUPPORTED_KNOWLEDGE_EXTS } from '../lib/extractFileText.js';
+import { normalizeContactRows } from '../lib/normalizeContactRows.js';
+import { parseCsv } from '../lib/parseCsv.js';
 
 export const agentRoutes = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -555,31 +557,6 @@ agentRoutes.delete('/my/:instanceId/files/:fileId', verifyToken, async (req, res
 // changes needed, this just calls the same runAgentWorkflow every other
 // trigger path uses, one row at a time.
 
-// RFC4180-ish CSV parser (quoted fields, embedded commas/newlines, CRLF or LF).
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQuotes) {
-      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false; }
-      else field += c;
-    } else if (c === '"') inQuotes = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  if (!rows.length) return [];
-  const headers = rows[0].map(h => h.trim());
-  return rows.slice(1)
-    .filter(r => r.some(c => c.trim()))
-    .map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])));
-}
 
 const MAX_LIST_ROWS      = 250;   // hard cap per upload — cost + deliverability safety
 const BATCH_STAGGER_MS   = 4000;  // pace outreach like a human would, not a burst
@@ -615,6 +592,7 @@ agentRoutes.post('/my/:instanceId/upload-list', verifyToken, upload.single('file
       rows = parseCsv(req.file.buffer.toString('utf-8'));
     }
     if (!rows.length) return res.status(400).json({ error: 'No rows found — make sure the first row has column headers (name, email, phone, etc).' });
+    rows = normalizeContactRows(rows);
     if (rows.length > MAX_LIST_ROWS) {
       return res.status(400).json({ error: `Max ${MAX_LIST_ROWS} contacts per upload (this file has ${rows.length}). Split it into smaller batches.` });
     }

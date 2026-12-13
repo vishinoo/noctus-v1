@@ -54,7 +54,7 @@ export default function PublicPricingPage() {
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: '#fff' }}>NOCTUS</span>
         </div>
         <button onClick={() => navigate('/auth')}
-          style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
+          style={{ fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 9, background: GT.glass,border: `1px solid ${GT.glassLine}`, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', transition: 'border-color 0.15s, background 0.15s' }}
           onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = GT.glassLineHover; }}
           onMouseOut={e => { e.currentTarget.style.background = GT.glass; e.currentTarget.style.borderColor = GT.glassLine; }}>
           Log in
@@ -74,7 +74,6 @@ export default function PublicPricingPage() {
           {PLANS.map(plan => (
             <div key={plan.id} style={{
               position: 'relative', background: plan.popular ? 'rgba(167,139,250,0.06)' : GT.glass,
-              backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)',
               border: `1.5px solid ${plan.popular ? 'rgba(167,139,250,0.4)' : GT.glassLine}`,
               borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column',
               boxShadow: plan.popular ? '0 0 32px rgba(167,139,250,0.1)' : 'none', transition: 'transform 0.15s',

@@ -1,0 +1,8 @@
+{
+  "name": "noctus",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "npm --prefix Frontend install && npm --prefix Frontend run build && npm --prefix Backend install",
+    "start": "node --require ./Backend/polyfill.cjs ./Backend/server.js"
+  }
+}

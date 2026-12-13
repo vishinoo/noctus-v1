@@ -374,8 +374,7 @@ function PlatformCard({ feature }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px',
-      background: 'rgba(91,138,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
-      border: '1px solid rgba(91,138,255,0.12)',
+      background: 'rgba(91,138,255,0.04)',      border: '1px solid rgba(91,138,255,0.12)',
       borderRadius: 12,
     }}>
       <div style={{
@@ -439,8 +438,7 @@ function IntCard({ int, openKey, connected, disconnecting, setOpenKey, setConnec
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.045)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
-      border: `1px solid ${borderColor}`,
+      background: 'rgba(255,255,255,0.045)',      border: `1px solid ${borderColor}`,
       borderRadius: 12, overflow: 'hidden', transition: 'border-color 0.15s',
     }}>
       {/* Main row */}
@@ -729,7 +727,7 @@ export default function ConnectionsPage() {
 
             {/* Empty state */}
             {connectedList.length === 0 && requiredList.length === 0 && (
-              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ padding: '16px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.04)',border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Start connecting your tools</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>
                   Gmail, Slack, HubSpot, and more — connect once and your agents handle the rest.

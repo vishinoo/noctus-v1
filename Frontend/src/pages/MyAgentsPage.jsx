@@ -187,7 +187,7 @@ export default function MyAgentsPage() {
                 agentIds: members.map(a => a.agentId),
               };
               return (
-                <div key={sId} style={{ opacity: isDeleting ? 0.4 : 0, animation: `cardIn 0.22s ease ${gi * 0.04}s forwards`, transition: 'opacity 0.3s', pointerEvents: isDeleting ? 'none' : 'auto' }}>
+                <div key={sId} style={{ opacity: isDeleting ? 0.4 : 1, animation: gi < 12 ? `cardIn 0.22s ease ${gi * 0.04}s backwards` : undefined, transition: 'opacity 0.3s', pointerEvents: isDeleting ? 'none' : 'auto' }}>
                   {/* Spark group header */}
                   {(() => {
                     const totalRuns = members.reduce((s, a) => s + (a.kpiData?.executions || 0), 0);
@@ -213,8 +213,7 @@ export default function MyAgentsPage() {
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                           <div style={{
                             width: 34, height: 34, borderRadius: 10, flexShrink: 0,
-                            background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)',
-                            border: '1px solid rgba(255,255,255,0.12)',
+                            background: 'rgba(0,0,0,0.3)',                            border: '1px solid rgba(255,255,255,0.12)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: 'rgba(255,255,255,0.9)',
                           }}>
@@ -321,7 +320,7 @@ export default function MyAgentsPage() {
                         onRemove={e => handleRemove(e, agent)}
                         onRun={e => handleRun(e, agent)}
                         onClick={() => navigate(`/my-agents/${agent.instanceId}`)}
-                        style={{ borderRadius: 0, border: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', boxShadow: 'none' }}
+                        style={{ borderRadius: 0, border: 'none',boxShadow: 'none' }}
                       />
                     ))}
                   </div>
@@ -350,7 +349,7 @@ export default function MyAgentsPage() {
                       onRemove={e => handleRemove(e, agent)}
                       onRun={e => handleRun(e, agent)}
                       onClick={() => navigate(`/my-agents/${agent.instanceId}`)}
-                      style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min((groupIds.length + idx) * 0.025, 0.5)}s forwards` }}
+                      style={{ animation: (groupIds.length + idx) < 12 ? `cardIn 0.22s ease ${(groupIds.length + idx) * 0.025}s backwards` : undefined }}
                     />
                   ))}
                 </div>
@@ -362,6 +361,14 @@ export default function MyAgentsPage() {
 
       <style>{`
         @keyframes spin       { to { transform: rotate(360deg) } }
+        /* cardIn is an ENTRANCE only — never pair it with a base opacity:0.
+           Doing that makes a card's resting visibility depend on the animation
+           still filling, so any time the compositor recycles that layer the card
+           repaints from its base style and vanishes: cards strobing in and out.
+           'backwards' holds the from-state during the stagger delay and then
+           hands back to the element's own (visible) style. Stagger is capped to
+           the first cards on purpose — animating a 150-card grid gave Discover
+           164 composited layers, which is what overran the GPU in the first place. */
         @keyframes cardIn     { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
         @keyframes barShimmer { 0%{transform:translateX(-120%)} 100%{transform:translateX(220%)} }
         @keyframes runRipple  { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(2.8);opacity:0} }

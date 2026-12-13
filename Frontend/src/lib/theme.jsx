@@ -25,10 +25,20 @@ export const GT = {
   amber:   '#f59e0b',
   purple:  '#8b5cf6',
   font:    "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
-  // Glass card surface — translucent gradient + soft top-edge glint, meant to
-  // sit over the night-sky bg below so there's something real for the blur
-  // to reveal. Desaturated on purpose — see BG_GRADIENT note below.
-  glass:     'linear-gradient(165deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018))',
+  // Glass card surface — the app-wide card background.
+  //
+  // This is now an OPAQUE gradient, not a translucent one, and no card pairs
+  // it with backdrop-filter any more. The translucent+blur version is what
+  // caused cards to strobe in and out: the app puts ~100 backdrop-filter
+  // surfaces on screen (Discover alone composited 164 GPU layers), and each
+  // one forces its own layer that the compositor has to keep, re-sample and
+  // re-blur. Past the GPU's layer budget, layers get evicted and repaint as
+  // empty for a frame — which reads as random modules flickering.
+  //
+  // Visually this is the same recipe as cardSolid below, which was already
+  // introduced for exactly this reason on the repeated grids. Keeping ONE
+  // token means a card can't accidentally opt back into the expensive path.
+  glass:     'linear-gradient(165deg, rgba(30,32,40,0.92), rgba(16,17,23,0.94))',
   glassLine: 'rgba(255,255,255,0.10)',
   glassLineHover: 'rgba(255,255,255,0.22)',
   glint:     'inset 0 1px 0 rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.4)',
@@ -65,54 +75,53 @@ export const RAIL_GRADIENT =
 // style prop, then layer on padding/layout-specific props per call site.
 export const glassCard = (extra = {}) => ({
   background: GT.glass,
-  backdropFilter: 'blur(18px) saturate(150%)',
-  WebkitBackdropFilter: 'blur(18px) saturate(150%)',
   border: `1px solid ${GT.glassLine}`,
   boxShadow: GT.glint,
   borderRadius: 14,
   ...extra,
 });
 
-// ── Night sky — slow drifting color clouds behind a page ───────────────────
-// Pure CSS: blurred radial-gradient blobs drifting on long transform loops
-// (compositor-only, cheap), injects its own keyframes so any page can drop
-// this in with zero setup. Sits behind content via z-index:0 — the page must
-// give its content position:relative; zIndex:1 for the layering to work
-// (NightSky itself only owns z-index 0).
+// ── Night sky — soft color clouds behind a page ───────────────────────────
+// Pure CSS: blurred radial-gradient blobs. Sits behind content via z-index:0
+// — the page must give its content position:relative; zIndex:1 for the
+// layering to work (NightSky itself only owns z-index 0).
+//
+// These clouds are deliberately STATIC. They used to drift on infinite
+// transform loops, which read as "free" (compositor-only) but is not free
+// here: this app layers ~100 backdrop-filter surfaces over this background,
+// 20+ on a single page. A backdrop-filter surface has to re-sample and
+// re-blur whatever sits behind it every time that changes — so an animation
+// that never ends means every glass card in the app is re-blurred on every
+// frame, forever, even on an idle screen. That overruns the browser's
+// backdrop-filter layer budget, and evicted layers repaint as empty for a
+// frame: random cards visibly strobing in and out. Keeping the backdrop
+// static lets the browser cache each blurred backdrop instead.
+//
+// If drift ever comes back, it has to come back with the glass surfaces
+// converted to GT.cardSolid first (see that token) — not before.
 export function NightSky() {
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 0, pointerEvents: 'none' }}>
-      <div className="gt-cloud-drift" style={{
+      <div style={{
         position: 'absolute', top: '-15%', left: '-20%', width: '65%', height: '70%',
         borderRadius: '50%', filter: 'blur(60px)',
         background: 'radial-gradient(ellipse, rgba(180,190,215,0.16), transparent 68%)',
-        animation: 'gtCloudDrift1 130s linear infinite alternate',
       }} />
-      <div className="gt-cloud-drift" style={{
+      <div style={{
         position: 'absolute', top: '25%', left: '-35%', width: '70%', height: '60%',
         borderRadius: '50%', filter: 'blur(70px)',
         background: 'radial-gradient(ellipse, rgba(255,255,255,0.09), transparent 70%)',
-        animation: 'gtCloudDrift2 175s linear infinite alternate',
       }} />
-      <div className="gt-cloud-drift" style={{
+      <div style={{
         position: 'absolute', bottom: '-20%', left: '-25%', width: '75%', height: '65%',
         borderRadius: '50%', filter: 'blur(65px)',
         background: 'radial-gradient(ellipse, rgba(150,160,190,0.13), transparent 68%)',
-        animation: 'gtCloudDrift1 155s linear infinite alternate-reverse',
       }} />
-      <div className="gt-cloud-drift" style={{
+      <div style={{
         position: 'absolute', top: '5%', right: '-25%', width: '60%', height: '55%',
         borderRadius: '50%', filter: 'blur(65px)',
         background: 'radial-gradient(ellipse, rgba(165,170,195,0.11), transparent 70%)',
-        animation: 'gtCloudDrift2 145s linear infinite alternate-reverse',
       }} />
-      <style>{`
-        @keyframes gtCloudDrift1 { from{transform:translateX(0) translateY(0)} to{transform:translateX(60vw) translateY(3vh)} }
-        @keyframes gtCloudDrift2 { from{transform:translateX(0) translateY(0)} to{transform:translateX(-55vw) translateY(-4vh)} }
-        @media (prefers-reduced-motion: reduce) {
-          .gt-cloud-drift { animation: none !important; }
-        }
-      `}</style>
     </div>
   );
 }

@@ -186,7 +186,7 @@ function LandingScreen({ email, setEmail, loading, onSend, onGoogle, onDemo }) {
             disabled={loading}
             style={{
               width: '100%', padding: '11px', borderRadius: 10, border: '1px dashed rgba(255,255,255,0.12)',
-              background: 'rgba(255,255,255,0.03)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', color: 'rgba(255,255,255,0.35)', fontSize: 12, fontWeight: 500,
+              background: 'rgba(255,255,255,0.03)',color: 'rgba(255,255,255,0.35)', fontSize: 12, fontWeight: 500,
               cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
             }}
             onMouseOver={e => { e.currentTarget.style.borderColor='rgba(255,255,255,0.25)'; e.currentTarget.style.color='rgba(255,255,255,0.6)'; }}
@@ -205,7 +205,7 @@ function ConfirmScreen({ email, cooldown, loading, onResend, onBack }) {
   return (
     <div className="auth-fade" style={{ width: '100%' }}>
       {/* Envelope icon */}
-      <div style={{ width: 56, height: 56, borderRadius: 16, background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+      <div style={{ width: 56, height: 56, borderRadius: 16, background: 'rgba(255,255,255,0.08)',border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/>
         </svg>
@@ -221,7 +221,7 @@ function ConfirmScreen({ email, cooldown, loading, onResend, onBack }) {
         Click the link in that email to continue.
       </p>
 
-      <div style={{ padding: '14px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: 20, textAlign: 'left' }}>
+      <div style={{ padding: '14px 18px', borderRadius: 12, background: 'rgba(255,255,255,0.06)',border: '1px solid rgba(255,255,255,0.1)', marginBottom: 20, textAlign: 'left' }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.06em', marginBottom: 6 }}>WHAT TO DO</div>
         {[
           'Open the email from Noctus',
@@ -285,8 +285,7 @@ function PrimaryButton({ onClick, type = 'button', loading, disabled, children }
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         width: '100%', padding: '13px 20px', borderRadius: 10,
-        background: loading || disabled ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.12)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
-        color: loading || disabled ? 'rgba(255,255,255,0.3)' : '#fff',
+        background: loading || disabled ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.12)',        color: loading || disabled ? 'rgba(255,255,255,0.3)' : '#fff',
         border: '1px solid rgba(255,255,255,0.12)', fontSize: 13, fontWeight: 600,
         cursor: loading || disabled ? 'default' : 'pointer', fontFamily: 'inherit',
         transition: 'background 0.15s, color 0.15s',
@@ -332,7 +331,7 @@ function GoogleIcon() {
 
 const emailInputStyle = {
   width: '100%', padding: '13px 15px', borderRadius: 10,
-  background: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.12)',
+  background: 'rgba(255,255,255,0.06)',border: '1px solid rgba(255,255,255,0.12)',
   color: '#fff', fontSize: 14, fontFamily: 'inherit', outline: 'none',
   marginBottom: 10, transition: 'border-color 0.15s', boxSizing: 'border-box',
 };

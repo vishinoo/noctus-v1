@@ -89,7 +89,7 @@ export default function ProfilePage() {
     }
   }
 
-  const inp  = { width: '100%', background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 9, padding: '10px 13px', color: '#e8e8e8', fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' };
+  const inp  = { width: '100%', background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 9, padding: '10px 13px', color: '#e8e8e8', fontSize: 13, fontFamily: 'inherit', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' };
   const lbl  = { fontSize: 10, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase', display: 'block', marginBottom: 5 };
   const row  = { marginBottom: 16 };
 
@@ -110,7 +110,7 @@ export default function ProfilePage() {
 
           {/* ── Left: Profile info ── */}
           <div>
-            <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px', marginBottom: 16 }}>
+            <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px', marginBottom: 16 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 18 }}>Profile</div>
 
               {/* Avatar */}
@@ -161,7 +161,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Company info */}
-            <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px' }}>
+            <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px' }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 18 }}>Company</div>
 
               <div style={row}>
@@ -195,7 +195,7 @@ export default function ProfilePage() {
 
           {/* ── Right: Published agents ── */}
           <div>
-            <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px' }}>
+            <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '22px 22px 24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: GT.sub, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Published agents</div>
                 <button onClick={() => navigate('/publish')}
@@ -226,7 +226,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Public profile link */}
-            <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '18px 22px', marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 14, padding: '18px 22px', marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: GT.sub, marginBottom: 2 }}>Public profile</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.5 }}>Your published agents are visible on the marketplace under your name.</div>
@@ -265,7 +265,7 @@ export default function ProfilePage() {
 
 function PublishedAgentRow({ agent, onView }) {
   return (
-    <div onClick={onView} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: GT.glass, backdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, cursor: 'pointer', transition: 'border-color 0.15s' }}
+    <div onClick={onView} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: GT.glass,border: `1px solid ${GT.glassLine}`, cursor: 'pointer', transition: 'border-color 0.15s' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = GT.glassLineHover}
       onMouseLeave={e => e.currentTarget.style.borderColor = GT.glassLine}>
       <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 16 }}>

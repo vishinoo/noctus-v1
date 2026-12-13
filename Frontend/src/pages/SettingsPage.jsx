@@ -17,7 +17,7 @@ function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 2, padding: '0 4px' }}>{title}</div>
-      <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+      <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 14, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
         {children}
       </div>
     </div>
@@ -40,7 +40,7 @@ function Row({ icon, label, sublabel, right, onClick, danger, last }) {
       }}
     >
       {icon && (
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(240,96,96,0.1)' : GT.glass,border: `1px solid ${danger ? 'rgba(240,96,96,0.25)' : GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: danger ? '#f06060' : 'rgba(255,255,255,0.8)' }}>
           {icon}
         </div>
       )}
@@ -175,7 +175,7 @@ function BillingPanel() {
           </div>
 
           {/* Invoice list */}
-          <div style={{ background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+          <div style={{ background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 10, overflow: 'hidden', position: 'relative', zIndex: 1 }}>
             <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', padding: '10px 14px', borderBottom: '1px solid #0a0a0a' }}>Charges & invoices</div>
             {invoices.length === 0 ? (
               <div style={{ padding: '20px 14px', fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>No invoices yet — appears after first billing cycle</div>
@@ -244,7 +244,7 @@ function BillingPanel() {
       {cancelOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => !cancelling && setCancelOpen(false)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)',border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 26, maxWidth: 400, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4, color: '#fff' }}>Cancel your plan?</div>
             <div style={{ fontSize: 12, color: '#666', marginBottom: 18, lineHeight: 1.5 }}>Choose when this takes effect.</div>
@@ -481,7 +481,7 @@ export default function SettingsPage() {
                 onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); }}
                 onKeyDown={e => e.key === 'Enter' && handlePromoRedeem()}
                 style={{
-                  flex: 1, background: GT.glass, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, borderRadius: 8,
+                  flex: 1, background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 8,
                   color: '#ccc', fontSize: 13, padding: '9px 12px', outline: 'none',
                   fontFamily: 'inherit', letterSpacing: '0.04em',
                 }}
@@ -612,7 +612,7 @@ export default function SettingsPage() {
       {showConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
           onClick={() => setShowConfirm(false)}>
-          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
+          <div style={{ background: 'linear-gradient(165deg, #16171f, #0a0a0e)',border: `1px solid ${GT.glassLine}`, borderRadius: 16, padding: 28, maxWidth: 360, width: '100%' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
               <div style={{ width: 36, height: 36, borderRadius: 10, background: '#1a0808', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f06060' }}>

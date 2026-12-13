@@ -15,6 +15,8 @@ import { logUsage } from '../data/usage.js';
 import { listMemory } from '../data/memory.js';
 import { getCompany } from '../data/company.js';
 import { findDisconnectedNodes } from '../lib/graphUtils.js';
+import { parseCsv } from '../lib/parseCsv.js';
+import { normalizeContactRows } from '../lib/normalizeContactRows.js';
 import {
   runAiNode,
   runSmsNode,
@@ -28,6 +30,8 @@ import {
   runShopifyNode,
   runMemoryWriteNode,
   runMemoryReadNode,
+  runSocialPostNode,
+  runOutputNode,
   runWebSearchNode,
   runWebFetchNode,
   runRssFetchNode,
@@ -167,7 +171,7 @@ export async function runAgentWorkflow(agentInstance, triggerPayload = {}, crede
       if (node.type === 'loop') {
         try {
           const { items, cap } = resolveLoopItems(node, context);
-          const bodyIds = computeLoopBody(node.id, adjacency);
+          const bodyIds = computeLoopBody(node.id, adjacency, nodes);
           bodyIds.forEach(id => loopHandledIds.add(id));
           const bodyNodes = order.filter(n => bodyIds.has(n.id));
 
@@ -318,6 +322,7 @@ async function dispatchAction(node, context, credentials) {
     // Memory
     case 'memory_write':  return runMemoryWriteNode(node, context);
     case 'memory_read':   return runMemoryReadNode(node, context);
+    case 'output':        return runOutputNode(node, context);
     // Web / MCP
     case 'web_search':    return runWebSearchNode(node, context);
     case 'web_fetch':     return runWebFetchNode(node, context);
@@ -327,8 +332,7 @@ async function dispatchAction(node, context, credentials) {
     case 'agent':         return runSubAgentNode(node, context, credentials);
     case 'escalate':
       return { escalated: true, message: 'Ticket escalated to human agent', triggeredAt: new Date().toISOString() };
-    case 'social_post':
-      return { posted: false, message: `Posting to ${node.label} requires platform OAuth setup`, nodeLabel: node.label };
+    case 'social_post':    return runSocialPostNode(node, context, credentials);
     case 'assign':
       return { executed: true, action: node.label, note: 'Manual setup may be required for this integration' };
     case 'accounting':
@@ -475,13 +479,47 @@ async function executeNode(node, context, credentials, activeBranch) {
   return { skipped: true, reason: `Unknown node type: ${node.type}` };
 }
 
-// Resolves the collection a 'loop' node iterates over — either the array at
-// config.over (checked on context directly, then on the trigger payload), or
-// (if unset / not found) the first array-valued field anywhere in the current
-// context, so a loop dropped right after a Sheets/list trigger works with zero
-// configuration.
+// A Knowledge file stored via extractFileText renders a spreadsheet as
+// "--- SheetName ---\n<csv text>" (possibly several such blocks for a
+// multi-tab file) — take the first sheet's block if present, otherwise
+// treat the whole stored value as CSV/plain text directly.
+function parseKnowledgeFileRows(content) {
+  const sheetMatch = content.match(/^---\s*(.+?)\s*---\n([\s\S]*?)(?=\n---|\s*$)/);
+  const rows = parseCsv(sheetMatch ? sheetMatch[2] : content);
+  // Same "look through a list of variations" pass the upload path uses —
+  // {{Name}}/{{Email}} inside the loop body work regardless of what the
+  // file's actual columns are called.
+  return normalizeContactRows(rows);
+}
+
+// Resolves the collection a 'loop' node iterates over. Three sources, in
+// order:
+//   1. A [[filename]] mention in config.over — reads that file straight out
+//      of this agent's Knowledge (context.__memory), no upload needed. The
+//      same deterministic CSV/XLSX parsing the upload path already uses,
+//      not an AI guessing at where the rows are.
+//   2. The array at config.over as a data-field name (checked on context
+//      directly, then on the trigger payload) — the original mechanism.
+//   3. If unset / not found, the first array-valued field anywhere in the
+//      current context, so a loop dropped right after a Sheets/list trigger
+//      still works with zero configuration.
 function resolveLoopItems(node, context) {
   const overKey = node.config?.over;
+
+  const fileMention = (overKey || '').match(/\[\[([^\]]+)\]\]/);
+  if (fileMention) {
+    const filename = fileMention[1].toLowerCase();
+    const mem = context.__memory || {};
+    const fileKey = Object.keys(mem).find(k => k.startsWith('__file__:') && k.split(':').slice(2).join(':').toLowerCase() === filename);
+    if (fileKey) {
+      const content = typeof mem[fileKey] === 'string' ? mem[fileKey] : JSON.stringify(mem[fileKey]);
+      const items = parseKnowledgeFileRows(content);
+      return { items, cap: Math.min(items.length, node.config?.maxIterations ?? 20) };
+    }
+    // Mentioned file not found (deleted, renamed since) — fall through to
+    // the rest of resolution rather than silently looping zero times.
+  }
+
   let items = [];
   if (overKey) {
     const src = context[overKey] ?? context.triggerPayload?.[overKey];
@@ -508,7 +546,36 @@ function resolveLoopItems(node, context) {
 
 // All nodes transitively downstream of a 'loop' node — these form its "body"
 // and get executed once per item instead of once on the outer pass.
-function computeLoopBody(loopNodeId, adjacency) {
+// Node footprint on the canvas — must match NODE_W/NODE_H in the Node Editor,
+// since a loop's membership is now decided by what sits inside its box.
+const NODE_W = 190, NODE_H = 100;
+
+// Which nodes a loop re-runs per item.
+//
+// A loop node carrying config.width/height is a BOX drawn on the canvas: it
+// repeats whatever sits inside it, so what loops is what you can see loops.
+// Membership uses each node's centre point, so a node half-overlapping an
+// edge resolves one way or the other rather than ambiguously.
+//
+// Without a box it falls back to the original rule — everything transitively
+// downstream — so a workflow authored before boxes, or one built purely by
+// wiring, still behaves exactly as it did.
+function computeLoopBody(loopNodeId, adjacency, nodes) {
+  const loopNode = nodes?.find(n => n.id === loopNodeId);
+  const w = Number(loopNode?.config?.width), h = Number(loopNode?.config?.height);
+
+  if (loopNode && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+    const x0 = Number(loopNode.x) || 0, y0 = Number(loopNode.y) || 0;
+    const body = new Set();
+    for (const n of nodes) {
+      if (n.id === loopNodeId) continue;
+      const cx = (Number(n.x) || 0) + NODE_W / 2;
+      const cy = (Number(n.y) || 0) + NODE_H / 2;
+      if (cx >= x0 && cx <= x0 + w && cy >= y0 && cy <= y0 + h) body.add(n.id);
+    }
+    return body;
+  }
+
   const body = new Set();
   const queue = [loopNodeId];
   while (queue.length) {

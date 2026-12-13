@@ -75,7 +75,6 @@ export default function AppShell() {
             <div style={{
               position: 'absolute', top: 52, left: 10, right: 10, borderRadius: 10, overflow: 'hidden',
               zIndex: 100, background: 'linear-gradient(165deg, #16171f, #0a0a0e)',
-              backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
               border: `1px solid ${GT.glassLine}`,
               boxShadow: '0 8px 32px #00000080',
             }} onClick={() => setDdOpen(false)}>

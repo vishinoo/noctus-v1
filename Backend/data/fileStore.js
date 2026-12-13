@@ -17,6 +17,7 @@ let _data = {
   executions:        {},
   subscriptions:     {},
   credentials:       {},
+  memory:            {},
 };
 
 // Load on startup
@@ -30,6 +31,7 @@ if (existsSync(DB_PATH)) {
     _data.executions        ??= {};
     _data.subscriptions     ??= {};
     _data.credentials       ??= {};
+    _data.memory            ??= {};
   } catch (e) {
     console.warn('[fileStore] Failed to parse dev-db.json, starting fresh:', e.message);
   }
@@ -83,6 +85,7 @@ export function fsUpdateAgentInstance(instanceId, patch) {
 
 export function fsDeleteAgentInstance(instanceId) {
   delete _data.userAgents[instanceId];
+  delete _data.memory[instanceId];
   scheduleSave();
 }
 
@@ -131,6 +134,38 @@ export function fsGetAllAgentInstances() {
   return Object.values(_data.userAgents);
 }
 
+// ── Memory (per-instance key/value — includes Knowledge file contents) ────────
+// Same shape as the Supabase agent_memory table (instance_id, key, value,
+// updated_at), just keyed by instanceId then key instead of rows in a table.
+
+export function fsReadMemory(instanceId, key) {
+  return _data.memory[instanceId]?.[key] || null;
+}
+
+export function fsWriteMemory(instanceId, key, value, updatedAt) {
+  if (!_data.memory[instanceId]) _data.memory[instanceId] = {};
+  _data.memory[instanceId][key] = { value, updatedAt };
+  scheduleSave();
+  return _data.memory[instanceId][key];
+}
+
+export function fsListMemory(instanceId) {
+  const entries = _data.memory[instanceId] || {};
+  return Object.entries(entries).map(([key, v]) => ({ key, value: v.value, updatedAt: v.updatedAt }));
+}
+
+export function fsDeleteMemory(instanceId, key) {
+  if (_data.memory[instanceId]) {
+    delete _data.memory[instanceId][key];
+    scheduleSave();
+  }
+}
+
+export function fsClearAllMemory(instanceId) {
+  delete _data.memory[instanceId];
+  scheduleSave();
+}
+
 // ── Credentials (for dev persistence) ────────────────────────────────────────
 
 export function fsGetCredentials(uid) {
@@ -161,6 +196,7 @@ export function fsDeleteUser(uid) {
     if (agent.uid === uid) {
       delete _data.userAgents[instanceId];
       delete _data.executions[instanceId];
+      delete _data.memory[instanceId];
     }
   }
   delete _data.subscriptions[uid];

@@ -14,28 +14,28 @@ const INDUSTRY_KEYWORDS = {
   retail: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-feedback-collector', 'agent-review-responder'],
   ecommerce: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-customer-support', 'agent-feedback-collector'],
   shop: ['agent-ecommerce-recovery', 'agent-inventory-alert', 'agent-feedback-collector', 'agent-customer-support'],
-  law: ['agent-customer-support', 'agent-appointment-reminder', 'agent-data-reporter', 'agent-lead-capture'],
-  legal: ['agent-customer-support', 'agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector'],
-  medical: ['agent-appointment-reminder', 'agent-feedback-collector', 'agent-customer-support', 'agent-data-reporter'],
-  clinic: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector', 'agent-review-responder'],
-  dental: ['agent-appointment-reminder', 'agent-review-responder', 'agent-feedback-collector', 'agent-lead-capture'],
-  marketing: ['agent-social-scheduler', 'agent-content-repurposer', 'agent-competitor-monitor', 'agent-data-reporter'],
-  agency: ['agent-lead-capture', 'agent-social-scheduler', 'agent-content-repurposer', 'agent-data-reporter'],
-  saas: ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-competitor-monitor'],
-  software: ['agent-customer-support', 'agent-data-reporter', 'agent-lead-capture', 'agent-feedback-collector'],
-  tech: ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-competitor-monitor'],
-  real: ['agent-lead-capture', 'agent-call-capture', 'agent-appointment-reminder', 'agent-feedback-collector'],
-  estate: ['agent-lead-capture', 'agent-call-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  gym: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-feedback-collector', 'agent-review-responder'],
-  fitness: ['agent-appointment-reminder', 'agent-lead-capture', 'agent-content-repurposer', 'agent-feedback-collector'],
-  hvac: ['agent-call-capture', 'agent-lead-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  plumbing: ['agent-call-capture', 'agent-lead-capture', 'agent-appointment-reminder', 'agent-review-responder'],
-  consulting: ['agent-lead-capture', 'agent-data-reporter', 'agent-invoice-automator', 'agent-appointment-reminder'],
-  finance: ['agent-invoice-automator', 'agent-data-reporter', 'agent-lead-capture', 'agent-feedback-collector'],
-  hr: ['agent-hr-onboarding', 'agent-data-reporter', 'agent-feedback-collector', 'agent-appointment-reminder'],
-  recruitment: ['agent-hr-onboarding', 'agent-lead-capture', 'agent-data-reporter', 'agent-feedback-collector'],
-  content: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-data-reporter', 'agent-competitor-monitor'],
-  media: ['agent-content-repurposer', 'agent-social-scheduler', 'agent-review-responder', 'agent-data-reporter'],
+  law: ['agent-customer-support', 'agent-appointment-reminder', 'agent-sheets-analyst', 'agent-lead-followup'],
+  legal: ['agent-customer-support', 'agent-appointment-reminder', 'agent-lead-followup', 'agent-feedback-collector'],
+  medical: ['agent-appointment-reminder', 'agent-feedback-collector', 'agent-customer-support', 'agent-sheets-analyst'],
+  clinic: ['agent-appointment-reminder', 'agent-lead-followup', 'agent-feedback-collector', 'agent-review-responder'],
+  dental: ['agent-appointment-reminder', 'agent-review-responder', 'agent-feedback-collector', 'agent-lead-followup'],
+  marketing: ['agent-social-scheduler', 'agent-solo-content-batch', 'agent-competitor-monitor', 'agent-sheets-analyst'],
+  agency: ['agent-lead-followup', 'agent-social-scheduler', 'agent-solo-content-batch', 'agent-sheets-analyst'],
+  saas: ['agent-lead-followup', 'agent-customer-support', 'agent-sheets-analyst', 'agent-competitor-monitor'],
+  software: ['agent-customer-support', 'agent-sheets-analyst', 'agent-lead-followup', 'agent-feedback-collector'],
+  tech: ['agent-lead-followup', 'agent-customer-support', 'agent-sheets-analyst', 'agent-competitor-monitor'],
+  real: ['agent-lead-followup', 'agent-call-capture', 'agent-appointment-reminder', 'agent-feedback-collector'],
+  estate: ['agent-lead-followup', 'agent-call-capture', 'agent-appointment-reminder', 'agent-review-responder'],
+  gym: ['agent-appointment-reminder', 'agent-lead-followup', 'agent-feedback-collector', 'agent-review-responder'],
+  fitness: ['agent-appointment-reminder', 'agent-lead-followup', 'agent-solo-content-batch', 'agent-feedback-collector'],
+  hvac: ['agent-call-capture', 'agent-lead-followup', 'agent-appointment-reminder', 'agent-review-responder'],
+  plumbing: ['agent-call-capture', 'agent-lead-followup', 'agent-appointment-reminder', 'agent-review-responder'],
+  consulting: ['agent-lead-followup', 'agent-sheets-analyst', 'agent-invoice-automator', 'agent-appointment-reminder'],
+  finance: ['agent-invoice-automator', 'agent-sheets-analyst', 'agent-lead-followup', 'agent-feedback-collector'],
+  hr: ['agent-resume-screener', 'agent-sheets-analyst', 'agent-feedback-collector', 'agent-appointment-reminder'],
+  recruitment: ['agent-resume-screener', 'agent-lead-followup', 'agent-sheets-analyst', 'agent-feedback-collector'],
+  content: ['agent-solo-content-batch', 'agent-social-scheduler', 'agent-sheets-analyst', 'agent-competitor-monitor'],
+  media: ['agent-solo-content-batch', 'agent-social-scheduler', 'agent-review-responder', 'agent-sheets-analyst'],
 };
 
 function recommendAgents(text) {
@@ -46,7 +46,7 @@ function recommendAgents(text) {
       agentIds.forEach((id, idx) => scores.set(id, (scores.get(id) || 0) + (4 - idx)));
     }
   }
-  if (scores.size === 0) return ['agent-lead-capture', 'agent-customer-support', 'agent-data-reporter', 'agent-social-scheduler'];
+  if (scores.size === 0) return ['agent-lead-followup', 'agent-customer-support', 'agent-sheets-analyst', 'agent-social-scheduler'];
   return [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id]) => id);
 }
 

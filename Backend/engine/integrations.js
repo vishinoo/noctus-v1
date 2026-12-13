@@ -19,6 +19,7 @@ import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { readMemory, writeMemory, listMemory } from '../data/memory.js';
 import { callMcpTool, assertSafeUrl, safeGet } from './mcp.js';
+import { EMAIL_ALIASES, findKeyByAlias, sniffEmailValue } from '../lib/fieldAliases.js';
 
 // ---- AI NODE ----
 
@@ -812,6 +813,25 @@ export async function runSmsNode(node, context, credentials) {
 
 // ---- EMAIL (NODEMAILER) ----
 
+// "Any email thing should look through a list of variations" — not just at
+// upload time (normalizeContactRows), but here too, whenever a node actually
+// needs to send. Handles two failure shapes: node.config.to references a
+// field that isn't there at all (resolveVars leaves the literal "[Email]"
+// placeholder text — truthy, so a plain `||` chain would send to that
+// literal string), and node.config.to being unset entirely (empty string).
+// Either way, fall through to: the trigger's own email/to fields, a
+// known-alias header ("Email Address", "Contact Email", ...), then a
+// straight scan of the trigger's values for anything email-shaped —
+// same alias list the upload normalizer uses, so a loop item or a webhook
+// payload with an oddly-named field still resolves correctly with zero config.
+function resolveRecipientEmail(node, context, trigger) {
+  const explicit = resolveVars(node.config?.to, context);
+  const isUnresolved = !explicit || /^\[[\w.]+\]$/.test(explicit.trim());
+  if (!isUnresolved) return explicit;
+  const aliasKey = findKeyByAlias(trigger, EMAIL_ALIASES);
+  return trigger.email || trigger.to || (aliasKey && trigger[aliasKey]) || sniffEmailValue(trigger) || null;
+}
+
 export async function runEmailNode(node, context, credentials) {
   const emailCreds = credentials.email;
   if (!emailCreds?.host || !emailCreds?.user || !emailCreds?.pass) {
@@ -826,7 +846,7 @@ export async function runEmailNode(node, context, credentials) {
   });
 
   const trigger = context.triggerPayload || {};
-  const to = resolveVars(node.config?.to, context) || trigger.email || trigger.to || emailCreds.user;
+  const to = resolveRecipientEmail(node, context, trigger) || emailCreds.user;
   const subject = resolveVars(node.config?.subject, context) || buildEmailSubject(node, context);
   const text = resolveVars(node.config?.body, context) || buildEmailBody(node, context);
 
@@ -1056,6 +1076,107 @@ export async function runSlackNode(node, context, credentials) {
   const result = await slack.chat.postMessage({ channel, text, mrkdwn: true });
   return { ok: result.ok, ts: result.ts, channel: result.channel };
 }
+
+// ---- SOCIAL POST (X / LINKEDIN) ----
+
+// The OAuth halves of this already existed — routes/oauth.js stores
+// credentials.twitter {accessToken, refreshToken} and credentials.linkedin
+// {accessToken, expiresAt}, and LinkedIn's configured scopes already include
+// w_member_social (the posting scope). Only the handler was missing, so
+// dispatchAction returned a stub and every social agent silently no-opped on
+// its final step. This posts with the token that's already in the vault.
+//
+// Instagram stays unimplemented on purpose: publishing there needs a linked
+// Facebook Page, an IG Business account, and the two-step Content Publishing
+// API (create container -> poll -> publish). That's a different shape of
+// work, so it returns an honest note rather than pretending.
+
+const X_MAX_CHARS = 280;
+
+function pickSocialPlatform(node, credentials) {
+  const explicit = (node.config?.platform || '').toLowerCase();
+  if (explicit) return explicit === 'twitter' ? 'x' : explicit;
+  // No explicit platform: infer from the node's own label, then fall back to
+  // whichever account is actually connected.
+  const label = (node.label || '').toLowerCase();
+  if (/linkedin/.test(label)) return 'linkedin';
+  if (/\b(x|twitter|tweet)\b/.test(label)) return 'x';
+  if (/instagram|ig\b/.test(label)) return 'instagram';
+  if (credentials.linkedin?.accessToken) return 'linkedin';
+  if (credentials.twitter?.accessToken) return 'x';
+  return 'x';
+}
+
+// Same "explicit config wins, else scan for upstream AI output" resolution
+// runSlackNode uses — an AI node upstream typically leaves {text}.
+function resolveSocialText(node, context) {
+  if (node.config?.text) return resolveVars(node.config.text, context);
+  for (const key of Object.keys(context)) {
+    const v = context[key];
+    if (v && typeof v.text === 'string' && v.text.trim()) return v.text;
+  }
+  return null;
+}
+
+export async function runSocialPostNode(node, context, credentials) {
+  const platform = pickSocialPlatform(node, credentials);
+  let text = resolveSocialText(node, context);
+  if (!text) throw new Error(`social_post node "${node.label}": no text to post. Set config.text or put an AI node upstream.`);
+  text = text.trim();
+
+  if (platform === 'x') {
+    const creds = credentials.twitter;
+    if (!creds?.accessToken) throw new Error('X/Twitter not connected. Go to Connections → X to link your account.');
+    // X hard-rejects over-length posts. AI nodes overshoot routinely, so trim
+    // rather than fail the whole run, and say so in the result.
+    let truncated = false;
+    if (text.length > X_MAX_CHARS) { text = text.slice(0, X_MAX_CHARS - 1).trimEnd() + '…'; truncated = true; }
+    const resp = await axios.post('https://api.twitter.com/2/tweets', { text },
+      { headers: { Authorization: `Bearer ${creds.accessToken}`, 'Content-Type': 'application/json' }, timeout: 10000 });
+    const id = resp.data?.data?.id;
+    return { posted: true, platform: 'x', id, url: id ? `https://x.com/i/web/status/${id}` : null, truncated, chars: text.length };
+  }
+
+  if (platform === 'linkedin') {
+    const creds = credentials.linkedin;
+    if (!creds?.accessToken) throw new Error('LinkedIn not connected. Go to Connections → LinkedIn to link your account.');
+    if (creds.expiresAt && Date.now() > creds.expiresAt) {
+      throw new Error('LinkedIn token expired. Reconnect LinkedIn in Connections.');
+    }
+    const auth = { Authorization: `Bearer ${creds.accessToken}` };
+    // ugcPosts needs the author as a person URN; openid's /userinfo gives us
+    // the member id ("sub") without an extra stored field.
+    const me = await axios.get('https://api.linkedin.com/v2/userinfo', { headers: auth, timeout: 10000 });
+    const urn = `urn:li:person:${me.data.sub}`;
+    const resp = await axios.post('https://api.linkedin.com/v2/ugcPosts',
+      {
+        author: urn,
+        lifecycleState: 'PUBLISHED',
+        specificContent: {
+          'com.linkedin.ugc.ShareContent': {
+            shareCommentary: { text },
+            shareMediaCategory: 'NONE',
+          },
+        },
+        visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
+      },
+      { headers: { ...auth, 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' }, timeout: 10000 });
+    const id = resp.data?.id || resp.headers?.['x-restli-id'];
+    return { posted: true, platform: 'linkedin', id, chars: text.length };
+  }
+
+  if (platform === 'instagram') {
+    return {
+      posted: false,
+      platform: 'instagram',
+      note: 'Instagram publishing needs a linked Facebook Page and an Instagram Business account (Content Publishing API). Not implemented yet — the drafted caption is in this run\'s output.',
+      draft: text,
+    };
+  }
+
+  return { posted: false, platform, note: `Unknown social platform "${platform}". Set config.platform to "x" or "linkedin".`, draft: text };
+}
+
 
 // ---- WEB SCRAPER (for Competitor Monitor) ----
 
@@ -1365,6 +1486,21 @@ export async function runMemoryReadNode(node, context) {
   // builders (collectAllText) pick up prior memory automatically, without every
   // promptType case needing to know the memory node's specific output shape.
   return { memories: memMap, count: all.length, content: all.length ? JSON.stringify(memMap).slice(0, 3000) : '' };
+}
+
+// ---- OUTPUT (terminal step — no integration required) ----
+// For workflows where the point IS the generated text (a research report, a
+// ranked shortlist, a market map) and forcing a connected email/Slack/sheets
+// account just to see the result is friction, not a feature. Surfaces the
+// same "last AI text in context" content an email node auto-sends, but as
+// the finished output of the run instead of an outbound message.
+export async function runOutputNode(node, context) {
+  for (const key of Object.keys(context)) {
+    if (context[key]?.text && typeof context[key].text === 'string') {
+      return { output: context[key].text };
+    }
+  }
+  return { output: JSON.stringify(context.triggerPayload || {}, null, 2) };
 }
 
 // ---- WEB SEARCH (via MCP built-in) ----

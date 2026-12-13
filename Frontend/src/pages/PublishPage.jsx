@@ -168,7 +168,7 @@ export default function PublishPage() {
               if (opt.id === 'quickcreate') { navigate('/quick-create'); return; }
               setBuildMode(opt.id); setStep(1);
             }}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 20px', borderRadius: 14, border: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', textAlign: 'center' }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '32px 20px', borderRadius: 14, border: `1px solid ${GT.glassLine}`, background: GT.glass,cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', textAlign: 'center' }}
               onMouseOver={e => { e.currentTarget.style.borderColor = GT.glassLineHover; }}
               onMouseOut={e => { e.currentTarget.style.borderColor = GT.glassLine; }}>
               <div style={{ width: 64, height: 64, borderRadius: 14, background: 'rgba(0,0,0,0.28)', border: `1px solid ${GT.glassLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -364,7 +364,7 @@ export default function PublishPage() {
 
           {/* Pricing (only for marketplace) */}
           {listingType === 'marketplace' && (
-            <div style={{ padding: 16, borderRadius: 12, background: GT.glass, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${GT.glassLine}` }}>
+            <div style={{ padding: 16, borderRadius: 12, background: GT.glass,border: `1px solid ${GT.glassLine}` }}>
               <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12 }}>Pricing</div>
 
               {/* Cost breakdown */}

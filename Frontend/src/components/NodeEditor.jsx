@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import toast from 'react-hot-toast';
@@ -6,6 +6,7 @@ import { IntegrationIcon as BrandIcon } from '../lib/integrationIcons.jsx';
 import { useStore } from '../lib/store.js';
 import MentionTextarea from './MentionTextarea.jsx';
 import { GT, BG_GRADIENT, NightSky } from '../lib/theme.jsx';
+import { NODE_COLORS } from '../lib/nodeColors.js';
 
 // Action types the Pro "Auto-fill with AI" button knows how to fill —
 // mirrors AUTOFILL_FIELD_GUIDE on the backend.
@@ -29,7 +30,7 @@ const NODE_COSTS = {
   cron_hourly: 0, sheets_row_added: 0, stripe_payment: 0, hubspot_deal_changed: 0, new_contact_added: 0,
   voice_call: 0.02, hubspot_deal: 0, create_invoice: 0, tag_contact: 0, send_report: 0,
   cron_monthly: 0, cron_daily_check: 0, cron_daily_schedule: 0, cron_midweek: 0, list_upload: 0,
-  accounting: 0, phone: 0.0075, mcp: 0.001, agent: 0.005, assign: 0, social_post: 0,
+  accounting: 0, phone: 0.0075, mcp: 0.001, agent: 0.005, assign: 0, social_post: 0, output: 0,
 };
 function nodeRunCost(n) {
   if (n.type === 'trigger') return NODE_COSTS[n.triggerType] || 0;
@@ -38,13 +39,7 @@ function nodeRunCost(n) {
 }
 
 // ── Node type colours ─────────────────────────────────────────────────────────
-const NODE_COLORS = {
-  trigger:   { bg: '#0d1828', border: '#2d6ab8', text: '#6aaae8', label: 'Trigger'   },
-  ai:        { bg: '#130e22', border: '#6038c0', text: '#a070e0', label: 'AI'        },
-  loop:      { bg: '#0a1a14', border: '#1e8870', text: '#30d0b0', label: 'Loop'      },
-  condition: { bg: '#1a1200', border: '#8a6c10', text: '#d0a030', label: 'Condition' },
-  action:    { bg: '#0a1812', border: '#248848', text: '#48c870', label: 'Action'    },
-};
+// (imported — shared with MentionTextarea.jsx for /output chip coloring)
 
 // ── Integration config ─────────────────────────────────────────────────────────
 // icon: path to public SVG (served by Vite) or null for inline SVG
@@ -77,6 +72,7 @@ const INTEGRATIONS = {
   rss_fetch:    { label: 'RSS Feed',       color: '#F97316', icon: null,                  bindingKey: null,      svgPaths: ['M4 11a9 9 0 019 9','M4 4a16 16 0 0116 16','M5 19a1 1 0 100-2 1 1 0 000 2z'] },
   assign:       { label: 'Team Assign',    color: '#6366F1', icon: null,                  bindingKey: null,      svgPaths: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2','M9 11a4 4 0 100-8 4 4 0 000 8z','M23 21v-2a4 4 0 00-3-3.87','M16 3.13a4 4 0 010 7.75'] },
   social_post:  { label: 'Social Post',    color: '#9B59B6', icon: null,                  bindingKey: 'social_accounts', svgPaths: ['M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z'] },
+  output:       { label: 'Output',         color: '#3B82F6', icon: null,                  bindingKey: null,      svgPaths: ['M12 19V5','M5 12l7-7 7 7'] },
 };
 
 // What integration does each trigger type need?
@@ -145,6 +141,7 @@ const PALETTE_GROUPS = [
   {
     group: 'Actions', color: '#248848', open: false,
     items: [
+      { actionType: 'output',        label: 'Output Result',   emoji: '📤' },
       { actionType: 'email',         label: 'Send Email',      emoji: '📧' },
       { actionType: 'sms',           label: 'Send SMS',        emoji: '💬' },
       { actionType: 'voice_call',    label: 'Voice Call',      emoji: '📞' },
@@ -230,7 +227,7 @@ function pillColor(text) {
 
 // ── NodeBox ───────────────────────────────────────────────────────────────────
 // Memoized so dragging one node doesn't re-render every other node on the canvas.
-const NodeBox = React.memo(function NodeBox({
+const NodeBox = React.memo(function NodeBox({ inLoop, loopCount,
   node, selected, connecting, editingLabel, onMouseDown, onStartConnect, onCompleteConnect, onLabelChange, onLabelBlur,
   editingDesc, onStartDescEdit, onDescChange, onDescCommit, onDescBlur, descBusy, onDelete,
   onStartLabelEdit, onLabelCommit, labelBusy,
@@ -270,9 +267,12 @@ const NodeBox = React.memo(function NodeBox({
           style={{
             width: NODE_W, height: NODE_H, boxSizing: 'border-box', overflow: 'hidden',
             background: `linear-gradient(165deg, ${c.border}2E, ${c.bg}CC)`,
-            backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)',
             borderRadius: 11,
             border: `1.5px solid ${selected ? '#e8e8e8' : c.border + 'AA'}`,
+            // Nodes inside a loop body carry a teal left edge — the loop's own
+            // colour — so "this repeats per item" is legible on the node itself
+            // rather than implied by a box drawn around a region of canvas.
+            ...(inLoop ? { borderLeft: '3px solid #30d0b0' } : {}),
             boxShadow: selected
               ? `inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 2px ${c.border}50, 0 8px 28px rgba(0,0,0,0.6)`
               : 'inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 16px rgba(0,0,0,0.45)',
@@ -283,8 +283,26 @@ const NodeBox = React.memo(function NodeBox({
             {/* Header row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 5 }}>
               <span style={{ fontSize: 8, fontWeight: 700, color: c.text, letterSpacing: '0.06em', opacity: 0.7 }}>
-                {node.type === 'loop' ? '↻' : ''}{(NODE_COLORS[node.type]?.label || 'Node').toUpperCase()}
+                {node.type === 'loop' ? '↻ ' : ''}{(NODE_COLORS[node.type]?.label || 'Node').toUpperCase()}
               </span>
+              {node.type === 'trigger' && node.triggerType === 'list_upload' && (
+                <span title="The whole workflow below runs once for every row in the uploaded file"
+                  style={{ fontSize: 7.5, fontWeight: 700, color: '#30d0b0', background: 'rgba(48,208,176,0.12)',
+                           border: '1px solid rgba(48,208,176,0.35)', borderRadius: 4, padding: '1px 4px', letterSpacing: '0.04em' }}>
+                  ↻ ONCE PER ROW
+                </span>
+              )}
+              {node.type === 'loop' && (
+                <span title={`${loopCount} step${loopCount === 1 ? '' : 's'} below repeat once per item`}
+                  style={{ fontSize: 7.5, fontWeight: 700, color: '#30d0b0', background: 'rgba(48,208,176,0.12)',
+                           border: '1px solid rgba(48,208,176,0.35)', borderRadius: 4, padding: '1px 4px', letterSpacing: '0.04em' }}>
+                  {loopCount} PER ITEM
+                </span>
+              )}
+              {inLoop && node.type !== 'loop' && (
+                <span title={`Repeats once per item in "${inLoop}"`}
+                  style={{ fontSize: 8, fontWeight: 700, color: '#30d0b0', opacity: 0.85 }}>↻</span>
+              )}
               {/* Integration icon */}
               {integ?.bindingKey && (
                 <div style={{ marginLeft: 'auto' }}>
@@ -598,6 +616,100 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
   const nodes = workflow?.nodes || [];
   const edges = workflow?.edges || [];
   const selectedNode = nodes.find(n => n.id === selectedId) || null;
+
+  // Which nodes repeat, and under which loop. This is the same "everything
+  // transitively downstream of the loop node" set the engine actually re-runs
+  // per item (see computeLoopBody in executor.js).
+  //
+  // This used to be drawn as a dashed bounding rect around the whole body.
+  // In a linear workflow that body is every node after the loop, so the rect
+  // spanned most of the canvas and read as a meaningless box rather than as
+  // information. Marking the individual nodes says the same thing precisely,
+  // and survives nodes being dragged apart.
+  // The inspector was a fixed 300px, which is too narrow for the kind of
+  // multi-paragraph instructions an AI node actually needs. Drag its left
+  // edge to widen; the choice sticks per browser.
+  const [panelW, setPanelW] = useState(() => {
+    try { return Math.min(900, Math.max(280, Number(localStorage.getItem('noctus.panelW')) || 340)); }
+    catch { return 340; }
+  });
+  const panelDrag = useRef(null);
+  useEffect(() => {
+    const move = e => {
+      if (!panelDrag.current) return;
+      const next = Math.min(900, Math.max(280, panelDrag.current.startW + (panelDrag.current.startX - e.clientX)));
+      setPanelW(next);
+    };
+    const up = () => {
+      if (!panelDrag.current) return;
+      panelDrag.current = null;
+      document.body.style.cursor = '';
+      try { localStorage.setItem('noctus.panelW', String(panelW)); } catch {}
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+  }, [panelW]);
+
+  // Which nodes repeat, and under which loop.
+  //
+  // A loop is a BOX: it repeats whatever sits inside it. Membership is by
+  // node centre point, matching computeLoopBody in engine/executor.js exactly
+  // — if these two ever disagree the canvas lies about what will run.
+  //
+  // A list_upload trigger has no loop node because it doesn't need one: the
+  // upload endpoint runs the ENTIRE workflow once per row of the file. That's
+  // invisible otherwise, so mark the whole chain as repeating.
+  // Dragging a loop's corner resizes the region, which changes what repeats.
+  const loopResize = useRef(null);
+  const startLoopResize = useCallback((e, loopNode) => {
+    loopResize.current = {
+      id: loopNode.id, startX: e.clientX, startY: e.clientY,
+      startW: Number(loopNode.config?.width) || 520,
+      startH: Number(loopNode.config?.height) || 260,
+    };
+    document.body.style.cursor = 'nwse-resize';
+  }, []);
+  useEffect(() => {
+    const move = e => {
+      const r = loopResize.current;
+      if (!r) return;
+      const w = Math.max(240, r.startW + (e.clientX - r.startX));
+      const h = Math.max(150, r.startH + (e.clientY - r.startY));
+      onWorkflowChange({ ...workflow, nodes: nodes.map(n =>
+        n.id === r.id ? { ...n, config: { ...(n.config || {}), width: Math.round(w), height: Math.round(h) } } : n) });
+    };
+    const up = () => { if (loopResize.current) { loopResize.current = null; document.body.style.cursor = ''; } };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+  }, [nodes, workflow, onWorkflowChange]);
+
+  const loopBody = useMemo(() => {
+    const map = new Map();
+    const trigger = nodes.find(n => n.type === 'trigger');
+    if (trigger?.triggerType === 'list_upload') {
+      const adjacency = new Map(nodes.map(n => [n.id, []]));
+      for (const e of edges) adjacency.get(e.from)?.push(e.to);
+      const seen = new Set([trigger.id]);
+      const queue = [trigger.id];
+      while (queue.length) {
+        const id = queue.shift();
+        for (const to of (adjacency.get(id) || [])) {
+          if (!seen.has(to)) { seen.add(to); queue.push(to); map.set(to, 'each row'); }
+        }
+      }
+    }
+    for (const l of nodes.filter(n => n.type === 'loop')) {
+      const w = Number(l.config?.width) || 520, h = Number(l.config?.height) || 260;
+      for (const n of nodes) {
+        if (n.id === l.id) continue;
+        const cx = (n.x || 0) + NODE_W / 2, cy = (n.y || 0) + NODE_H / 2;
+        if (cx >= l.x && cx <= l.x + w && cy >= l.y && cy <= l.y + h) map.set(n.id, l.label || 'For Each');
+      }
+    }
+    return map;
+  }, [nodes, edges]);
   const canvasW = Math.max(1000, ...(nodes.map(n => (n.x||0) + NODE_W + PAD * 4)));
   const canvasH = Math.max(600,  ...(nodes.map(n => (n.y||0) + NODE_H + PAD * 4)));
 
@@ -1108,7 +1220,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', zIndex: 1 }}>
 
         {/* Toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(16px) saturate(150%)', WebkitBackdropFilter: 'blur(16px) saturate(150%)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderBottom: `1px solid ${GT.glassLine}`, background: GT.glass,flexShrink: 0 }}>
           {connectingFrom ? (
             <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
               Drag to a target node to connect &nbsp;·&nbsp;
@@ -1117,11 +1229,11 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           ) : (
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowAddMenu(v => !v)}
-                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass, backdropFilter: 'blur(10px)', border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ fontSize: 11, padding: '5px 12px', borderRadius: 7, background: GT.glass,border: `1px solid ${GT.glassLine}`, color: '#e8e8e8', cursor: 'pointer', fontFamily: 'inherit' }}>
                 + Add node
               </button>
               {showAddMenu && (
-                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
+                <div style={{ position: 'absolute', top: 34, left: 0, width: 148, borderRadius: 9, overflow: 'hidden', zIndex: 50, background: 'linear-gradient(165deg, #16171f, #0a0a0e)',border: `1px solid ${GT.glassLine}`, boxShadow: '0 12px 36px rgba(0,0,0,0.8)' }}>
                   {Object.entries(NODE_COLORS).map(([type, c]) => (
                     <button key={type} onClick={() => addNode(type)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', fontSize: 12, textAlign: 'left', color: c.text, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
@@ -1212,6 +1324,8 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {/* Infinite dot grid inside transform so it pans/zooms with content */}
           <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#dots)" />
 
+          {/* Loop body boundaries — drawn behind everything so edges/nodes render on top */}
+
           {/* Edges */}
           {edges.map((edge, i) => {
             const from = nodes.find(n => n.id === edge.from);
@@ -1274,8 +1388,48 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           )}
 
           {/* Nodes */}
-          {nodes.map(node => (
+          {/* Loop boxes — drawn behind the nodes they contain. A loop is a
+              region, not a step: everything whose centre falls inside repeats
+              once per item. Drag the header to move it, the corner to size it. */}
+          {nodes.filter(n => n.type === 'loop').map(l => {
+            const w = Number(l.config?.width) || 520, h = Number(l.config?.height) || 260;
+            const count = [...loopBody.values()].filter(v => v === (l.label || 'For Each')).length;
+            const sel = l.id === selectedId;
+            return (
+              <g key={l.id}>
+                <rect x={l.x + PAD} y={l.y + PAD} width={w} height={h} rx={14}
+                  fill="rgba(48,208,176,0.045)"
+                  stroke={sel ? '#30d0b0' : 'rgba(48,208,176,0.45)'}
+                  strokeWidth={sel ? 2 : 1.5} strokeDasharray="8 6"
+                  onMouseDown={e => { e.stopPropagation(); handleNodeMouseDown(e, l); }}
+                  style={{ cursor: 'grab' }} />
+                {/* Label tag, top-left, above the box edge */}
+                <foreignObject x={l.x + PAD + 10} y={l.y + PAD - 15} width={Math.max(120, w - 40)} height={30} style={{ overflow: 'visible' }}>
+                  <div xmlns="http://www.w3.org/1999/xhtml"
+                    onMouseDown={e => { e.stopPropagation(); handleNodeMouseDown(e, l); }}
+                    onClick={e => { e.stopPropagation(); setSelectedId(l.id); }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 9px',
+                      background: '#0d1a18', border: `1px solid ${sel ? '#30d0b0' : 'rgba(48,208,176,0.45)'}`,
+                      borderRadius: 7, cursor: 'grab', userSelect: 'none', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#30d0b0' }}>↻ {l.label || 'For Each'}</span>
+                    <span style={{ fontSize: 8.5, fontWeight: 600, color: 'rgba(48,208,176,0.65)' }}>
+                      {count} step{count === 1 ? '' : 's'} inside
+                    </span>
+                  </div>
+                </foreignObject>
+                {/* Resize handle, bottom-right */}
+                <rect x={l.x + PAD + w - 11} y={l.y + PAD + h - 11} width={16} height={16} rx={4}
+                  fill="#0d1a18" stroke="#30d0b0" strokeWidth={1.5}
+                  onMouseDown={e => { e.stopPropagation(); startLoopResize(e, l); }}
+                  style={{ cursor: 'nwse-resize' }} />
+              </g>
+            );
+          })}
+
+          {nodes.filter(node => node.type !== 'loop').map(node => (
             <NodeBox key={node.id} node={node}
+              inLoop={loopBody.get(node.id) || null}
+              loopCount={node.type === 'loop' ? [...loopBody.values()].filter(v => v === (node.label || 'For Each')).length : 0}
               selected={node.id === selectedId}
               connecting={!!connectingFrom}
               editingLabel={editingLabelId === node.id}
@@ -1308,8 +1462,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                 <button key={type} onClick={() => addNode(type)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 600, padding: '9px 16px',
-                    borderRadius: 9, background: `${c.border}1A`, backdropFilter: 'blur(10px)',
-                    border: `1px solid ${c.border}60`, color: c.text, cursor: 'pointer', fontFamily: 'inherit',
+                    borderRadius: 9, background: `${c.border}1A`,                    border: `1px solid ${c.border}60`, color: c.text, cursor: 'pointer', fontFamily: 'inherit',
                     transition: 'background 0.15s, border-color 0.15s',
                   }}
                   onMouseOver={e => { e.currentTarget.style.background = `${c.border}30`; e.currentTarget.style.borderColor = c.border; }}
@@ -1327,7 +1480,11 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
 
       {/* ── Properties panel ── */}
       {selectedNode && (
-        <div style={{ width: 300, flexShrink: 0, borderLeft: `1px solid ${GT.glassLine}`, background: GT.glass, backdropFilter: 'blur(20px) saturate(150%)', WebkitBackdropFilter: 'blur(20px) saturate(150%)', overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
+        <div style={{ width: panelW, flexShrink: 0, borderLeft: `1px solid ${GT.glassLine}`, background: GT.glass,overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
+          <div
+            onMouseDown={e => { panelDrag.current = { startX: e.clientX, startW: panelW }; document.body.style.cursor = 'col-resize'; e.preventDefault(); }}
+            title="Drag to resize"
+            style={{ position: 'absolute', left: -3, top: 0, bottom: 0, width: 7, cursor: 'col-resize', zIndex: 5 }} />
 
           {/* Panel header */}
           <div style={{ padding: '12px 14px 10px', borderBottom: `1px solid ${GT.glassLine}`, flexShrink: 0 }}>
@@ -1652,7 +1809,7 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                         Save this agent first, then come back here to upload your list.
                       </div>
                     ) : (
-                      <F label="Target list (CSV or Excel)" hint="First row must be column headers — name, email, phone, company, whatever you reference as {{variables}} downstream. .csv or .xlsx both work. Max 250 contacts per upload.">
+                      <F label="Target list (CSV or Excel)" hint="First row must be column headers. Email and name columns are auto-detected even if they're called something else (“Email Address”, “Full Name”, split First/Last, etc.) — {{Email}} and {{Name}} downstream will work regardless. .csv or .xlsx both work. Max 250 contacts per upload.">
                         <label style={{
                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                           padding: '14px', borderRadius: 8, border: '1.5px dashed #2e2e2e', cursor: listUploading ? 'default' : 'pointer',
@@ -1851,15 +2008,16 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               </div>
 
               <F label="AI instructions (editable)"
-                hint="This is what the AI actually reads. Edit directly, or retype the node on the canvas and press Enter to regenerate it. Type / to pull in a knowledge document by name.">
+                hint="This is what the AI actually reads. Edit directly, or retype the node on the canvas and press Enter to regenerate it. Type / for a knowledge document, or /output for another step's result.">
                 <MentionTextarea
                   key={selectedNode.id}
                   value={selectedNode.config?.script || ''}
                   onChange={e => updateConfig('script', e.target.value)}
                   mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+                  nodes={nodes}
                   placeholder={aiPlaceholder}
-                  rows={7}
-                  style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }}
+                  rows={panelW > 520 ? 22 : panelW > 400 ? 16 : 12}
+                  style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6, minHeight: 200 }}
                 />
               </F>
 
@@ -1884,16 +2042,18 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
           {selectedNode.type === 'loop' && (
             <div style={{ padding: 14 }}>
               <div style={{ fontSize: 10, color: GT.sub, lineHeight: 1.6, marginBottom: 14 }}>
-                A For Each node re-runs everything connected after it once per item — e.g. once per new row from a Google Sheets trigger, or once per contact in an uploaded list.
+                A For Each node re-runs everything connected after it once per item — once per row in a Knowledge file, once per new row from a Google Sheets trigger, or once per contact in an uploaded list.
               </div>
-              <F label="Loop over" hint="The field to iterate — e.g. newRows from a Sheets trigger, or rows from an uploaded list. Leave blank to auto-detect the first list found in the data above it.">
-                <input value={selectedNode.config?.over || ''} onChange={e => updateConfig('over', e.target.value)} placeholder="newRows" style={S.inp} />
+              <F label="Loop over" hint="Describe it in plain language and type / to reference a file already in this agent's Knowledge — e.g. “every row in” then pick a file. No upload needed, it reads the file directly. Leave blank to auto-detect the first list found in the data above it.">
+                <MentionTextarea multiline={false} value={selectedNode.config?.over || ''} onChange={e => updateConfig('over', e.target.value)}
+                  mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+                  placeholder="every row in [[contacts.xlsx]]" style={S.inp} />
               </F>
               <F label="Max iterations" hint="Safety cap — stops runaway loops from a huge sheet or list.">
                 <input type="number" min="1" max="200" value={selectedNode.config?.maxIterations ?? 20} onChange={e => updateConfig('maxIterations', parseInt(e.target.value))} style={{ ...S.inp, width: 70 }} />
               </F>
               <div style={{ fontSize: 9, color: '#505050', lineHeight: 1.5, marginTop: 4 }}>
-                Inside each iteration, the current item's fields are available the same way trigger variables are — e.g. <code style={{ fontFamily: 'monospace' }}>{'{{Name}}'}</code>, <code style={{ fontFamily: 'monospace' }}>{'{{Email}}'}</code> — matching whatever columns the item has.
+                Inside each iteration, the current item's fields are available the same way trigger variables are — e.g. <code style={{ fontFamily: 'monospace' }}>{'{{Name}}'}</code>, <code style={{ fontFamily: 'monospace' }}>{'{{Email}}'}</code>. These are auto-detected even if the file's actual columns are named something else (“Email Address”, “Full Name”, split First/Last, etc.).
               </div>
             </div>
           )}
@@ -1934,9 +2094,10 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                 </F>
 
                 {!isBranch ? (
-                  <F label="If ___ — what is this decision checking?" hint="Describe in plain language. Type / to pull in a knowledge document by name.">
+                  <F label="If ___ — what is this decision checking?" hint="Describe in plain language. Type / for a knowledge document, or /output for another step's result.">
                     <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
                       mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+                      nodes={nodes}
                       placeholder="If the caller asked to book an appointment…"
                       rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
@@ -2090,10 +2251,24 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               )}
 
               {/* ── Email ── */}
-              {selectedNode.actionType === 'email' && (
+              {selectedNode.actionType === 'email' && (() => {
+                // If an AI node feeds directly into this one, Body is optional —
+                // leaving it blank auto-uses that AI step's drafted text. Naming
+                // it here (instead of a generic hint) is what actually answers
+                // "why is there a Body field if the AI drafts it?" — /output
+                // below does the same thing, just explicitly instead of by
+                // convention, and reads clearly on the canvas as a colored chip.
+                const incomingAi = edges
+                  .filter(e => e.to === selectedNode.id)
+                  .map(e => nodes.find(n => n.id === e.from))
+                  .find(n => n?.type === 'ai');
+                const km = knowledgeFiles.map(f => ({ id: f.id, label: f.name }));
+                return (
                 <>
-                  <F label="To" hint="Recipient(s). Separate multiple addresses with commas.">
-                    <input value={selectedNode.config?.to || ''} onChange={e => updateConfig('to', e.target.value)} placeholder="{{email}}, manager@company.com" style={S.inp} />
+                  <F label="To" hint="Recipient(s), comma-separated. Type / for a column from a trigger's data (e.g. {{Email}}) or a knowledge file, or /output for another step's result.">
+                    <MentionTextarea multiline={false} value={selectedNode.config?.to || ''} onChange={e => updateConfig('to', e.target.value)}
+                      mentions={km} nodes={nodes}
+                      placeholder="{{Email}}, manager@company.com" style={S.inp} />
                   </F>
                   <F label="CC" hint="Carbon-copy recipients (optional).">
                     <input value={selectedNode.config?.cc || ''} onChange={e => updateConfig('cc', e.target.value)} placeholder="team@company.com" style={S.inp} />
@@ -2101,18 +2276,24 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <F label="BCC" hint="Blind-copy recipients (optional).">
                     <input value={selectedNode.config?.bcc || ''} onChange={e => updateConfig('bcc', e.target.value)} placeholder="archive@company.com" style={S.inp} />
                   </F>
-                  <F label="Subject">
-                    <input value={selectedNode.config?.subject || ''} onChange={e => updateConfig('subject', e.target.value)} placeholder="Your appointment — {{name}}" style={S.inp} />
+                  <F label="Subject" hint="Type / for a knowledge file, or /output for another step's result.">
+                    <MentionTextarea multiline={false} value={selectedNode.config?.subject || ''} onChange={e => updateConfig('subject', e.target.value)}
+                      mentions={km} nodes={nodes}
+                      placeholder="Your appointment — {{name}}" style={S.inp} />
                   </F>
-                  <F label="Body" hint="Supports {{name}} {{email}} {{phone}} {{bookingTime}} and any trigger variable.">
-                    <textarea value={selectedNode.config?.body || ''} onChange={e => updateConfig('body', e.target.value)}
-                      placeholder={"Hi {{name}},\n\nYour appointment is confirmed for {{bookingTime}}.\n\nBest,\nThe Team"} rows={5} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
+                  <F label="Body (optional)" hint={incomingAi
+                    ? `Type /output and pick "${incomingAi.label}" to send exactly what it drafts — or just leave this blank, since that's the only AI step connected here anyway. Only write fixed text if you want to override it.`
+                    : 'Type /output to send an AI step\'s drafted text here, or write fixed text yourself — supports {{name}} {{email}} {{phone}} and any trigger variable.'}>
+                    <MentionTextarea value={selectedNode.config?.body || ''} onChange={e => updateConfig('body', e.target.value)}
+                      mentions={km} nodes={nodes}
+                      placeholder={incomingAi ? `Type /output → "${incomingAi.label}", or leave blank to use it automatically` : "Hi {{name}},\n\nYour appointment is confirmed for {{bookingTime}}.\n\nBest,\nThe Team"} rows={5} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
                   <F label="Reply-to (optional)">
                     <input value={selectedNode.config?.replyTo || ''} onChange={e => updateConfig('replyTo', e.target.value)} placeholder="noreply@yourcompany.com" style={S.inp} />
                   </F>
                 </>
-              )}
+                );
+              })()}
 
               {/* ── Slack ── */}
               {selectedNode.actionType === 'slack' && (
@@ -2418,6 +2599,12 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
               )}
 
               {/* ── Escalate ── */}
+              {selectedNode.actionType === 'output' && (
+                <div style={{ fontSize: 10, color: '#505050', lineHeight: 1.6 }}>
+                  Ends the run here and shows whatever the AI step above drafted as the finished result — a report, a shortlist, a market map — right in the Overview tab. No email, Slack, or sheets connection needed. Use this when the generated text <em>is</em> the deliverable, not a message to send somewhere.
+                </div>
+              )}
+
               {selectedNode.actionType === 'escalate' && (
                 <>
                   <F label="Notify via">
@@ -2507,9 +2694,10 @@ const NodeEditor = forwardRef(function NodeEditor({ workflow, onWorkflowChange, 
                   <F label="From number" hint="Your Telnyx number to call from. Leave blank to use the default.">
                     <input value={selectedNode.config?.from || ''} onChange={e => updateConfig('from', e.target.value)} placeholder="(default Telnyx number)" style={S.inp} />
                   </F>
-                  <F label="AI script / message" hint="What the AI will say when the call connects. Use {{name}}, {{aiSummary}}, etc. Type / to pull in a knowledge document by name.">
+                  <F label="AI script / message" hint="What the AI will say when the call connects. Use {{name}}, {{aiSummary}}, etc. Type / for a knowledge document, or /output for another step's result.">
                     <MentionTextarea key={selectedNode.id} value={selectedNode.config?.script || ''} onChange={e => updateConfig('script', e.target.value)}
                       mentions={knowledgeFiles.map(f => ({ id: f.id, label: f.name }))}
+                      nodes={nodes}
                       placeholder={"Hi {{name}}, this is an automated call from {{businessName}}. We wanted to follow up on your recent inquiry. {{aiSummary}}"} rows={4} style={{ ...S.inp, resize: 'vertical', lineHeight: 1.6 }} />
                   </F>
                   <F label="Max call duration (seconds)">

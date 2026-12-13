@@ -125,7 +125,7 @@ export default function DiscoverPage() {
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search agents and sparks…"
-            style={{ width: '100%', background: GT.glass, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: `1px solid ${GT.glassLine}`, borderRadius: 20,
+            style={{ width: '100%', background: GT.glass,border: `1px solid ${GT.glassLine}`, borderRadius: 20,
               padding: '7px 14px 7px 34px', color: '#fff', fontSize: 12, outline: 'none',
               fontFamily: 'inherit', boxSizing: 'border-box' }}
             onFocus={e => e.target.style.borderColor=GT.glassLineHover}
@@ -240,7 +240,7 @@ export default function DiscoverPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 10 }}>
                 {agents.map((agent, idx) => (
                   <AgentCard key={agent.id} agent={agent} onClick={() => openAgent(agent)}
-                    style={{ opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards` }} />
+                    style={{ animation: idx < 12 ? `cardIn 0.22s ease ${idx * 0.025}s backwards` : undefined }} />
                 ))}
               </div>
             )}
@@ -262,6 +262,14 @@ export default function DiscoverPage() {
 
       <style>{`
         @keyframes spin   { to { transform: rotate(360deg) } }
+        /* cardIn is an ENTRANCE only — never pair it with a base opacity:0.
+           Doing that makes a card's resting visibility depend on the animation
+           still filling, so any time the compositor recycles that layer the card
+           repaints from its base style and vanishes: cards strobing in and out.
+           'backwards' holds the from-state during the stagger delay and then
+           hands back to the element's own (visible) style. Stagger is capped to
+           the first cards on purpose — animating a 150-card grid gave Discover
+           164 composited layers, which is what overran the GPU in the first place. */
         @keyframes cardIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
         .cat-pill { transition: transform 0.08s ease, border-color 0.15s, background 0.15s, color 0.15s; }
         .cat-pill:active { transform: scale(0.92); }
@@ -317,7 +325,7 @@ function SparkCard({ spark, idx, onInstall, onViewDetails }) {
         overflow: 'hidden', cursor: 'pointer',
         transition: 'border-color 0.15s, transform 0.15s, box-shadow 0.15s',
         display: 'flex', flexDirection: 'column',
-        opacity: 0, animation: `cardIn 0.22s ease ${Math.min(idx * 0.025, 0.4)}s forwards`,
+        animation: idx < 12 ? `cardIn 0.22s ease ${idx * 0.025}s backwards` : undefined,
       }}
       onMouseOver={e => {
         e.currentTarget.style.borderColor = GT.glassLineHover;
